@@ -205,9 +205,10 @@ describe('P1 + P2 + Home Profile backlog UI features', () => {
 
     // Mode cards visible
     expect(container.textContent).toContain('Monster DYP');
+    expect(container.textContent).toContain('Classic DYP');
     expect(container.textContent).toContain('Швейцарка');
     expect(container.textContent).toContain('Круговой');
-    expect(container.textContent).toContain('Random DYP');
+    expect(container.textContent).not.toContain('Random DYP');
     expect(container.textContent).toContain('Last One Standing');
     expect(container.textContent).toContain('Whist');
     expect(container.textContent).toContain('Сразу Плей-офф');

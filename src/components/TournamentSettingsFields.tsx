@@ -265,7 +265,7 @@ export const TournamentFormatCard: React.FC<TournamentCardProps> = ({
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          {TOURNAMENT_MODE_CATALOG.map((m) => {
+          {TOURNAMENT_MODE_CATALOG.filter((m) => !m.hidden || value.dypMode === m.key).map((m) => {
             const active = value.dypMode === m.key;
             return (
               <div

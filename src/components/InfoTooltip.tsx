@@ -52,6 +52,7 @@ export interface TournamentModeInfo {
   kidExplanation: string;
   example: string;
   bestFor: string;
+  hidden?: boolean;
 }
 
 export const TOURNAMENT_MODE_CATALOG: TournamentModeInfo[] = [
@@ -119,6 +120,7 @@ export const TOURNAMENT_MODE_CATALOG: TournamentModeInfo[] = [
       'Настоящая лотерея! В каждом раунде программа просто перемешивает игроков вслепую и ставит к столам без сложных подсчётов прошлых встреч.',
     example: 'Может выпасть совсем новый напарник, а может тот же самый, что и в прошлый раз.',
     bestFor: 'Для весёлых быстрых игр «на удачу», где элемент сюрприза важнее расчётов.',
+    hidden: true,
   },
   {
     key: 'whist',
@@ -187,7 +189,7 @@ export const DypModeTooltip: React.FC = () => (
       <strong className="text-[var(--text)]">одиночки (1×1)</strong>, а также систему подбора матчей:
     </p>
     <div className="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
-      {TOURNAMENT_MODE_CATALOG.map((m) => (
+      {TOURNAMENT_MODE_CATALOG.filter((m) => !m.hidden).map((m) => (
         <div key={m.key} className="bg-[var(--bg)] border border-[var(--border-strong)] rounded-2xl p-3 space-y-1">
           <div className="font-bold text-xs text-[var(--text)] flex items-center justify-between gap-2">
             <span>
