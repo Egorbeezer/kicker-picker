@@ -1455,4 +1455,63 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
     expect(snapLiveFailed.tournament.id).toBeGreaterThan(snapWithLive.tournament.id);
     expect(snapLiveFailed.tournament.publicPath).toBeNull();
   });
+
+  it('joinTournament auto-saves joining player with tgId into clubPlayers and preserves tgId in future tournaments', async () => {
+    const orgCtx = { initData: { user: { id: 9801, first_name: 'ОргКлуба' } } };
+    const snap1 = await createTournament({ name: 'Клубный турнир 1', tables: 2 }, orgCtx);
+
+    // 1. Организатор вручную добавил «Макс» (без tgId) с сохранением в базу
+    await addGuestPlayer(
+      { tournamentId: snap1.tournament.id, names: ['Макс'], saveToClub: true },
+      orgCtx
+    );
+    const manualClubRow = sqlite
+      .prepare('SELECT * FROM club_players WHERE owner_tg_id = ? AND name = ?')
+      .get(9801, 'Макс');
+    expect(manualClubRow).toBeTruthy();
+    expect(manualClubRow.tg_id).toBeNull();
+
+    // 2. Игрок с именем «Макс» заходит по ссылке -> существующая запись в базе привязывает его tgId без дубликата
+    await joinTournament(
+      { tournamentId: snap1.tournament.id },
+      { initData: { user: { id: 9802, first_name: 'Макс' } } }
+    );
+    const maxClubRows = sqlite
+      .prepare('SELECT * FROM club_players WHERE owner_tg_id = ? AND name = ?')
+      .all(9801, 'Макс');
+    expect(maxClubRows).toHaveLength(1);
+    expect(maxClubRows[0].tg_id).toBe(9802);
+
+    // 3. Новый игрок «Алиса» заходит по ссылке -> автоматически сохраняется в базу организатора с tgId
+    await joinTournament(
+      { tournamentId: snap1.tournament.id },
+      { initData: { user: { id: 9803, first_name: 'Алиса', last_name: 'К' } } }
+    );
+    // Повторный вызов joinTournament не создаёт дубль в базе
+    await joinTournament(
+      { tournamentId: snap1.tournament.id },
+      { initData: { user: { id: 9803, first_name: 'Алиса', last_name: 'К' } } }
+    );
+    const aliceClubRows = sqlite
+      .prepare('SELECT * FROM club_players WHERE owner_tg_id = ? AND tg_id = ?')
+      .all(9801, 9803);
+    expect(aliceClubRows).toHaveLength(1);
+    expect(aliceClubRows[0].name).toBe('Алиса К');
+
+    // 4. В следующем турнире организатор выбирает Алису и Макса из базы -> они добавляются с tgId (для уведомлений)
+    const snap2 = await createTournament({ name: 'Клубный турнир 2', tables: 2 }, orgCtx);
+    const snap2After = await addGuestPlayer(
+      {
+        tournamentId: snap2.tournament.id,
+        clubPlayerIds: [maxClubRows[0].id, aliceClubRows[0].id],
+      },
+      orgCtx
+    );
+    const aliceInT2 = snap2After.players.find((p) => p.tgId === 9803);
+    const maxInT2 = snap2After.players.find((p) => p.tgId === 9802);
+    expect(aliceInT2).toBeTruthy();
+    expect(aliceInT2.isGuest).toBe(false);
+    expect(maxInT2).toBeTruthy();
+    expect(maxInT2.isGuest).toBe(false);
+  });
 });

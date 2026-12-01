@@ -1,12 +1,53 @@
 import { db, EndpointError } from 'sdk';
 import { eq, and } from 'sdk/db';
-import { tournaments, tournamentPlayers } from '../schema.js';
+import { tournaments, tournamentPlayers, clubPlayers } from '../schema.js';
 import {
   upsertUser,
   makeInitials,
   formatPlayerDisplayName,
   getTournamentSnapshot,
 } from '../lib/helpers.js';
+
+async function saveJoinedPlayerToClubRoster(tournament, tgUser, displayName) {
+  const ownerIds = [
+    ...new Set(
+      [
+        Number(tournament.creatorTgId),
+        ...(Array.isArray(tournament.coAdminTgIds) ? tournament.coAdminTgIds.map(Number) : []),
+      ].filter((id) => Number.isInteger(id) && id > 0 && id !== Number(tgUser.id))
+    ),
+  ];
+  if (ownerIds.length === 0) return;
+
+  const normalizedName = displayName.trim().toLowerCase();
+  for (const ownerTgId of ownerIds) {
+    const existingClub = await db
+      .select()
+      .from(clubPlayers)
+      .where(eq(clubPlayers.ownerTgId, ownerTgId))
+      .all();
+
+    const byTgId = existingClub.find((c) => Number(c.tgId) === Number(tgUser.id));
+    if (byTgId) continue;
+
+    const byNameWithoutTg = existingClub.find(
+      (c) => !c.tgId && String(c.name || '').trim().toLowerCase() === normalizedName
+    );
+    if (byNameWithoutTg) {
+      await db
+        .update(clubPlayers)
+        .set({ tgId: tgUser.id })
+        .where(eq(clubPlayers.id, byNameWithoutTg.id));
+    } else {
+      await db.insert(clubPlayers).values({
+        ownerTgId,
+        name: displayName,
+        tgId: tgUser.id,
+        dypRole: null,
+      });
+    }
+  }
+}
 
 export default async function (input, ctx) {
   const tgUser = ctx.initData?.user;
@@ -34,6 +75,7 @@ export default async function (input, ctx) {
     });
   }
 
+  const displayName = formatPlayerDisplayName(tgUser);
   const existing = await db
     .select()
     .from(tournamentPlayers)
@@ -41,7 +83,6 @@ export default async function (input, ctx) {
     .get();
 
   if (!existing) {
-    const displayName = formatPlayerDisplayName(tgUser);
     const curPlayers = await db
       .select({ id: tournamentPlayers.id, sortOrder: tournamentPlayers.sortOrder })
       .from(tournamentPlayers)
@@ -81,6 +122,8 @@ export default async function (input, ctx) {
       .set({ isActive: true })
       .where(eq(tournamentPlayers.id, existing.id));
   }
+
+  await saveJoinedPlayerToClubRoster(tournament, tgUser, displayName);
 
   return await getTournamentSnapshot(tournament.id, tgUser.id);
 }
