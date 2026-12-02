@@ -23,6 +23,7 @@ import { shareImageFile, shareTournamentInTelegram } from '../../utils/share';
 import { renderPodiumToPng, type PodiumImageResult } from '../../utils/exportPodiumImage';
 import { getDypModeLabel } from '../InfoTooltip';
 import { MatchCard } from '../MatchCard';
+import { PlayerAvatar } from '../PlayerAvatar';
 import { ScorePickerRow } from '../ScorePickerRow';
 import { AdminDashboardModals } from '../admin/AdminDashboardModals';
 import {
@@ -550,18 +551,50 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
                     tournament.status !== 'FINISHED' ? (
                       isInlineOpen ? (
                         <div className="space-y-2">
-                          <div className="flex items-center justify-between text-[11px] font-bold">
-                            <span className="text-[var(--text)] truncate pr-2">{match.team1Label}</span>
-                            <span className="text-[var(--accent-text)] text-sm font-bold tabular-nums">{inlineScore1}</span>
+                          <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              {Array.isArray(match.team1Players) && match.team1Players.length > 0 && (
+                                <div className="flex -space-x-1.5 shrink-0">
+                                  {match.team1Players.map((p) => (
+                                    <PlayerAvatar
+                                      key={p.id}
+                                      name={p.name}
+                                      initials={p.initials}
+                                      avatarUrl={p.avatarUrl}
+                                      size="sm"
+                                      className="ring-1 ring-[var(--card)]"
+                                    />
+                                  ))}
+                                </div>
+                              )}
+                              <span className="text-[var(--text)] truncate">{match.team1Label}</span>
+                            </div>
+                            <span className="text-[var(--accent-text)] text-sm font-bold tabular-nums shrink-0">{inlineScore1}</span>
                           </div>
                           <ScorePickerRow
                             score={inlineScore1}
                             maxScore={maxBtn}
                             onChange={setInlineScore1}
                           />
-                          <div className="flex items-center justify-between text-[11px] font-bold pt-1">
-                            <span className="text-[var(--text)] truncate pr-2">{match.team2Label}</span>
-                            <span className="text-[var(--accent-text)] text-sm font-bold tabular-nums">{inlineScore2}</span>
+                          <div className="flex items-center justify-between gap-2 text-[11px] font-bold pt-1">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              {Array.isArray(match.team2Players) && match.team2Players.length > 0 && (
+                                <div className="flex -space-x-1.5 shrink-0">
+                                  {match.team2Players.map((p) => (
+                                    <PlayerAvatar
+                                      key={p.id}
+                                      name={p.name}
+                                      initials={p.initials}
+                                      avatarUrl={p.avatarUrl}
+                                      size="sm"
+                                      className="ring-1 ring-[var(--card)]"
+                                    />
+                                  ))}
+                                </div>
+                              )}
+                              <span className="text-[var(--text)] truncate">{match.team2Label}</span>
+                            </div>
+                            <span className="text-[var(--accent-text)] text-sm font-bold tabular-nums shrink-0">{inlineScore2}</span>
                           </div>
                           <ScorePickerRow
                             score={inlineScore2}

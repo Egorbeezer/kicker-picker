@@ -5,6 +5,7 @@ import { haptic } from '../../utils/telegram';
 import { shareLiveUrlInTelegram } from '../../utils/share';
 import type { PodiumImageResult } from '../../utils/exportPodiumImage';
 import { Modal } from '../Modal';
+import { PlayerAvatar } from '../PlayerAvatar';
 import { ScorePickerRow } from '../ScorePickerRow';
 import { Toggle } from '../Toggle';
 
@@ -100,9 +101,25 @@ export const AdminDashboardModals: React.FC<Props> = ({
         <div className="py-1 space-y-4">
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold text-sm text-white truncate">
-                {editingMatch.team1Label}
-              </span>
+              <div className="flex items-center gap-2 min-w-0">
+                {Array.isArray(editingMatch.team1Players) && editingMatch.team1Players.length > 0 && (
+                  <div className="flex -space-x-1.5 shrink-0">
+                    {editingMatch.team1Players.map((p) => (
+                      <PlayerAvatar
+                        key={p.id}
+                        name={p.name}
+                        initials={p.initials}
+                        avatarUrl={p.avatarUrl}
+                        size="sm"
+                        className="ring-2 ring-[var(--card)]"
+                      />
+                    ))}
+                  </div>
+                )}
+                <span className="font-semibold text-sm text-[var(--text)] truncate">
+                  {editingMatch.team1Label}
+                </span>
+              </div>
               <span className="text-xl font-semibold text-[#2ea6ff] shrink-0">
                 {editingMatch.score1}
               </span>
@@ -120,9 +137,25 @@ export const AdminDashboardModals: React.FC<Props> = ({
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold text-sm text-white truncate">
-                {editingMatch.team2Label}
-              </span>
+              <div className="flex items-center gap-2 min-w-0">
+                {Array.isArray(editingMatch.team2Players) && editingMatch.team2Players.length > 0 && (
+                  <div className="flex -space-x-1.5 shrink-0">
+                    {editingMatch.team2Players.map((p) => (
+                      <PlayerAvatar
+                        key={p.id}
+                        name={p.name}
+                        initials={p.initials}
+                        avatarUrl={p.avatarUrl}
+                        size="sm"
+                        className="ring-2 ring-[var(--card)]"
+                      />
+                    ))}
+                  </div>
+                )}
+                <span className="font-semibold text-sm text-[var(--text)] truncate">
+                  {editingMatch.team2Label}
+                </span>
+              </div>
               <span className="text-xl font-semibold text-[#2ea6ff] shrink-0">
                 {editingMatch.score2}
               </span>
