@@ -134,7 +134,7 @@ button[role="switch"].bg-emerald-500 {
 /* Адаптация экранов под светлую тему (с сохранением контрастного текста на акцентных кнопках) */
 :root[data-theme="light"] .brand-kicker,
 .brand-kicker {
-  color: var(--accent-text);
+  color: var(--accent);
 }
 
 :root[data-theme="light"] .brand-picker,
@@ -264,11 +264,11 @@ textarea {
 }
 
 .brand-kicker {
-  color: #9fe870;
+  color: var(--accent);
 }
 
 .brand-picker {
-  color: #f7f8f6;
+  color: var(--text);
 }
 
 /* Отступ контента снизу под tab bar */
