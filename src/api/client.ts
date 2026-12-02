@@ -148,9 +148,11 @@ export async function fetchPublicLive(publicPath: string): Promise<PublicLiveDat
 }
 
 export function getStartTournamentId(): number | null {
+  const params = new URLSearchParams(window.location.search);
   const raw =
     window.Telegram?.WebApp?.initDataUnsafe?.start_param ||
-    new URLSearchParams(window.location.search).get('startapp');
+    params.get('startapp') ||
+    params.get('tgWebAppStartParam');
   if (!raw) return null;
   const id = Number(raw);
   return Number.isInteger(id) && id > 0 ? id : null;

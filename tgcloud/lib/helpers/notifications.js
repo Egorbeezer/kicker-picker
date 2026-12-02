@@ -2,7 +2,7 @@ import { api, db } from 'sdk';
 import { and, eq, inArray } from 'sdk/db';
 import { matches, tournaments } from '../../schema.js';
 import { toEpochMs } from '../dyp.js';
-import { buildMainAppLink, escapeHtml, safeSendMessage } from './telegram.js';
+import { buildDirectWebAppUrl, escapeHtml, safeSendMessage } from './telegram.js';
 
 function truncateName(name, max = 16) {
   const s = String(name || '').trim();
@@ -149,7 +149,7 @@ export async function notifyRoundStart({ tournament, createdMatches, playersById
         parse_mode: 'HTML',
         reply_markup: {
           inline_keyboard: [
-            [{ text: '⚽ Открыть матч', url: buildMainAppLink(tournament.id) }],
+            [{ text: '⚽ Открыть матч', web_app: { url: buildDirectWebAppUrl(tournament.id) } }],
           ],
         },
       });
@@ -295,7 +295,7 @@ export async function checkAndSendLongMatchReminders({
         parse_mode: 'HTML',
         reply_markup: {
           inline_keyboard: [
-            [{ text: '⚽ Внести счёт', url: buildMainAppLink(tournament.id) }],
+            [{ text: '⚽ Внести счёт', web_app: { url: buildDirectWebAppUrl(tournament.id) } }],
           ],
         },
       });

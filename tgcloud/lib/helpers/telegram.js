@@ -163,14 +163,28 @@ export async function upsertUser(tgUser, { refreshAvatar = false } = {}) {
   };
 }
 
+export const MINI_APP_URL = 'https://app9226493501.tgcloud.ai/';
+
 /**
- * Единая точка входа в Telegram — только Main Mini App через t.me/<bot>?startapp=...
- * Использование прямых web_app URL в кнопках создаёт дублирующиеся копии приложения.
+ * Единая точка входа в Telegram — Main Mini App через t.me/<bot>?startapp=...
+ * Используется в шаринге/группах, где web_app-кнопки недоступны по Bot API.
  * @param {string | number} [startParam='open']
  */
 export function buildMainAppLink(startParam = 'open') {
   const safeParam = String(startParam ?? 'open').trim() || 'open';
   return `https://t.me/${BOT_USERNAME}?startapp=${encodeURIComponent(safeParam)}`;
+}
+
+/**
+ * Прямой web_app URL для inline-кнопок в личном чате с ботом.
+ * На iOS ссылки t.me/<bot>?startapp=... в inline-кнопках могут не открываться («дрожание» кнопки),
+ * тогда как web_app: { url } открывает Mini App напрямую в диалоге.
+ * @param {string | number | null} [startParam=null]
+ */
+export function buildDirectWebAppUrl(startParam = null) {
+  const clean = startParam !== null && startParam !== undefined ? String(startParam).trim() : '';
+  if (!clean || clean === 'open') return MINI_APP_URL;
+  return `${MINI_APP_URL}?startapp=${encodeURIComponent(clean)}`;
 }
 
 export function escapeHtml(str) {

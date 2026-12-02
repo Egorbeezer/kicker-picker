@@ -3,11 +3,13 @@
  */
 export {
   BOT_USERNAME,
+  MINI_APP_URL,
   BOT_OWNER_USERNAME,
   notifyBotOwnerAlert,
   makeInitials,
   upsertUser,
   buildMainAppLink,
+  buildDirectWebAppUrl,
   escapeHtml,
   formatPlayerDisplayName,
   safeSendMessage,

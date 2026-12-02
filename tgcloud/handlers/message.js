@@ -1,7 +1,7 @@
 import { db, api } from 'sdk';
 import { eq } from 'sdk/db';
 import { tournaments } from '../schema.js';
-import { upsertUser, escapeHtml, buildMainAppLink } from '../lib/helpers.js';
+import { upsertUser, escapeHtml, buildDirectWebAppUrl } from '../lib/helpers.js';
 
 export default async function (message) {
   if (!message?.chat?.id || message.chat.type !== 'private') return;
@@ -17,7 +17,7 @@ export default async function (message) {
   const parsedId = matchStart?.[1] ? Number(matchStart[1]) : null;
   const startTournamentId = parsedId && Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null;
 
-  const appUrl = buildMainAppLink(startTournamentId || 'open');
+  const webAppUrl = buildDirectWebAppUrl(startTournamentId);
 
   let greeting =
     `⚽ <b>Кикер Пикер</b> — турниры по настольному футболу прямо в Telegram.\n\n` +
@@ -76,7 +76,7 @@ export default async function (message) {
       text: greeting,
       parse_mode: 'HTML',
       reply_markup: {
-        inline_keyboard: [[{ text: buttonText, url: appUrl }]],
+        inline_keyboard: [[{ text: buttonText, web_app: { url: webAppUrl } }]],
       },
     });
   } catch (err) {

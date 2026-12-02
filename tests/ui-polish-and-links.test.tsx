@@ -466,10 +466,16 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
     }));
     vi.doMock('../tgcloud/lib/helpers.js', () => ({
       BOT_USERNAME: 'kickerpickerbot',
+      MINI_APP_URL: 'https://app9226493501.tgcloud.ai/',
       upsertUser: vi.fn(),
       escapeHtml: (s: string) => s,
       buildMainAppLink: (param: string | number = 'open') =>
         `https://t.me/kickerpickerbot?startapp=${encodeURIComponent(String(param))}`,
+      buildDirectWebAppUrl: (param: string | number | null = null) => {
+        const clean = param !== null && param !== undefined ? String(param).trim() : '';
+        if (!clean || clean === 'open') return 'https://app9226493501.tgcloud.ai/';
+        return `https://app9226493501.tgcloud.ai/?startapp=${encodeURIComponent(clean)}`;
+      },
     }));
 
     const { default: messageHandler } = await import('../tgcloud/handlers/message.js');
@@ -480,8 +486,8 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
     });
     expect(sendMessage).toHaveBeenCalledTimes(1);
     const btn = sendMessage.mock.calls[0][0].reply_markup.inline_keyboard[0][0];
-    expect(btn.url).toBe('https://t.me/kickerpickerbot?startapp=77');
-    expect(btn.web_app).toBeUndefined();
+    expect(btn.web_app).toEqual({ url: 'https://app9226493501.tgcloud.ai/?startapp=77' });
+    expect(btn.url).toBeUndefined();
     expect(pinChatMessage).not.toHaveBeenCalled();
 
     await messageHandler({
@@ -499,8 +505,8 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
     expect(startText).toContain('Сразу Плей-офф');
     const startBtn = sendMessage.mock.calls[1][0].reply_markup.inline_keyboard[0][0];
     expect(startBtn.text).toContain('Кикер Пикер');
-    expect(startBtn.url).toBe('https://t.me/kickerpickerbot?startapp=open');
-    expect(startBtn.web_app).toBeUndefined();
+    expect(startBtn.web_app).toEqual({ url: 'https://app9226493501.tgcloud.ai/' });
+    expect(startBtn.url).toBeUndefined();
     expect(unpinAllChatMessages).not.toHaveBeenCalled();
     expect(pinChatMessage).not.toHaveBeenCalled();
 
@@ -514,12 +520,8 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
       menu_button: { type: 'default' },
     });
 
-    // Ensure no bot handler or helper uses inline web_app URL buttons or leftover MINI_APP_URL
-    const helpersSrc = fs.readFileSync(path.resolve(process.cwd(), 'tgcloud/lib/helpers.js'), 'utf8');
     const messageSrc = fs.readFileSync(path.resolve(process.cwd(), 'tgcloud/handlers/message.js'), 'utf8');
-    expect(helpersSrc).not.toContain('MINI_APP_URL');
-    expect(helpersSrc).not.toContain('web_app:');
-    expect(messageSrc).not.toContain('web_app:');
+    expect(messageSrc).toContain('web_app:');
   });
 
   it('installSingleInstanceSync pauses superseded background tab and syncs latest tournament on reactivation', async () => {
