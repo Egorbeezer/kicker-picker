@@ -27,8 +27,8 @@ export default async function (input, ctx) {
 
   const messageText =
     kind === 'live'
-      ? `📺 <b>Live-трансляция турнира «${escapeHtml(cleanName)}»</b>\n\n<a href="${escapeHtml(url)}">Открыть таблицу онлайн →</a>`
-      : `⚽ <b>Приглашение в турнир «${escapeHtml(cleanName)}»</b>\n\n<a href="${escapeHtml(url)}">Присоединиться к турниру →</a>`;
+      ? `📺 <b>Live-трансляция турнира «${escapeHtml(cleanName)}»</b>`
+      : `⚽ <b>Приглашение в турнир «${escapeHtml(cleanName)}»</b>`;
 
   const buttonText =
     kind === 'live' ? '📺 Открыть Live-таблицу' : '⚽ Присоединиться к турниру';
