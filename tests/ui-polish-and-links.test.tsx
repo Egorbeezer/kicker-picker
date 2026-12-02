@@ -492,6 +492,7 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
     const startText = sendMessage.mock.calls[1][0].text as string;
     expect(startText).toContain('Кикер Пикер');
     expect(startText).not.toContain('Kicker Picker');
+    expect(startText).not.toContain('Random DYP');
     expect(startText).toContain('Monster DYP');
     expect(startText).toContain('Швейцарка');
     expect(startText).toContain('Last One Standing');
@@ -500,12 +501,8 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
     expect(startBtn.text).toContain('Кикер Пикер');
     expect(startBtn.url).toBe('https://t.me/kickerpickerbot?startapp=open');
     expect(startBtn.web_app).toBeUndefined();
-    expect(unpinAllChatMessages).toHaveBeenCalledWith({ chat_id: 99 });
-    expect(pinChatMessage).toHaveBeenCalledWith({
-      chat_id: 99,
-      message_id: 1,
-      disable_notification: true,
-    });
+    expect(unpinAllChatMessages).not.toHaveBeenCalled();
+    expect(pinChatMessage).not.toHaveBeenCalled();
 
     const { default: setupBotMenu } = await import('../tgcloud/endpoints/setupBotMenu.js');
     await expect(
