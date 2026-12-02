@@ -3,7 +3,7 @@ import { buildPublicLiveUrl, callEndpoint, isTelegramEnv } from '../api/client';
 export const BOT_USERNAME = 'kickerpickerbot';
 
 export function getTournamentInviteLink(tournamentId: number): string {
-  return `https://t.me/${BOT_USERNAME}?startapp=${tournamentId}`;
+  return `https://t.me/${BOT_USERNAME}?start=${tournamentId}`;
 }
 
 function openTelegramShareUrl(url: string, text: string): void {

@@ -293,7 +293,7 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
     const inviteTextParam = inviteShareUrl.searchParams.get('text') || '';
     expect(inviteTextParam.startsWith('⚽ Приглашение в турнир «Вечерний DYP»')).toBe(true);
     expect(inviteTextParam.indexOf('⚽ Приглашение')).toBeLessThan(
-      inviteTextParam.indexOf('https://t.me/kickerpickerbot?startapp=77')
+      inviteTextParam.indexOf('https://t.me/kickerpickerbot?start=77')
     );
   });
 
@@ -429,9 +429,9 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
     });
   });
 
-  it('uses single Main Mini App direct links (?startapp=...) everywhere without duplicate web_app instances', async () => {
+  it('uses ?start= for invite links to initiate bot chat and single Main Mini App links (?startapp=...) inside bot messages', async () => {
     const { getTournamentInviteLink } = await import('../src/utils/share');
-    expect(getTournamentInviteLink(77)).toBe('https://t.me/kickerpickerbot?startapp=77');
+    expect(getTournamentInviteLink(77)).toBe('https://t.me/kickerpickerbot?start=77');
 
     const sendMessage = vi.fn().mockResolvedValue({ message_id: 1 });
     const pinChatMessage = vi.fn().mockResolvedValue(true);
