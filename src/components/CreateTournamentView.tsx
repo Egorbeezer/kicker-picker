@@ -52,6 +52,7 @@ export const CreateTournamentView: React.FC<Props> = ({
     tablesCount: 2,
     disabledTables: [],
     autoRounds: true,
+    rollingTables: false,
     dypMode: 'monster',
     teamFormat: 'pairs',
     roundRobinLoops: 1,
@@ -133,6 +134,10 @@ export const CreateTournamentView: React.FC<Props> = ({
         name: settings.name.trim() || defaultName,
         tables: settings.tablesCount,
         autoRounds: isElimination ? false : settings.autoRounds,
+        rollingTables:
+          ['monster', 'whist', 'last_one_standing'].includes(settings.dypMode) && !isElimination
+            ? settings.rollingTables
+            : false,
         dypMode: settings.dypMode,
         teamFormat: effectiveTeamFormat,
         roundRobinLoops: settings.dypMode === 'round_robin' ? settings.roundRobinLoops : 1,

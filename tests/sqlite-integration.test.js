@@ -26,6 +26,7 @@ function initSqliteSchema(conn) {
       tables_count INTEGER NOT NULL DEFAULT 2,
       disabled_tables TEXT,
       auto_rounds INTEGER NOT NULL DEFAULT 0,
+      rolling_tables INTEGER NOT NULL DEFAULT 0,
       pending_playoff INTEGER NOT NULL DEFAULT 0,
       dyp_mode TEXT NOT NULL DEFAULT 'monster',
       team_format TEXT NOT NULL DEFAULT 'pairs',
@@ -1610,5 +1611,56 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
     );
     expect(r2.tournament.currentRound).toBe(2);
     expect(r2.players.some((p) => p.tgId === 9980 && p.isActive)).toBe(true);
+  });
+
+  it('rollingTables starts a new match on a freed table immediately without waiting for other tables', async () => {
+    const orgCtx = { initData: { user: { id: 9991, first_name: 'ОргПоток' } } };
+    const snap = await createTournament(
+      { name: 'Поточный DYP', tables: 2, dypMode: 'monster', rollingTables: true, autoRounds: true },
+      orgCtx
+    );
+    expect(snap.tournament.rollingTables).toBe(true);
+    expect(snap.tournament.tableConfig?.[0]?.key).toBe('fairPpm');
+
+    const tid = snap.tournament.id;
+    for (let i = 1; i <= 11; i += 1) {
+      await joinTournament(
+        { tournamentId: tid },
+        { initData: { user: { id: 10000 + i, first_name: `Участник${i}` } } }
+      );
+    }
+
+    const r1 = await startRound({ tournamentId: tid }, orgCtx);
+    expect(r1.currentRoundMatches).toHaveLength(2);
+    const table1Match = r1.currentRoundMatches.find((m) => m.tableNumber === 1);
+    const table2Match = r1.currentRoundMatches.find((m) => m.tableNumber === 2);
+    expect(table1Match).toBeTruthy();
+    expect(table2Match).toBeTruthy();
+
+    // Finish only Table 1 while Table 2 is still PLAYING
+    const afterTable1 = await submitScore(
+      { matchId: table1Match.id, score1: 7, score2: 4, forceAdmin: true },
+      orgCtx
+    );
+
+    // Table 1 should have a brand new PLAYING match immediately alongside Table 2's original match
+    expect(afterTable1.currentRoundMatches).toHaveLength(2);
+    const newTable1Match = afterTable1.currentRoundMatches.find((m) => m.tableNumber === 1);
+    const stillTable2Match = afterTable1.currentRoundMatches.find((m) => m.tableNumber === 2);
+    expect(newTable1Match?.id).not.toBe(table1Match.id);
+    expect(newTable1Match?.status).toBe('PLAYING');
+    expect(stillTable2Match?.id).toBe(table2Match.id);
+    expect(stillTable2Match?.status).toBe('PLAYING');
+
+    // No player should be double-booked across Table 1 and Table 2
+    const t1Ids = [
+      ...(newTable1Match?.team1Players || []).map((p) => p.id),
+      ...(newTable1Match?.team2Players || []).map((p) => p.id),
+    ];
+    const t2Ids = [
+      ...(stillTable2Match?.team1Players || []).map((p) => p.id),
+      ...(stillTable2Match?.team2Players || []).map((p) => p.id),
+    ];
+    expect(new Set([...t1Ids, ...t2Ids]).size).toBe(8);
   });
 });

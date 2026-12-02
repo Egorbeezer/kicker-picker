@@ -22,6 +22,7 @@ function initSqliteSchema(conn) {
       tables_count INTEGER NOT NULL DEFAULT 2,
       disabled_tables TEXT,
       auto_rounds INTEGER NOT NULL DEFAULT 0,
+      rolling_tables INTEGER NOT NULL DEFAULT 0,
       pending_playoff INTEGER NOT NULL DEFAULT 0,
       dyp_mode TEXT NOT NULL DEFAULT 'monster',
       team_format TEXT NOT NULL DEFAULT 'pairs',

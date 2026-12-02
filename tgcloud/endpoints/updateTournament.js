@@ -38,6 +38,9 @@ export default async function (input, ctx) {
   const autoRounds =
     input?.autoRounds !== undefined ? Boolean(input.autoRounds) : tournament.autoRounds;
 
+  const requestedRolling =
+    input?.rollingTables !== undefined ? Boolean(input.rollingTables) : Boolean(tournament.rollingTables);
+
   const targetScore =
     input?.targetScore !== undefined
       ? parseBoundedInt(input.targetScore, 7, 1, 21)
@@ -188,6 +191,10 @@ export default async function (input, ctx) {
       tablesCount,
       disabledTables,
       autoRounds,
+      rollingTables:
+        ['monster', 'whist', 'last_one_standing'].includes(dypMode) && !skipQualification
+          ? requestedRolling
+          : false,
       dypMode,
       teamFormat,
       roundRobinLoops,

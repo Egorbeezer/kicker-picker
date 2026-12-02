@@ -23,6 +23,7 @@ export const tournaments = table('tournaments', {
   tablesCount: integer('tables_count').notNull().default(2),
   disabledTables: json('disabled_tables'),
   autoRounds: boolean('auto_rounds').notNull().default(false),
+  rollingTables: boolean('rolling_tables').notNull().default(false),
   pendingPlayoff: boolean('pending_playoff').notNull().default(false),
   dypMode: text('dyp_mode').notNull().default('monster'), // monster | classic | random_dyp | swiss | round_robin | last_one_standing | whist | elimination
   teamFormat: text('team_format').notNull().default('pairs'), // pairs | single

@@ -86,6 +86,17 @@ export default async function (input, ctx) {
   const roundRobinLoops = parseBoundedInt(input?.roundRobinLoops, 1, 1, 2);
   const losLives = parseBoundedInt(input?.losLives, 3, 1, 10);
   const skipQualification = Boolean(input?.skipQualification || dypMode === 'elimination');
+  const rollingAllowed = ['monster', 'whist', 'last_one_standing'].includes(dypMode) && !skipQualification;
+  const rollingTables = rollingAllowed ? Boolean(input?.rollingTables) : false;
+  const defaultRollingTableConfig = rollingTables
+    ? [
+        { key: 'fairPpm', sort: true, visible: true },
+        { key: 'diff', sort: true, visible: true },
+        { key: 'avgBuchholz', sort: true, visible: true },
+        { key: 'wins', sort: false, visible: true },
+        { key: 'games', sort: false, visible: true },
+      ]
+    : null;
   const longMatchAlertMin = parseBoundedInt(input?.longMatchAlertMin, 15, 1, 180);
   const scoreReminderMin = parseBoundedInt(input?.scoreReminderMin, 3, 1, 60);
 
@@ -100,6 +111,7 @@ export default async function (input, ctx) {
       currentRound: 0,
       tablesCount,
       autoRounds,
+      rollingTables,
       dypMode,
       teamFormat,
       roundRobinLoops,
@@ -119,6 +131,7 @@ export default async function (input, ctx) {
       playoffTargetScore,
       playoffWinByTwo,
       playoffMaxScore,
+      ...(defaultRollingTableConfig ? { tableConfig: defaultRollingTableConfig } : {}),
     })
     .returning();
 

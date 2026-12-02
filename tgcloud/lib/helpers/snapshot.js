@@ -17,6 +17,7 @@ export function computeSnapshotVersion(tournament, players = [], allMatches = []
     tournament.tablesCount,
     JSON.stringify(tournament.disabledTables || null),
     tournament.autoRounds ? 1 : 0,
+    tournament.rollingTables ? 1 : 0,
     tournament.pendingPlayoff ? 1 : 0,
     tournament.dypMode || '',
     tournament.teamFormat || '',
@@ -153,9 +154,22 @@ export async function getTournamentSnapshot(
   const enrichedMatches = allMatches.map(enrichMatch);
 
   const currentStage = tournament.status === 'PLAYOFF' ? 'PLAYOFF' : 'QUALIFICATION';
-  const currentRoundMatches = enrichedMatches
-    .filter((m) => m.stage === currentStage && m.roundNumber === tournament.currentRound)
-    .sort((a, b) => a.tableNumber - b.tableNumber);
+  const rollingActiveMatches =
+    tournament.rollingTables && currentStage === 'QUALIFICATION'
+      ? enrichedMatches
+          .filter(
+            (m) =>
+              m.stage === 'QUALIFICATION' &&
+              (m.status === 'PLAYING' || m.status === 'WAITING_CONFIRM')
+          )
+          .sort((a, b) => a.tableNumber - b.tableNumber)
+      : [];
+  const currentRoundMatches =
+    rollingActiveMatches.length > 0
+      ? rollingActiveMatches
+      : enrichedMatches
+          .filter((m) => m.stage === currentStage && m.roundNumber === tournament.currentRound)
+          .sort((a, b) => a.tableNumber - b.tableNumber);
 
   const myCurrentMatch =
     myPlayer && tournament.status !== 'FINISHED'

@@ -184,7 +184,7 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
     stageSummary,
     `${getDypModeLabel(tournament.dypMode)}${tournament.useBuckets ? ' (A/B)' : ''}`,
     `Столов: ${activeTablesCount}/${tournament.tablesCount}`,
-    tournament.autoRounds ? 'Авто' : null,
+    tournament.rollingTables ? 'Поток' : tournament.autoRounds ? 'Авто' : null,
   ]
     .filter(Boolean)
     .join(' · ');

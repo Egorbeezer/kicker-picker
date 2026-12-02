@@ -4,6 +4,7 @@ import { tournaments, tournamentPlayers, matches } from '../../schema.js';
 import {
   computeLeaderboard,
   generateDypRound,
+  generateSingleTableMatch,
   generatePlayoffFirstRound,
   getNextPlayoffMatches,
   validateMatchScore,
@@ -127,21 +128,28 @@ export async function applyMatchFinish({
       delta: -1,
     });
     if (tournament.pendingPlayoff || tournament.autoRounds) {
-      const qualRoundMatches = await db
+      if (tournament.rollingTables && !tournament.pendingPlayoff) {
+        const created = await fillRollingTables(tournament);
+        return { seriesOver: true, nextRoundCreated: created };
+      }
+
+      const qualMatches = await db
         .select()
         .from(matches)
         .where(
-          and(
-            eq(matches.tournamentId, tournament.id),
-            eq(matches.stage, 'QUALIFICATION'),
-            eq(matches.roundNumber, match.roundNumber)
-          )
+          tournament.rollingTables
+            ? and(eq(matches.tournamentId, tournament.id), eq(matches.stage, 'QUALIFICATION'))
+            : and(
+                eq(matches.tournamentId, tournament.id),
+                eq(matches.stage, 'QUALIFICATION'),
+                eq(matches.roundNumber, match.roundNumber)
+              )
         )
         .all();
 
       const allDone =
-        qualRoundMatches.length > 0 &&
-        qualRoundMatches.every((m) => m.status === 'FINISHED' || m.status === 'CANCELLED');
+        qualMatches.length > 0 &&
+        qualMatches.every((m) => m.status === 'FINISHED' || m.status === 'CANCELLED');
       if (allDone) {
         if (tournament.pendingPlayoff) {
           await createPlayoffFirstRound(tournament, { silentIfLowPlayers: true });
@@ -366,6 +374,110 @@ export async function createNextQualificationRound(
     createdMatches,
     playersById,
     roundNumber: nextRound,
+  });
+
+  return true;
+}
+
+/**
+ * Заполняет освободившиеся столы новыми матчами в поточном режиме (rollingTables).
+ * @param {any} tournament
+ */
+export async function fillRollingTables(tournament) {
+  const players = (
+    await db
+      .select()
+      .from(tournamentPlayers)
+      .where(eq(tournamentPlayers.tournamentId, tournament.id))
+      .all()
+  ).sort((a, b) => (a.sortOrder ?? a.id) - (b.sortOrder ?? b.id));
+
+  const previousMatches = await db
+    .select()
+    .from(matches)
+    .where(and(eq(matches.tournamentId, tournament.id), eq(matches.stage, 'QUALIFICATION')))
+    .all();
+
+  const activeMatches = previousMatches.filter(
+    (m) => m.status === 'PLAYING' || m.status === 'WAITING_CONFIRM'
+  );
+  const occupiedTables = new Set(activeMatches.map((m) => m.tableNumber));
+  const activeTables = getActiveTablesList(tournament);
+  const freeTables = activeTables.filter((t) => !occupiedTables.has(t));
+  if (freeTables.length === 0) return false;
+
+  /** @type {number[]} */
+  const busyPlayerIds = [];
+  for (const m of activeMatches) {
+    if (m.team1Player1Id) busyPlayerIds.push(m.team1Player1Id);
+    if (m.team1Player2Id) busyPlayerIds.push(m.team1Player2Id);
+    if (m.team2Player1Id) busyPlayerIds.push(m.team2Player1Id);
+    if (m.team2Player2Id) busyPlayerIds.push(m.team2Player2Id);
+  }
+
+  const dypMode = VALID_DYP_MODES.includes(tournament.dypMode) ? tournament.dypMode : 'monster';
+  const teamFormat = tournament.teamFormat === 'single' ? 'single' : 'pairs';
+  let maxRound = Math.max(1, Number(tournament.currentRound) || 0);
+  const createdMatches = [];
+
+  for (const tableNumber of freeTables) {
+    const tableMaxRound = previousMatches
+      .filter((m) => m.tableNumber === tableNumber && m.status !== 'CANCELLED')
+      .reduce((acc, m) => Math.max(acc, Number(m.roundNumber) || 0), 0);
+    const nextMatchRound = Math.max(1, tableMaxRound + 1);
+
+    const pairing = generateSingleTableMatch({
+      players,
+      busyPlayerIds,
+      previousMatches,
+      tableNumber,
+      dypMode,
+      teamFormat,
+      useBuckets: Boolean(tournament.useBuckets),
+      useRank: Boolean(tournament.useRank),
+      usePosition: Boolean(tournament.usePosition),
+    });
+    if (!pairing) continue;
+
+    if (nextMatchRound > maxRound) maxRound = nextMatchRound;
+
+    const [row] = await db
+      .insert(matches)
+      .values({
+        tournamentId: tournament.id,
+        stage: 'QUALIFICATION',
+        roundNumber: nextMatchRound,
+        tableNumber: pairing.tableNumber,
+        team1Player1Id: pairing.team1[0],
+        team1Player2Id: pairing.team1[1] ?? null,
+        team2Player1Id: pairing.team2[0],
+        team2Player2Id: pairing.team2[1] ?? null,
+        status: 'PLAYING',
+      })
+      .returning();
+
+    createdMatches.push(row);
+    previousMatches.push(row);
+    for (const pid of [...pairing.team1, ...pairing.team2]) {
+      if (pid) busyPlayerIds.push(pid);
+    }
+  }
+
+  if (createdMatches.length === 0) return false;
+
+  if (maxRound > (Number(tournament.currentRound) || 0)) {
+    await db
+      .update(tournaments)
+      .set({ currentRound: maxRound })
+      .where(eq(tournaments.id, tournament.id));
+  }
+
+  const playersById = new Map(players.map((p) => [p.id, p]));
+  await notifyRoundStart({
+    tournament,
+    createdMatches,
+    playersById,
+    roundNumber: maxRound,
   });
 
   return true;

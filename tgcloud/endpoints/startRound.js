@@ -6,6 +6,7 @@ import {
   VALID_DYP_MODES,
   clearConfirmMessages,
   createNextQualificationRound,
+  fillRollingTables,
   createPlayoffFirstRound,
   getActiveTablesList,
   getTournamentSnapshot,
@@ -135,6 +136,12 @@ export default async function (input, ctx) {
 
   if (tournament.currentRound < 0) {
     throw new EndpointError('Первый раунд уже перегенерируется', { code: 'CONFLICT' });
+  }
+
+  if (tournament.currentRound > 0 && tournament.rollingTables && !preserveOrder) {
+    await fillRollingTables(tournament);
+    await syncPublicLiveIfEnabled(tournamentId);
+    return await getTournamentSnapshot(tournamentId, tgUser.id);
   }
 
   if (tournament.currentRound > 0) {

@@ -37,6 +37,7 @@ export const WiseAdminSettingsView: React.FC<Props> = ({
     tablesCount: tournament.tablesCount,
     disabledTables: Array.isArray(tournament.disabledTables) ? tournament.disabledTables : [],
     autoRounds: tournament.autoRounds,
+    rollingTables: Boolean(tournament.rollingTables),
     dypMode: tournament.dypMode || 'monster',
     teamFormat: tournament.teamFormat || 'pairs',
     roundRobinLoops: tournament.roundRobinLoops || 1,
@@ -99,6 +100,10 @@ export const WiseAdminSettingsView: React.FC<Props> = ({
         tablesCount: settings.tablesCount,
         disabledTables: cleanDisabled.length >= settings.tablesCount ? [] : cleanDisabled,
         autoRounds: isElimination ? false : settings.autoRounds,
+        rollingTables:
+          ['monster', 'whist', 'last_one_standing'].includes(settings.dypMode) && !isElimination
+            ? settings.rollingTables
+            : false,
         dypMode: settings.dypMode,
         teamFormat: selectedModeMeta.supportsSingles ? settings.teamFormat : 'pairs',
         roundRobinLoops: settings.dypMode === 'round_robin' ? settings.roundRobinLoops : 1,

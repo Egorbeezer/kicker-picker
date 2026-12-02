@@ -9,6 +9,7 @@ export interface TournamentSettingsState {
   tablesCount: number;
   disabledTables: number[];
   autoRounds: boolean;
+  rollingTables: boolean;
   dypMode: DypMode;
   teamFormat: TeamFormat;
   roundRobinLoops: number;
@@ -625,6 +626,22 @@ export const TournamentQualificationCard: React.FC<TournamentCardProps> = ({
           disabled={disabled}
           onChange={(next) => onChange({ autoRounds: next })}
         />
+
+        {['monster', 'whist', 'last_one_standing'].includes(value.dypMode) && (
+          <BooleanToggleRow
+            label="Потоковый запуск столов"
+            description="Освободившийся стол сразу запускает новый матч (таблица по ср. очкам)"
+            value={value.rollingTables}
+            disabled={disabled}
+            onChange={(next) =>
+              onChange({
+                rollingTables: next,
+                ...(next ? { autoRounds: true } : {}),
+              })
+            }
+            ariaLabel="Потоковый запуск столов"
+          />
+        )}
 
         {showBucketsOption && (
           <>

@@ -121,6 +121,135 @@ function generateClassicDypRound({
   };
 }
 
+/**
+ * Генерирует один матч для освободившегося стола в поточном режиме (rolling DYP).
+ * Выбирает свободных активных игроков с наименьшим числом сыгранных матчей,
+ * не давая быстрому столу обогнать медленный более чем на `maxSpread` игр.
+ * @param {{
+ *   players: any[];
+ *   busyPlayerIds?: number[];
+ *   previousMatches?: any[];
+ *   tableNumber: number;
+ *   dypMode?: string;
+ *   teamFormat?: string;
+ *   useBuckets?: boolean;
+ *   useRank?: boolean;
+ *   usePosition?: boolean;
+ *   maxSpread?: number;
+ *   randomFn?: () => number;
+ * }} params
+ */
+export function generateSingleTableMatch({
+  players,
+  busyPlayerIds = [],
+  previousMatches = [],
+  tableNumber,
+  dypMode = 'monster',
+  teamFormat = 'pairs',
+  useBuckets = false,
+  useRank = false,
+  usePosition = false,
+  maxSpread = 1,
+  randomFn = Math.random,
+}) {
+  const busySet = new Set(busyPlayerIds);
+  const active = players.filter((p) => p.isActive);
+  const free = active.filter((p) => !busySet.has(p.id));
+  const needed = teamFormat === 'single' ? 2 : 4;
+  if (free.length < needed) return null;
+
+  const gamesMap = buildGamesPlayedMap(previousMatches);
+  let minPlayingGames = Infinity;
+  for (const p of active) {
+    if (busySet.has(p.id)) {
+      const g = gamesMap.get(p.id) || 0;
+      if (g < minPlayingGames) minPlayingGames = g;
+    }
+  }
+
+  const orderedFree = sortBySeedOrByes(free, false, randomFn, gamesMap);
+  const lowestFreeGames = gamesMap.get(orderedFree[0].id) || 0;
+
+  if (Number.isFinite(minPlayingGames) && lowestFreeGames - minPlayingGames > maxSpread) {
+    return null;
+  }
+
+  const eligible = orderedFree.filter((p) => (gamesMap.get(p.id) || 0) <= lowestFreeGames + 1);
+  const pool = eligible.length >= needed ? eligible : orderedFree;
+  const candidateSlice = pool.slice(0, Math.min(pool.length, needed * 2));
+
+  const { partnerCount, opponentCount } = buildPenaltyMaps(previousMatches);
+  const partnerWeight = dypMode === 'whist' ? 5000 : PARTNER_PENALTY;
+  const opponentWeight = dypMode === 'whist' ? 1500 : OPPONENT_PENALTY;
+  const rolesMap = new Map(active.map((p) => [p.id, p.dypRole || null]));
+  const { playerMetaMap, defaultRankLevel } =
+    useRank || usePosition ? buildPlayerMetaMap(active) : { playerMetaMap: null, defaultRankLevel: 2.5 };
+
+  const minGamesInSlice = gamesMap.get(candidateSlice[0].id) || 0;
+  const scoreCandidate = (ids) => {
+    let pen = 0;
+    for (const id of ids) {
+      pen += ((gamesMap.get(id) || 0) - minGamesInSlice) * 25;
+    }
+    if (teamFormat === 'single') {
+      pen += (opponentCount.get(pairKey(ids[0], ids[1])) || 0) * opponentWeight;
+      if (useRank && playerMetaMap) {
+        const r1 = playerMetaMap.get(ids[0])?.rankLevel ?? defaultRankLevel;
+        const r2 = playerMetaMap.get(ids[1])?.rankLevel ?? defaultRankLevel;
+        pen += Math.abs(r1 - r2) * 80;
+      }
+      return pen;
+    }
+    pen += (partnerCount.get(pairKey(ids[0], ids[1])) || 0) * partnerWeight;
+    pen += (partnerCount.get(pairKey(ids[2], ids[3])) || 0) * partnerWeight;
+    pen += (opponentCount.get(pairKey(ids[0], ids[2])) || 0) * opponentWeight;
+    pen += (opponentCount.get(pairKey(ids[0], ids[3])) || 0) * opponentWeight;
+    pen += (opponentCount.get(pairKey(ids[1], ids[2])) || 0) * opponentWeight;
+    pen += (opponentCount.get(pairKey(ids[1], ids[3])) || 0) * opponentWeight;
+    if (useBuckets && rolesMap) {
+      pen += calcTeamBucketPenalty(ids[0], ids[1], rolesMap);
+      pen += calcTeamBucketPenalty(ids[2], ids[3], rolesMap);
+    }
+    if (usePosition && playerMetaMap) {
+      pen += calcTeamPositionPenalty(ids[0], ids[1], playerMetaMap);
+      pen += calcTeamPositionPenalty(ids[2], ids[3], playerMetaMap);
+    }
+    if (useRank && playerMetaMap) {
+      pen += calcMatchRankPenalty(ids[0], ids[1], ids[2], ids[3], playerMetaMap, defaultRankLevel);
+    }
+    return pen;
+  };
+
+  const candIds = candidateSlice.map((p) => p.id);
+  let bestIds = candIds.slice(0, needed);
+  let bestPen = scoreCandidate(bestIds);
+  const iters = candidateSlice.length <= needed ? 12 : 250;
+  for (let i = 0; i < iters; i++) {
+    const picked = shuffleInPlace([...candIds], randomFn).slice(0, needed);
+    const pen = scoreCandidate(picked);
+    if (pen < bestPen) {
+      bestPen = pen;
+      bestIds = picked;
+      if (bestPen === 0) break;
+    }
+  }
+
+  if (teamFormat === 'single') {
+    return {
+      tableNumber,
+      team1: [bestIds[0]],
+      team2: [bestIds[1]],
+      penalty: bestPen,
+    };
+  }
+  return {
+    tableNumber,
+    team1: [bestIds[0], bestIds[1]],
+    team2: [bestIds[2], bestIds[3]],
+    penalty: bestPen,
+  };
+}
+
 function buildGamesPlayedMap(previousMatches = []) {
   const games = new Map();
   for (const m of previousMatches) {

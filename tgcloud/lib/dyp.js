@@ -10,6 +10,6 @@ export {
   normalizeTableConfig,
   validateMatchScore,
 } from './dyp/config.js';
-export { buildPenaltyMaps, generateDypRound } from './dyp/rounds.js';
+export { buildPenaltyMaps, generateDypRound, generateSingleTableMatch } from './dyp/rounds.js';
 export { computeLeaderboard, toEpochMs, computeTournamentTimings } from './dyp/standings.js';
 export { generatePlayoffFirstRound, getNextPlayoffMatches } from './dyp/playoff.js';

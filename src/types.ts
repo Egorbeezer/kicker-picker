@@ -52,6 +52,7 @@ export interface Tournament {
   tablesCount: number;
   disabledTables?: number[] | null;
   autoRounds: boolean;
+  rollingTables?: boolean;
   pendingPlayoff: boolean;
   dypMode?: DypMode;
   teamFormat?: TeamFormat;
@@ -302,6 +303,7 @@ export interface CreateTournamentForm {
   name: string;
   tables: number;
   autoRounds: boolean;
+  rollingTables?: boolean;
   dypMode: DypMode;
   teamFormat: TeamFormat;
   roundRobinLoops: number;

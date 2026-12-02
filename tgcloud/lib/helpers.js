@@ -41,6 +41,7 @@ export {
   adjustLosLivesForMatch,
   applyMatchFinish,
   createNextQualificationRound,
+  fillRollingTables,
   createPlayoffFirstRound,
   processScoreConfirmation,
 } from './helpers/engine.js';
