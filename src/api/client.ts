@@ -213,7 +213,12 @@ export async function callEndpoint<T>(
               // ignore reporting failures
             }
           }
-          const wrapped = new Error(message) as Error & { noRetry?: boolean };
+          const displayMessage =
+            err.type !== 'ENDPOINT_ERROR' &&
+            /load failed|failed to fetch|networkerror|network error/i.test(message)
+              ? 'Нет связи с сервером. Проверьте интернет'
+              : message;
+          const wrapped = new Error(displayMessage) as Error & { noRetry?: boolean };
           if (err.type === 'ENDPOINT_ERROR') wrapped.noRetry = true;
           reject(wrapped);
           return;
@@ -258,7 +263,7 @@ export const apiClient = {
   getState: async (params: { tournamentId?: number; light?: boolean; snapshotVersion?: string } = {}) => {
     const res = await callEndpoint<AppStateResponse>('getState', params, {
       timeoutMs: params.light ? 10_000 : DEFAULT_ENDPOINT_TIMEOUT_MS,
-      retries: params.light ? 0 : 2,
+      retries: params.light ? 1 : 2,
     });
     if (res?.activeTournament) {
       return {

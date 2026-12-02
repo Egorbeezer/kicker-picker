@@ -157,7 +157,7 @@ export function useAppController() {
         }
         if (opts?.background) {
           consecutivePollErrorsRef.current += 1;
-          if (!pollToastShownRef.current) {
+          if (consecutivePollErrorsRef.current >= 3 && !pollToastShownRef.current) {
             pollToastShownRef.current = true;
             showError(err);
           }
@@ -267,11 +267,18 @@ export function useAppController() {
       });
     };
 
+    let wakeTimerId: ReturnType<typeof setTimeout> | null = null;
     const onReconnectOrWake = () => {
       if (document.visibilityState !== 'visible' || supersededRef.current) return;
       consecutivePollErrorsRef.current = 0;
       pollToastShownRef.current = false;
-      runPoll();
+      if (wakeTimerId) clearTimeout(wakeTimerId);
+      wakeTimerId = setTimeout(() => {
+        wakeTimerId = null;
+        if (!cancelled && document.visibilityState === 'visible' && !supersededRef.current) {
+          runPoll();
+        }
+      }, 250);
     };
 
     scheduleNext();
@@ -281,6 +288,7 @@ export function useAppController() {
     return () => {
       cancelled = true;
       if (timerId) clearTimeout(timerId);
+      if (wakeTimerId) clearTimeout(wakeTimerId);
       window.removeEventListener('online', onReconnectOrWake);
       document.removeEventListener('visibilitychange', onReconnectOrWake);
     };

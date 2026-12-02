@@ -259,6 +259,11 @@ describe('Profile onboarding and ProfileSetupModal', () => {
     const res = await apiClient.getState();
     expect(res.user.id).toBe(1);
     expect(calls).toBe(2);
+
+    calls = 0;
+    const lightRes = await apiClient.getState({ tournamentId: 1, light: true });
+    expect(lightRes.user.id).toBe(1);
+    expect(calls).toBe(2);
     expect(callMock).not.toHaveBeenCalledWith('reportClientError', expect.anything(), expect.anything());
   });
 
