@@ -1,5 +1,4 @@
 import React, { useState, type ReactNode } from 'react';
-import { HelpCircle } from 'lucide-react';
 import type { DypMode } from '../types';
 import { Modal } from './Modal';
 import { haptic } from '../utils/telegram';
@@ -29,7 +28,20 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({ title, ariaLabel, chil
         aria-label={ariaLabel || title}
         className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#2ea6ff]/15 text-[#2ea6ff] border border-[#2ea6ff]/30 hover:bg-[#2ea6ff]/25 active:scale-90 transition-transform shrink-0 align-middle"
       >
-        <HelpCircle size={13} />
+        <svg
+          width="14"
+          height="14"
+          viewBox="4 4 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+          <path d="M12 17h.01" />
+        </svg>
       </button>
 
       {open && (
