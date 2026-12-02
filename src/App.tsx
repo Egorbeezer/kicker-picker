@@ -461,7 +461,10 @@ export default function App() {
                     async () => {
                       const res = await apiClient.submitScore({ matchId, score1, score2 });
                       if (res.alreadySubmitted) {
-                        notify('Этот счёт уже отправлен и ждёт подтверждения');
+                        notify('Этот счёт уже отправлен и ждёт подтверждения', {
+                          variant: 'default',
+                          haptic: 'light',
+                        });
                       } else if (
                         res.notifiedCount === 0 &&
                         res.myCurrentMatch?.status === 'WAITING_CONFIRM'
@@ -472,9 +475,9 @@ export default function App() {
                           )
                         );
                       } else if (res.myCurrentMatch?.status === 'WAITING_CONFIRM') {
-                        notify('Счёт отправлен на подтверждение', { variant: 'success' });
+                        notify('Счёт отправлен на подтверждение');
                       } else {
-                        notify('Счёт занесён', { variant: 'success' });
+                        notify('Счёт занесён');
                       }
                       return res;
                     },
@@ -485,12 +488,14 @@ export default function App() {
                   runAction(
                     async () => {
                       const res = await apiClient.confirmScore({ matchId, action });
-                      notify(
-                        action === 'confirm'
-                          ? 'Счёт занесён'
-                          : 'Спор отправлен, матч возвращён в игру',
-                        action === 'confirm' ? { variant: 'success' } : undefined
-                      );
+                      if (action === 'confirm') {
+                        notify('Счёт занесён');
+                      } else {
+                        notify('Спор отправлен, матч возвращён в игру', {
+                          variant: 'default',
+                          haptic: 'warning',
+                        });
+                      }
                       return res;
                     },
                     action === 'confirm' ? 'Подтверждаем счёт...' : 'Оспариваем счёт...'
@@ -546,13 +551,15 @@ export default function App() {
                 onStartPlayoff={(options) =>
                   runAction(
                     () => apiClient.startPlayoff(snapshot.tournament.id, options),
-                    'Запускаем плей-офф...'
+                    'Запускаем плей-офф...',
+                    'Плей-офф запущен'
                   )
                 }
                 onCancelPendingPlayoff={() =>
                   runAction(
                     () => apiClient.startPlayoff(snapshot.tournament.id, true),
-                    'Отменяем переход в плей-офф...'
+                    'Отменяем переход в плей-офф...',
+                    'Переход в плей-офф отменён'
                   )
                 }
                 onFinishTournament={(reopen) =>
@@ -578,14 +585,22 @@ export default function App() {
                         score2,
                         forceAdmin: true,
                       });
-                      notify('Счёт занесён', { variant: 'success' });
+                      notify('Счёт занесён');
                       return res;
                     },
                     'Сохраняем счёт...'
                   )
                 }
                 onAdminManageMatch={(params) =>
-                  runAction(() => apiClient.adminManageMatch(params), 'Обновляем матч...')
+                  runAction(
+                    () => apiClient.adminManageMatch(params),
+                    'Обновляем матч...',
+                    params.action === 'set_table'
+                      ? 'Стол обновлён'
+                      : params.action === 'reset'
+                        ? 'Счёт сброшен'
+                        : 'Статус матча обновлён'
+                  )
                 }
                 onToggleDisabledTable={(tNum) => {
                   const current = Array.isArray(snapshot.tournament.disabledTables)
@@ -598,15 +613,22 @@ export default function App() {
                     showError(new Error('Хотя бы один стол должен оставаться активным'));
                     return Promise.resolve();
                   }
-                  return runAction(() =>
-                    apiClient.updateTournament({
-                      tournamentId: snapshot.tournament.id,
-                      disabledTables: next,
-                    })
+                  return runAction(
+                    () =>
+                      apiClient.updateTournament({
+                        tournamentId: snapshot.tournament.id,
+                        disabledTables: next,
+                      }),
+                    'Обновляем столы...',
+                    next.includes(tNum) ? 'Стол отключён' : 'Стол включён'
                   );
                 }}
                 onToggleLive={(enabled) =>
-                  runAction(() => apiClient.publishLive(snapshot.tournament.id, enabled))
+                  runAction(
+                    () => apiClient.publishLive(snapshot.tournament.id, enabled),
+                    enabled ? 'Включаем Live-ссылку...' : 'Выключаем Live-ссылку...',
+                    enabled ? 'Live-трансляция включена' : 'Live-трансляция выключена'
+                  )
                 }
                 onOpenSettings={() => setAdminTab('settings')}
                 onRefresh={async () => {
@@ -620,7 +642,11 @@ export default function App() {
                 busy={busy}
                 clubPlayers={appState?.clubPlayers || []}
                 onAddGuest={async (payload) => {
-                  await runAction(() => apiClient.addGuestPlayer(snapshot.tournament.id, payload));
+                  await runAction(
+                    () => apiClient.addGuestPlayer(snapshot.tournament.id, payload),
+                    'Добавляем участников...',
+                    'Участники добавлены'
+                  );
                   if (typeof payload !== 'string' && payload.saveToClub !== false) {
                     apiClient
                       .manageClubPlayer({ action: 'list' })
@@ -628,22 +654,40 @@ export default function App() {
                       .catch(() => {});
                   }
                 }}
-                onManagePlayer={(params) =>
-                  runAction(() =>
-                    apiClient.managePlayer({
-                      tournamentId: snapshot.tournament.id,
-                      ...params,
-                    })
-                  )
-                }
+                onManagePlayer={(params) => {
+                  const playerToastMap: Record<string, string> = {
+                    rename: 'Имя сохранено',
+                    substitute: 'Участник заменён',
+                    delete: 'Участник удалён',
+                    set_role: 'Корзина обновлена',
+                    move: 'Порядок сохранён',
+                    toggle_coadmin: 'Права обновлены',
+                    set_meta: 'Данные участника сохранены',
+                  };
+                  return runAction(
+                    () =>
+                      apiClient.managePlayer({
+                        tournamentId: snapshot.tournament.id,
+                        ...params,
+                      }),
+                    'Обновляем участника...',
+                    playerToastMap[params.action] || 'Сохранено'
+                  );
+                }}
                 onToggleActive={(playerId) =>
-                  runAction(() =>
-                    apiClient.togglePlayerActive(snapshot.tournament.id, playerId)
+                  runAction(
+                    () => apiClient.togglePlayerActive(snapshot.tournament.id, playerId),
+                    'Обновляем статус...',
+                    'Статус участника обновлён'
                   )
                 }
                 onManageClubPlayer={handleManageClubPlayer}
                 onStartRound={(opts) =>
-                  runAction(() => apiClient.startRound(snapshot.tournament.id, opts))
+                  runAction(
+                    () => apiClient.startRound(snapshot.tournament.id, opts),
+                    'Запускаем раунд...',
+                    'Раунд запущен'
+                  )
                 }
               />
             )}
@@ -652,11 +696,14 @@ export default function App() {
                 snapshot={snapshot}
                 busy={busy}
                 onSaveTableConfig={(tableConfig) =>
-                  runAction(() =>
-                    apiClient.updateTournament({
-                      tournamentId: snapshot.tournament.id,
-                      tableConfig,
-                    })
+                  runAction(
+                    () =>
+                      apiClient.updateTournament({
+                        tournamentId: snapshot.tournament.id,
+                        tableConfig,
+                      }),
+                    'Сохраняем настройки таблицы...',
+                    'Настройки таблицы сохранены'
                   )
                 }
               />
@@ -676,7 +723,8 @@ export default function App() {
                 onToggleLive={(enabled) =>
                   runAction(
                     () => apiClient.publishLive(snapshot.tournament.id, enabled),
-                    enabled ? 'Включаем Live-ссылку...' : 'Выключаем Live-ссылку...'
+                    enabled ? 'Включаем Live-ссылку...' : 'Выключаем Live-ссылку...',
+                    enabled ? 'Live-трансляция включена' : 'Live-трансляция выключена'
                   )
                 }
                 onTransferAdmin={(playerId) =>

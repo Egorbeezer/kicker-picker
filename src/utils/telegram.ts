@@ -134,9 +134,24 @@ export function haptic(type: 'success' | 'warning' | 'error' | 'light' = 'light'
   }
 }
 
-export function notify(message: string, opts?: { variant?: 'default' | 'success' }): void {
+export interface NotifyOptions {
+  variant?: 'default' | 'success';
+  haptic?: boolean | 'success' | 'warning' | 'error' | 'light';
+}
+
+export function notify(message: string, opts?: NotifyOptions): void {
+  const variant = opts?.variant ?? 'success';
+  const hapticType =
+    opts?.haptic === false
+      ? null
+      : typeof opts?.haptic === 'string'
+        ? opts.haptic
+        : variant === 'success'
+          ? 'success'
+          : null;
+  if (hapticType) haptic(hapticType);
   try {
-    showToast(message, opts);
+    showToast(message, { variant });
   } catch {
     console.warn(message);
   }

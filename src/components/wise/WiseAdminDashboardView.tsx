@@ -105,7 +105,7 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
       setPodiumPreview(rendered);
       haptic('success');
     } catch {
-      notify('Не удалось сформировать картинку призёров');
+      notify('Не удалось сформировать картинку призёров', { variant: 'default', haptic: 'error' });
     } finally {
       setGeneratingPodium(false);
     }
@@ -122,22 +122,25 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
         title: `${tournament.name}: победители`,
       });
       if (outcome === 'shared') {
-        haptic('success');
         setPodiumPreview(null);
-        notify('Скрин отправлен', { variant: 'success' });
+        notify('Скрин отправлен');
       } else if (outcome === 'copied') {
-        haptic('success');
         setPodiumPreview(null);
-        notify('Скриншот скопирован, вставьте его в любой чат', { variant: 'success' });
+        notify('Скриншот скопирован, вставьте его в любой чат');
       } else if (outcome === 'downloaded') {
-        haptic('success');
         setPodiumPreview(null);
-        notify('Скриншот сохранён, отправьте его в нужный чат', { variant: 'success' });
+        notify('Скриншот сохранён, отправьте его в нужный чат');
       } else if (outcome === 'unsupported') {
-        notify('На этом устройстве недоступен быстрый экспорт файла');
+        notify('На этом устройстве недоступен быстрый экспорт файла', {
+          variant: 'default',
+          haptic: 'warning',
+        });
       }
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Ошибка отправки');
+      notify(e instanceof Error ? e.message : 'Ошибка отправки', {
+        variant: 'default',
+        haptic: 'error',
+      });
     } finally {
       setSharingPodium(false);
     }

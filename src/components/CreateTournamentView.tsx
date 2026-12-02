@@ -133,7 +133,6 @@ export const CreateTournamentView: React.FC<Props> = ({
     if (isLocked || submitLockRef.current) return;
     submitLockRef.current = true;
     setSubmitting(true);
-    haptic('success');
     try {
       await onSubmit({
         name: settings.name.trim() || defaultName,

@@ -50,7 +50,6 @@ export const ProfileSetupModal: React.FC<Props> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy || missingRequired) return;
-    haptic('success');
     await onSave({
       playerRank: rank,
       playerPosition: position,

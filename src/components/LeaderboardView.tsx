@@ -175,8 +175,14 @@ export const LeaderboardView: React.FC<Props> = ({
           });
       setPreviewImage(rendered);
     } catch (err) {
-      haptic('error');
-      notify(err instanceof Error ? err.message : isPlayoffView ? 'Не удалось выгрузить сетку плей-офф' : 'Не удалось выгрузить таблицу');
+      notify(
+        err instanceof Error
+          ? err.message
+          : isPlayoffView
+            ? 'Не удалось выгрузить сетку плей-офф'
+            : 'Не удалось выгрузить таблицу',
+        { variant: 'default', haptic: 'error' }
+      );
     } finally {
       setSharing(false);
     }
@@ -195,23 +201,25 @@ export const LeaderboardView: React.FC<Props> = ({
         title,
       });
       if (outcome === 'shared') {
-        haptic('success');
         setPreviewImage(null);
-        notify('Скрин отправлен', { variant: 'success' });
+        notify('Скрин отправлен');
       } else if (outcome === 'copied') {
-        haptic('success');
         setPreviewImage(null);
-        notify('Скриншот скопирован, вставьте его в любой чат', { variant: 'success' });
+        notify('Скриншот скопирован, вставьте его в любой чат');
       } else if (outcome === 'downloaded') {
-        haptic('success');
         setPreviewImage(null);
-        notify('Скриншот сохранён, отправьте его в нужный чат', { variant: 'success' });
+        notify('Скриншот сохранён, отправьте его в нужный чат');
       } else if (outcome === 'unsupported') {
-        notify('На этом устройстве недоступен быстрый экспорт файла');
+        notify('На этом устройстве недоступен быстрый экспорт файла', {
+          variant: 'default',
+          haptic: 'warning',
+        });
       }
     } catch (err) {
-      haptic('error');
-      notify(err instanceof Error ? err.message : 'Не удалось поделиться фото');
+      notify(err instanceof Error ? err.message : 'Не удалось поделиться фото', {
+        variant: 'default',
+        haptic: 'error',
+      });
     } finally {
       setSendingPreview(false);
     }

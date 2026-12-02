@@ -55,8 +55,7 @@ export function useAppController() {
 
   const showError = useCallback((err: unknown) => {
     const msg = err instanceof Error ? err.message : 'Произошла ошибка';
-    haptic('error');
-    notify(msg);
+    notify(msg, { variant: 'default', haptic: 'error' });
   }, []);
 
   const fetchState = useCallback(
@@ -367,7 +366,10 @@ export function useAppController() {
           publicPath: snap.tournament.publicPath,
         });
         if (form.liveEnabled && !snap.tournament.publicPath) {
-          notify('Турнир создан, но Live-трансляцию не удалось включить. Попробуйте в настройках');
+          notify('Турнир создан, но Live-трансляцию не удалось включить. Попробуйте в настройках', {
+            variant: 'default',
+            haptic: 'warning',
+          });
         } else {
           notify('Турнир создан');
         }
@@ -390,6 +392,8 @@ export function useAppController() {
       runLocked('Обновляем список игроков...', async () => {
         const res = await apiClient.manageClubPlayer(params);
         setAppState((prev) => (prev ? { ...prev, clubPlayers: res.clubPlayers } : prev));
+        if (params.action === 'add') notify('Игрок добавлен в клуб');
+        else if (params.action === 'delete') notify('Игрок удалён из клуба');
       }),
     [runLocked]
   );

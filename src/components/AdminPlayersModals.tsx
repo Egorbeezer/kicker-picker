@@ -78,7 +78,6 @@ export const AddPlayersModal: React.FC<AddPlayersModalProps> = ({
   const handleBulkAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (parsedLines.length === 0 && selectedClubIds.length === 0) return;
-    haptic('success');
     await onSubmit({
       names: parsedLines.length > 0 ? parsedLines : undefined,
       clubPlayerIds: selectedClubIds.length > 0 ? selectedClubIds : undefined,
@@ -298,7 +297,6 @@ export const RenamePlayerModal: React.FC<RenamePlayerModalProps> = ({
   const handleRenameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!renameValue.trim()) return;
-    haptic('success');
     await onSubmit(player.id, renameValue.trim());
     onClose();
   };
@@ -365,7 +363,6 @@ export const SubstitutePlayerModal: React.FC<SubstitutePlayerModalProps> = ({
   const handleSubstituteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!subName.trim()) return;
-    haptic('success');
     await onSubmit(player.id, subName.trim(), subTgId);
     onClose();
   };
