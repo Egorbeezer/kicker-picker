@@ -571,36 +571,50 @@ body.field-focus .footer-sign {
   transform: translateX(-50%);
 }
 
+.toast-center {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: auto;
+  min-width: 220px;
+  max-width: min(360px, calc(100% - 32px));
+}
+
+.toast-center > * {
+  pointer-events: none;
+}
+
 body.modal-open .app-toast {
   z-index: 200;
 }
 
 .toast-item {
-  padding: 12px 16px;
+  padding: 13px 18px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-field);
   background: var(--bg-2);
-  box-shadow: 0 10px 28px var(--shadow);
+  box-shadow: 0 12px 32px var(--shadow);
   color: var(--text);
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1.35;
   text-align: center;
   overflow-wrap: anywhere;
-  animation: toast-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: toast-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .toast-item.is-leaving {
-  animation: toast-out 0.28s ease-in both;
+  animation: toast-out 0.22s ease-in both;
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(-140%);
+    transform: scale(0.92);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: scale(1);
   }
 }
 
