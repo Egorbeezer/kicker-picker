@@ -55,6 +55,45 @@ export const OPPONENT_PENALTY = 500;
 export const SAME_BUCKET_PENALTY = 3000;
 export const PARTIAL_BUCKET_PENALTY = 300;
 
+export const VALID_PLAYER_RANKS = [
+  'none',
+  'beginner',
+  'novice',
+  'amateur',
+  'semipro',
+  'pro',
+  'master',
+];
+
+export const VALID_PLAYER_POSITIONS = ['forward', 'defender', 'universal'];
+
+export const RANK_LEVEL_MAP = {
+  none: null,
+  beginner: 1,
+  novice: 2,
+  amateur: 3,
+  semipro: 4,
+  pro: 5,
+  master: 6,
+};
+
+export function normalizePlayerRank(raw) {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const val = String(raw).trim().toLowerCase();
+  return VALID_PLAYER_RANKS.includes(val) ? val : null;
+}
+
+export function normalizePlayerPosition(raw) {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const val = String(raw).trim().toLowerCase();
+  return VALID_PLAYER_POSITIONS.includes(val) ? val : null;
+}
+
+export const SAME_POSITION_PENALTY = 2500;
+export const UNIVERSAL_PAIR_PENALTY = 80;
+export const MISSING_POSITION_PENALTY = 300;
+export const RANK_MATCH_DIFF_PENALTY = 900;
+
 export function shuffleInPlace(arr, randomFn = Math.random) {
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(randomFn() * (i + 1));

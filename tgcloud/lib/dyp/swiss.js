@@ -1,5 +1,5 @@
 import { pairKey, shuffleInPlace } from './config.js';
-import { buildPenaltyMaps, calcArrangementPenalty } from './penalties.js';
+import { buildPenaltyMaps, buildPlayerMetaMap, calcArrangementPenalty } from './penalties.js';
 import { computeLeaderboard } from './standings.js';
 
 export function generateSwissRound({
@@ -8,6 +8,8 @@ export function generateSwissRound({
   usableTables,
   teamFormat,
   useBuckets,
+  useRank = false,
+  usePosition = false,
   preserveOrder,
   randomFn,
 }) {
@@ -130,10 +132,17 @@ export function generateSwissRound({
   }
 
   const rolesMap = new Map(active.map((p) => [p.id, p.dypRole || null]));
+  const { playerMetaMap, defaultRankLevel } =
+    useRank || usePosition ? buildPlayerMetaMap(active) : { playerMetaMap: null, defaultRankLevel: 2.5 };
   const swissRankMap = new Map(pool.map((p, idx) => [p.id, idx]));
 
   const calcSwissPenalty = (orderIds) => {
-    let total = calcArrangementPenalty(orderIds, partnerCount, opponentCount, rolesMap, useBuckets);
+    let total = calcArrangementPenalty(orderIds, partnerCount, opponentCount, rolesMap, useBuckets, {
+      useRank,
+      usePosition,
+      playerMetaMap,
+      defaultRankLevel,
+    });
     for (let i = 0; i < orderIds.length; i += 4) {
       const r = [
         swissRankMap.get(orderIds[i]) || 0,

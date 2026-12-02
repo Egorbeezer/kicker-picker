@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BookmarkCheck, Shuffle, X } from 'lucide-react';
-import type { ClubPlayer, DypRole, TournamentPlayer } from '../types';
+import type { ClubPlayer, DypRole, PlayerPosition, PlayerRank, TournamentPlayer } from '../types';
+import { PLAYER_POSITION_OPTIONS, PLAYER_RANK_OPTIONS } from '../utils/playerMeta';
 import { haptic } from '../utils/telegram';
 import { Modal } from './Modal';
 
@@ -8,6 +9,8 @@ interface AddPlayersModalProps {
   open: boolean;
   busy: boolean;
   useBuckets: boolean;
+  useRank?: boolean;
+  usePosition?: boolean;
   clubPlayers: ClubPlayer[];
   existingNamesSet: Set<string>;
   onManageClubPlayer?: (params: {
@@ -20,6 +23,8 @@ interface AddPlayersModalProps {
     clubPlayerIds?: number[];
     shuffle: boolean;
     dypRole: DypRole;
+    playerRank?: PlayerRank | null;
+    playerPosition?: PlayerPosition | null;
     saveToClub: boolean;
   }) => Promise<void>;
   onClose: () => void;
@@ -29,6 +34,8 @@ export const AddPlayersModal: React.FC<AddPlayersModalProps> = ({
   open,
   busy,
   useBuckets,
+  useRank = false,
+  usePosition = false,
   clubPlayers,
   existingNamesSet,
   onManageClubPlayer,
@@ -37,6 +44,8 @@ export const AddPlayersModal: React.FC<AddPlayersModalProps> = ({
 }) => {
   const [rawNames, setRawNames] = useState('');
   const [guestRole, setGuestRole] = useState<DypRole>(null);
+  const [guestRank, setGuestRank] = useState<PlayerRank | null>(null);
+  const [guestPosition, setGuestPosition] = useState<PlayerPosition | null>(null);
   const [shuffleOrder, setShuffleOrder] = useState(true);
   const [saveToClub, setSaveToClub] = useState(true);
   const [selectedClubIds, setSelectedClubIds] = useState<number[]>([]);
@@ -45,6 +54,8 @@ export const AddPlayersModal: React.FC<AddPlayersModalProps> = ({
     if (open) {
       setRawNames('');
       setGuestRole(null);
+      setGuestRank(null);
+      setGuestPosition(null);
       setShuffleOrder(true);
       setSaveToClub(true);
       setSelectedClubIds([]);
@@ -73,6 +84,8 @@ export const AddPlayersModal: React.FC<AddPlayersModalProps> = ({
       clubPlayerIds: selectedClubIds.length > 0 ? selectedClubIds : undefined,
       shuffle: shuffleOrder,
       dypRole: useBuckets ? guestRole : null,
+      playerRank: useRank ? guestRank : null,
+      playerPosition: usePosition ? guestPosition : null,
       saveToClub,
     });
     onClose();
@@ -177,6 +190,54 @@ export const AddPlayersModal: React.FC<AddPlayersModalProps> = ({
                   }`}
                 >
                   {roleOpt === 'A' ? 'Корзина A' : roleOpt === 'B' ? 'Корзина B' : 'Без корзины'}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {useRank && (
+          <div>
+            <div className="text-xs font-medium text-[var(--muted)] mb-1.5">
+              Ранг новых игроков (опционально)
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {PLAYER_RANK_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setGuestRank((prev) => (prev === opt.value ? null : opt.value))}
+                  className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${
+                    guestRank === opt.value
+                      ? 'bg-[#2ea6ff] border-[#2ea6ff] text-white'
+                      : 'bg-[var(--bg)] border-[var(--border)] text-[var(--muted)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {usePosition && (
+          <div>
+            <div className="text-xs font-medium text-[var(--muted)] mb-1.5">
+              Позиция новых игроков (опционально)
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {PLAYER_POSITION_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setGuestPosition((prev) => (prev === opt.value ? null : opt.value))}
+                  className={`py-2 rounded-2xl text-xs font-bold border ${
+                    guestPosition === opt.value
+                      ? 'bg-[#2ea6ff] border-[#2ea6ff] text-white'
+                      : 'bg-[var(--bg)] border-[var(--border)] text-[var(--muted)]'
+                  }`}
+                >
+                  {opt.emoji} {opt.shortLabel}
                 </button>
               ))}
             </div>

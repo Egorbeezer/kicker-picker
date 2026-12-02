@@ -57,6 +57,8 @@ export const CreateTournamentView: React.FC<Props> = ({
     roundRobinLoops: 1,
     losLives: 3,
     useBuckets: false,
+    useRank: false,
+    usePosition: false,
     targetScore: 7,
     winByTwo: false,
     maxScore: 9,
@@ -139,6 +141,8 @@ export const CreateTournamentView: React.FC<Props> = ({
         longMatchAlertMin: settings.longMatchAlertMin,
         scoreReminderMin: settings.scoreReminderMin,
         useBuckets: showBucketsOption ? settings.useBuckets : false,
+        useRank: showBucketsOption ? settings.useRank : false,
+        usePosition: showBucketsOption ? settings.usePosition : false,
         targetScore: settings.targetScore,
         winByTwo: settings.winByTwo,
         maxScore: settings.winByTwo
@@ -171,8 +175,8 @@ export const CreateTournamentView: React.FC<Props> = ({
   const qualSummary = `${settings.tablesCount} ${getTablesWord(settings.tablesCount)}, до ${settings.targetScore}${
     settings.winByTwo ? ` (баланс до ${settings.maxScore})` : ''
   } голов${settings.autoRounds ? ', авто-раунды' : ''}${
-    showBucketsOption && settings.useBuckets ? ', корзины A/B' : ''
-  }`;
+    showBucketsOption && settings.useRank ? ', учёт ранга' : ''
+  }${showBucketsOption && settings.usePosition ? ', учёт позиции' : ''}`;
 
   const playoffSummary = `Топ-${settings.playoffSize}, ${getPlayoffFormatLabel(settings.playoffFormat)}, до ${settings.playoffTargetScore}${
     settings.playoffWinByTwo ? ` (до ${settings.playoffMaxScore})` : ''

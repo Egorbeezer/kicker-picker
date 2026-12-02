@@ -11,6 +11,15 @@ export type DypMode =
   | 'elimination';
 export type TeamFormat = 'pairs' | 'single';
 export type DypRole = 'A' | 'B' | null;
+export type PlayerRank =
+  | 'none'
+  | 'beginner'
+  | 'novice'
+  | 'amateur'
+  | 'semipro'
+  | 'pro'
+  | 'master';
+export type PlayerPosition = 'forward' | 'defender' | 'universal';
 export type MatchStatus = 'PLAYING' | 'WAITING_CONFIRM' | 'FINISHED' | 'CANCELLED';
 export type TableColumnKey =
   | 'wins'
@@ -53,6 +62,8 @@ export interface Tournament {
   scoreReminderMin?: number;
   coAdminTgIds?: number[] | null;
   useBuckets?: boolean;
+  useRank?: boolean;
+  usePosition?: boolean;
   targetScore: number;
   winByTwo: boolean;
   maxScore: number;
@@ -78,6 +89,8 @@ export interface TournamentPlayer {
   isActive: boolean;
   isGuest: boolean;
   dypRole?: DypRole;
+  playerRank?: PlayerRank | null;
+  playerPosition?: PlayerPosition | null;
   avatarUrl?: string | null;
   byesCount: number;
   sortOrder?: number | null;
@@ -210,6 +223,8 @@ export interface ClubPlayer {
   name: string;
   tgId: number | null;
   dypRole: DypRole;
+  playerRank?: PlayerRank | null;
+  playerPosition?: PlayerPosition | null;
 }
 
 export interface PartnerAnalyticsItem {
@@ -270,6 +285,8 @@ export interface AppStateResponse {
     last_name?: string;
     username?: string;
     avatarUrl?: string | null;
+    playerRank?: PlayerRank | null;
+    playerPosition?: PlayerPosition | null;
   };
   tournaments?: Tournament[];
   tournamentHistory?: TournamentHistoryItem[];
@@ -293,6 +310,8 @@ export interface CreateTournamentForm {
   longMatchAlertMin: number;
   scoreReminderMin: number;
   useBuckets: boolean;
+  useRank?: boolean;
+  usePosition?: boolean;
   targetScore: number;
   winByTwo: boolean;
   maxScore: number;

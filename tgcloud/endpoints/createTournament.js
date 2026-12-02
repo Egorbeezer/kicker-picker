@@ -81,11 +81,15 @@ export default async function (input, ctx) {
     30
   );
   const useBuckets = Boolean(input?.useBuckets);
+  const useRank = Boolean(input?.useRank);
+  const usePosition = Boolean(input?.usePosition);
   const roundRobinLoops = parseBoundedInt(input?.roundRobinLoops, 1, 1, 2);
   const losLives = parseBoundedInt(input?.losLives, 3, 1, 10);
   const skipQualification = Boolean(input?.skipQualification || dypMode === 'elimination');
   const longMatchAlertMin = parseBoundedInt(input?.longMatchAlertMin, 15, 1, 180);
   const scoreReminderMin = parseBoundedInt(input?.scoreReminderMin, 3, 1, 60);
+
+  const hydratedCreator = await upsertUser(tgUser);
 
   const [created] = await db
     .insert(tournaments)
@@ -104,6 +108,8 @@ export default async function (input, ctx) {
       longMatchAlertMin,
       scoreReminderMin,
       useBuckets,
+      useRank,
+      usePosition,
       targetScore,
       winByTwo,
       maxScore,
@@ -127,6 +133,8 @@ export default async function (input, ctx) {
       initials: makeInitials(displayName),
       isActive: true,
       isGuest: false,
+      playerRank: hydratedCreator?.playerRank ?? null,
+      playerPosition: hydratedCreator?.playerPosition ?? null,
       byesCount: 0,
       sortOrder: 1,
       livesLeft: dypMode === 'last_one_standing' ? losLives : null,

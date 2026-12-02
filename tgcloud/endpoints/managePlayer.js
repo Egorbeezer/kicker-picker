@@ -1,6 +1,7 @@
 import { db, EndpointError } from 'sdk';
 import { eq } from 'sdk/db';
 import { tournaments, tournamentPlayers, matches } from '../schema.js';
+import { normalizePlayerRank, normalizePlayerPosition } from '../lib/dyp.js';
 import {
   clearConfirmMessages,
   makeInitials,
@@ -76,6 +77,18 @@ export default async function (input, ctx) {
     await db
       .update(tournamentPlayers)
       .set({ dypRole: role })
+      .where(eq(tournamentPlayers.id, playerId));
+  } else if (action === 'set_rank') {
+    const rank = normalizePlayerRank(input?.playerRank);
+    await db
+      .update(tournamentPlayers)
+      .set({ playerRank: rank })
+      .where(eq(tournamentPlayers.id, playerId));
+  } else if (action === 'set_position') {
+    const position = normalizePlayerPosition(input?.playerPosition);
+    await db
+      .update(tournamentPlayers)
+      .set({ playerPosition: position })
       .where(eq(tournamentPlayers.id, playerId));
   } else if (action === 'move_seeding') {
     const direction = input?.direction === 'up' ? -1 : 1;

@@ -253,6 +253,15 @@ export const apiClient = {
     callMutatingEndpoint<TournamentSnapshot>('joinTournament', { tournamentId }),
   leaveTournament: (tournamentId: number) =>
     callMutatingEndpoint<{ ok: boolean; softPaused: boolean }>('leaveTournament', { tournamentId }),
+  updateProfile: (params: {
+    playerRank?: string | null;
+    playerPosition?: string | null;
+    tournamentId?: number;
+  }) =>
+    callMutatingEndpoint<{
+      user: AppStateResponse['user'];
+      activeTournament?: TournamentSnapshot | null;
+    }>('updateProfile', params),
   addGuestPlayer: (
     tournamentId: number,
     payload:
@@ -262,6 +271,8 @@ export const apiClient = {
           names?: string[] | string;
           shuffle?: boolean;
           dypRole?: DypRole;
+          playerRank?: string | null;
+          playerPosition?: string | null;
           clubPlayerIds?: number[];
           saveToClub?: boolean;
         }
@@ -278,6 +289,8 @@ export const apiClient = {
     action:
       | 'rename'
       | 'set_role'
+      | 'set_rank'
+      | 'set_position'
       | 'delete_player'
       | 'substitute'
       | 'move_seeding'
@@ -285,6 +298,8 @@ export const apiClient = {
       | 'toggle_coadmin';
     name?: string;
     dypRole?: DypRole;
+    playerRank?: string | null;
+    playerPosition?: string | null;
     replacementName?: string;
     replacementTgId?: number | null;
     direction?: 'up' | 'down';

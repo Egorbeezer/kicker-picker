@@ -36,6 +36,8 @@ import { SupportHeaderButton } from './components/SupportHeaderButton';
 import { HomeView } from './components/HomeView';
 import { CreateTournamentView } from './components/CreateTournamentView';
 import { PublicLiveView } from './components/PublicLiveView';
+import { ProfileSetupModal } from './components/ProfileSetupModal';
+import { needsProfileOnboarding } from './utils/playerMeta';
 
 export default function App() {
   const {
@@ -59,6 +61,9 @@ export default function App() {
     setIsCreating,
     createdInvite,
     setCreatedInvite,
+    profileSetupOpen,
+    setProfileSetupOpen,
+    handleUpdateProfile,
     mode,
     setMode,
     playerTab,
@@ -381,10 +386,13 @@ export default function App() {
               tournaments={homeTournaments}
               currentTournamentId={null}
               playerProfile={appState?.playerProfile ?? null}
+              playerRank={appState?.user?.playerRank ?? null}
+              playerPosition={appState?.user?.playerPosition ?? null}
               userName={fullUserName}
               userAvatarUrl={userAvatarUrl}
               onSelectTournament={handleSelectTournament}
               onCreateTournament={() => setIsCreating(true)}
+              onEditProfileSettings={() => setProfileSetupOpen(true)}
             />
           </div>
         ) : showHome ? (
@@ -393,10 +401,13 @@ export default function App() {
               tournaments={homeTournaments}
               currentTournamentId={snapshot.tournament.id}
               playerProfile={appState?.playerProfile ?? null}
+              playerRank={appState?.user?.playerRank ?? null}
+              playerPosition={appState?.user?.playerPosition ?? null}
               userName={fullUserName}
               userAvatarUrl={userAvatarUrl}
               onSelectTournament={handleSelectTournament}
               onCreateTournament={() => setIsCreating(true)}
+              onEditProfileSettings={() => setProfileSetupOpen(true)}
             />
           </div>
         ) : mode === 'PLAYER' ? (
@@ -689,6 +700,30 @@ export default function App() {
           )}
         </Modal>
       )}
+      {(() => {
+        const canOnboard =
+          Boolean(snapshot && snapshot.myPlayerId && snapshot.tournament.status !== 'FINISHED' && !showHome && !isCreating);
+        const onboarding = canOnboard
+          ? needsProfileOnboarding(snapshot?.tournament, appState?.user)
+          : { needRank: false, needPosition: false, needed: false };
+        const isOnboarding = onboarding.needed;
+        const isOpen = isOnboarding || profileSetupOpen;
+        if (!isOpen) return null;
+        return (
+          <ProfileSetupModal
+            open={isOpen}
+            mode={isOnboarding ? 'onboarding' : 'edit'}
+            tournamentName={snapshot?.tournament.name}
+            requireRank={onboarding.needRank}
+            requirePosition={onboarding.needPosition}
+            initialRank={appState?.user?.playerRank ?? null}
+            initialPosition={appState?.user?.playerPosition ?? null}
+            busy={busy}
+            onSave={handleUpdateProfile}
+            onClose={() => setProfileSetupOpen(false)}
+          />
+        );
+      })()}
     </div>
   );
 }

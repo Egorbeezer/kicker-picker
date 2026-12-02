@@ -8,7 +8,7 @@ import {
   getTournamentSnapshot,
 } from '../lib/helpers.js';
 
-async function saveJoinedPlayerToClubRoster(tournament, tgUser, displayName) {
+async function saveJoinedPlayerToClubRoster(tournament, tgUser, displayName, hydratedUser) {
   const ownerIds = [
     ...new Set(
       [
@@ -36,7 +36,11 @@ async function saveJoinedPlayerToClubRoster(tournament, tgUser, displayName) {
     if (byNameWithoutTg) {
       await db
         .update(clubPlayers)
-        .set({ tgId: tgUser.id })
+        .set({
+          tgId: tgUser.id,
+          playerRank: hydratedUser?.playerRank ?? byNameWithoutTg.playerRank ?? null,
+          playerPosition: hydratedUser?.playerPosition ?? byNameWithoutTg.playerPosition ?? null,
+        })
         .where(eq(clubPlayers.id, byNameWithoutTg.id));
     } else {
       await db.insert(clubPlayers).values({
@@ -44,6 +48,8 @@ async function saveJoinedPlayerToClubRoster(tournament, tgUser, displayName) {
         name: displayName,
         tgId: tgUser.id,
         dypRole: null,
+        playerRank: hydratedUser?.playerRank ?? null,
+        playerPosition: hydratedUser?.playerPosition ?? null,
       });
     }
   }
@@ -53,7 +59,7 @@ export default async function (input, ctx) {
   const tgUser = ctx.initData?.user;
   if (!tgUser?.id) throw new EndpointError('Необходима авторизация Telegram', { code: 'UNAUTHORIZED' });
 
-  await upsertUser(tgUser);
+  const hydratedUser = await upsertUser(tgUser);
 
   const tournamentId = Number(input?.tournamentId);
   if (!Number.isInteger(tournamentId) || tournamentId <= 0) {
@@ -98,6 +104,8 @@ export default async function (input, ctx) {
         initials: makeInitials(displayName),
         isActive: true,
         isGuest: false,
+        playerRank: hydratedUser?.playerRank ?? null,
+        playerPosition: hydratedUser?.playerPosition ?? null,
         byesCount: 0,
         sortOrder: maxSort + 1,
         livesLeft: tournament.dypMode === 'last_one_standing' ? tournament.losLives || 3 : null,
@@ -123,7 +131,7 @@ export default async function (input, ctx) {
       .where(eq(tournamentPlayers.id, existing.id));
   }
 
-  await saveJoinedPlayerToClubRoster(tournament, tgUser, displayName);
+  await saveJoinedPlayerToClubRoster(tournament, tgUser, displayName, hydratedUser);
 
   return await getTournamentSnapshot(tournament.id, tgUser.id);
 }

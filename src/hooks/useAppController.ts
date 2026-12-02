@@ -31,6 +31,7 @@ export function useAppController() {
     name: string;
     publicPath?: string | null;
   } | null>(null);
+  const [profileSetupOpen, setProfileSetupOpen] = useState(false);
 
   const [mode, setMode] = useState<'PLAYER' | 'ADMIN'>('PLAYER');
   const [playerTab, setPlayerTab] = useState<'match' | 'table'>('match');
@@ -430,6 +431,32 @@ export function useAppController() {
     setShowHome(true);
   }, []);
 
+  const handleUpdateProfile = useCallback(
+    async (payload: { playerRank: string | null; playerPosition: string | null }) => {
+      await runLocked('Сохраняем профиль...', async () => {
+        const res = await apiClient.updateProfile({
+          playerRank: payload.playerRank,
+          playerPosition: payload.playerPosition,
+          ...(selectedTournamentIdRef.current ? { tournamentId: selectedTournamentIdRef.current } : {}),
+        });
+        setAppState((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            user: {
+              ...prev.user,
+              ...(res.user || {}),
+            },
+            ...(res.activeTournament ? { activeTournament: res.activeTournament } : {}),
+          };
+        });
+        setProfileSetupOpen(false);
+        notify('Настройки профиля сохранены');
+      });
+    },
+    [runLocked]
+  );
+
   const snapshot = appState?.activeTournament ?? null;
   const hideBottomNav = !snapshot;
 
@@ -456,6 +483,9 @@ export function useAppController() {
     setIsCreating,
     createdInvite,
     setCreatedInvite,
+    profileSetupOpen,
+    setProfileSetupOpen,
+    handleUpdateProfile,
     mode,
     setMode,
     playerTab,

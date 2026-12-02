@@ -134,6 +134,10 @@ export default async function (input, ctx) {
 
   const useBuckets =
     input?.useBuckets !== undefined ? Boolean(input.useBuckets) : Boolean(tournament.useBuckets);
+  const useRank =
+    input?.useRank !== undefined ? Boolean(input.useRank) : Boolean(tournament.useRank);
+  const usePosition =
+    input?.usePosition !== undefined ? Boolean(input.usePosition) : Boolean(tournament.usePosition);
 
   if (tournament.status !== 'REGISTRATION') {
     const formatChanged =
@@ -142,7 +146,9 @@ export default async function (input, ctx) {
       roundRobinLoops !== (tournament.roundRobinLoops || 1) ||
       losLives !== (tournament.losLives || 3) ||
       skipQualification !== Boolean(tournament.skipQualification) ||
-      useBuckets !== Boolean(tournament.useBuckets);
+      useBuckets !== Boolean(tournament.useBuckets) ||
+      useRank !== Boolean(tournament.useRank) ||
+      usePosition !== Boolean(tournament.usePosition);
     if (formatChanged) {
       throw new EndpointError('Базовый формат турнира можно менять только до старта первого раунда', {
         code: 'FORMAT_LOCKED',
@@ -191,6 +197,8 @@ export default async function (input, ctx) {
       scoreReminderMin,
       coAdminTgIds,
       useBuckets,
+      useRank,
+      usePosition,
       targetScore,
       winByTwo,
       maxScore,

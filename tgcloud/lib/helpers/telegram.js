@@ -116,7 +116,11 @@ export async function upsertUser(tgUser, { refreshAvatar = false } = {}) {
   const firstName = tgUser.first_name || tgUser.username || `User ${tgUser.id}`;
 
   const existing = await db
-    .select({ photoUrl: users.photoUrl })
+    .select({
+      photoUrl: users.photoUrl,
+      playerRank: users.playerRank,
+      playerPosition: users.playerPosition,
+    })
     .from(users)
     .where(eq(users.tgId, tgUser.id))
     .get();
@@ -154,6 +158,8 @@ export async function upsertUser(tgUser, { refreshAvatar = false } = {}) {
   return {
     ...tgUser,
     avatarUrl: photoUrl || null,
+    playerRank: existing?.playerRank ?? null,
+    playerPosition: existing?.playerPosition ?? null,
   };
 }
 

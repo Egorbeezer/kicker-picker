@@ -1,6 +1,7 @@
 import { db, EndpointError } from 'sdk';
 import { eq, inArray } from 'sdk/db';
 import { tournaments, tournamentPlayers, clubPlayers } from '../schema.js';
+import { normalizePlayerRank, normalizePlayerPosition } from '../lib/dyp.js';
 import { makeInitials, getTournamentSnapshot, isTournamentAdmin } from '../lib/helpers.js';
 import { syncPublicLiveIfEnabled } from '../lib/publicLive.js';
 
@@ -25,6 +26,8 @@ export default async function (input, ctx) {
   }
 
   const dypRole = input?.dypRole === 'A' || input?.dypRole === 'B' ? input.dypRole : null;
+  const playerRank = normalizePlayerRank(input?.playerRank);
+  const playerPosition = normalizePlayerPosition(input?.playerPosition);
   const shuffle = Boolean(input?.shuffle);
   const saveToClub = Boolean(input?.saveToClub);
   const clubPlayerIds = Array.isArray(input?.clubPlayerIds)
@@ -44,6 +47,8 @@ export default async function (input, ctx) {
           name: String(cp.name || '').trim().slice(0, 60),
           tgId: cp.tgId ?? null,
           dypRole: cp.dypRole ?? dypRole,
+          playerRank: cp.playerRank ?? playerRank,
+          playerPosition: cp.playerPosition ?? playerPosition,
         });
       }
     }
@@ -52,16 +57,16 @@ export default async function (input, ctx) {
   if (Array.isArray(input?.names)) {
     for (const s of input.names.slice(0, 65)) {
       const name = String(s || '').trim().slice(0, 60);
-      if (name) entries.push({ name, tgId: null, dypRole });
+      if (name) entries.push({ name, tgId: null, dypRole, playerRank, playerPosition });
     }
   } else if (typeof input?.names === 'string') {
     for (const s of input.names.split(/[\n,;]+/).slice(0, 65)) {
       const name = s.trim().slice(0, 60);
-      if (name) entries.push({ name, tgId: null, dypRole });
+      if (name) entries.push({ name, tgId: null, dypRole, playerRank, playerPosition });
     }
   } else {
     const single = String(input?.name || '').trim().slice(0, 60);
-    if (single) entries.push({ name: single, tgId: null, dypRole });
+    if (single) entries.push({ name: single, tgId: null, dypRole, playerRank, playerPosition });
   }
 
   if (entries.length === 0) {
@@ -100,6 +105,8 @@ export default async function (input, ctx) {
       isActive: true,
       isGuest: !item.tgId,
       dypRole: item.dypRole ?? null,
+      playerRank: item.playerRank ?? null,
+      playerPosition: item.playerPosition ?? null,
       byesCount: 0,
       sortOrder: nextSort++,
       livesLeft: tournament.dypMode === 'last_one_standing' ? tournament.losLives || 3 : null,
@@ -122,6 +129,8 @@ export default async function (input, ctx) {
           name: item.name,
           tgId: item.tgId ?? null,
           dypRole: item.dypRole ?? null,
+          playerRank: item.playerRank ?? null,
+          playerPosition: item.playerPosition ?? null,
         });
       }
     }

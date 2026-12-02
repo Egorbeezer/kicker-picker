@@ -13,6 +13,8 @@ function initSqliteSchema(conn) {
       first_name TEXT NOT NULL,
       last_name TEXT,
       photo_url TEXT,
+      player_rank TEXT,
+      player_position TEXT,
       created_at INTEGER DEFAULT (unixepoch())
     );
     CREATE TABLE tournaments (
@@ -34,6 +36,8 @@ function initSqliteSchema(conn) {
       score_reminder_min INTEGER NOT NULL DEFAULT 3,
       co_admin_tg_ids TEXT,
       use_buckets INTEGER NOT NULL DEFAULT 0,
+      use_rank INTEGER NOT NULL DEFAULT 0,
+      use_position INTEGER NOT NULL DEFAULT 0,
       last_round_byes TEXT,
       target_score INTEGER NOT NULL DEFAULT 5,
       win_by_two INTEGER NOT NULL DEFAULT 0,
@@ -60,6 +64,8 @@ function initSqliteSchema(conn) {
       is_active INTEGER NOT NULL DEFAULT 1,
       is_guest INTEGER NOT NULL DEFAULT 0,
       dyp_role TEXT,
+      player_rank TEXT,
+      player_position TEXT,
       byes_count INTEGER NOT NULL DEFAULT 0,
       sort_order INTEGER,
       lives_left INTEGER,
@@ -97,6 +103,8 @@ function initSqliteSchema(conn) {
       name TEXT NOT NULL,
       tg_id INTEGER,
       dyp_role TEXT,
+      player_rank TEXT,
+      player_position TEXT,
       created_at INTEGER DEFAULT (unixepoch())
     );
     CREATE TABLE tournament_admins (

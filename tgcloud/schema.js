@@ -7,6 +7,8 @@ export const users = table('users', {
   firstName: text('first_name').notNull(),
   lastName: text('last_name'),
   photoUrl: text('photo_url'),
+  playerRank: text('player_rank'), // null | 'none' | 'beginner' | 'novice' | 'amateur' | 'semipro' | 'pro' | 'master'
+  playerPosition: text('player_position'), // null | 'forward' | 'defender' | 'universal'
   createdAt: integer('created_at', { mode: 'timestamp' }).default(sql`(unixepoch())`),
 }, (t) => ({
   usernameIdx: index('idx_users_username').on(t.username),
@@ -31,6 +33,8 @@ export const tournaments = table('tournaments', {
   scoreReminderMin: integer('score_reminder_min').notNull().default(3),
   coAdminTgIds: json('co_admin_tg_ids'),
   useBuckets: boolean('use_buckets').notNull().default(false),
+  useRank: boolean('use_rank').notNull().default(false),
+  usePosition: boolean('use_position').notNull().default(false),
   lastRoundByes: json('last_round_byes'),
   targetScore: integer('target_score').notNull().default(5),
   winByTwo: boolean('win_by_two').notNull().default(false),
@@ -61,6 +65,8 @@ export const tournamentPlayers = table('tournament_players', {
   isActive: boolean('is_active').notNull().default(true),
   isGuest: boolean('is_guest').notNull().default(false),
   dypRole: text('dyp_role'), // 'A' | 'B' | null
+  playerRank: text('player_rank'),
+  playerPosition: text('player_position'),
   byesCount: integer('byes_count').notNull().default(0),
   sortOrder: integer('sort_order'),
   livesLeft: integer('lives_left'),
@@ -105,6 +111,8 @@ export const clubPlayers = table('club_players', {
   name: text('name').notNull(),
   tgId: integer('tg_id'),
   dypRole: text('dyp_role'),
+  playerRank: text('player_rank'),
+  playerPosition: text('player_position'),
   createdAt: integer('created_at', { mode: 'timestamp' }).default(sql`(unixepoch())`),
 }, (t) => ({
   ownerIdx: index('idx_club_players_owner').on(t.ownerTgId),

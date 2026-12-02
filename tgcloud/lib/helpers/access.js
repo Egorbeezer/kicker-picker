@@ -83,6 +83,8 @@ export function sanitizeTournament(t) {
     longMatchAlertMin: Math.max(1, Math.min(180, Number(t.longMatchAlertMin) || 15)),
     scoreReminderMin: Math.max(1, Math.min(60, Number(t.scoreReminderMin) || 3)),
     useBuckets: Boolean(t.useBuckets),
+    useRank: Boolean(t.useRank),
+    usePosition: Boolean(t.usePosition),
     publicPath: t.publicPath || null,
   };
 }

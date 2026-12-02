@@ -8,8 +8,10 @@ import {
   Swords,
   HeartHandshake,
   TrendingUp,
+  SlidersHorizontal,
 } from 'lucide-react';
-import type { PlayerGlobalProfile, TournamentHistoryItem } from '../types';
+import type { PlayerGlobalProfile, PlayerPosition, PlayerRank, TournamentHistoryItem } from '../types';
+import { getPositionLabel, getRankLabel } from '../utils/playerMeta';
 import { haptic } from '../utils/telegram';
 import { PlayerAvatar } from './PlayerAvatar';
 import { TournamentHistoryCard } from './TournamentHistoryCard';
@@ -18,10 +20,13 @@ interface Props {
   tournaments: TournamentHistoryItem[];
   currentTournamentId: number | null;
   playerProfile?: PlayerGlobalProfile | null;
+  playerRank?: PlayerRank | null;
+  playerPosition?: PlayerPosition | null;
   userName?: string;
   userAvatarUrl?: string | null;
   onSelectTournament: (id: number) => void;
   onCreateTournament: () => void;
+  onEditProfileSettings?: () => void;
 }
 
 function getInitials(name?: string): string {
@@ -116,10 +121,13 @@ export const HomeView: React.FC<Props> = ({
   tournaments,
   currentTournamentId,
   playerProfile,
+  playerRank,
+  playerPosition,
   userName,
   userAvatarUrl,
   onSelectTournament,
   onCreateTournament,
+  onEditProfileSettings,
 }) => {
   const [pastOpen, setPastOpen] = useState(false);
   const [profileExpanded, setProfileExpanded] = useState(false);
@@ -309,6 +317,31 @@ export const HomeView: React.FC<Props> = ({
             </div>
           </div>
         </section>
+      )}
+
+      {/* Настройки игрока: ранг и позиция */}
+      {onEditProfileSettings && (
+        <div className="bg-[var(--card)] rounded-[20px] px-4 py-3 flex items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="text-xs font-bold text-[var(--text)]">Профиль игрока</div>
+            <div className="text-[11px] text-[var(--muted)] mt-0.5 truncate">
+              Ранг: <span className="font-semibold text-[var(--text)]">{getRankLabel(playerRank)}</span>
+              {' · '}
+              Позиция: <span className="font-semibold text-[var(--text)]">{getPositionLabel(playerPosition)}</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              onEditProfileSettings();
+            }}
+            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] active:scale-95 transition-transform"
+          >
+            <SlidersHorizontal size={13} />
+            Настроить
+          </button>
+        </div>
       )}
 
       {/* Основное действие — создание турнира */}

@@ -24,6 +24,8 @@ export function computeSnapshotVersion(tournament, players = [], allMatches = []
     tournament.losLives || 3,
     tournament.skipQualification ? 1 : 0,
     tournament.useBuckets ? 1 : 0,
+    tournament.useRank ? 1 : 0,
+    tournament.usePosition ? 1 : 0,
     tournament.playoffSize || 0,
     tournament.playoffFormat || '',
     tournament.thirdPlaceMatch ? 1 : 0,
@@ -42,7 +44,7 @@ export function computeSnapshotVersion(tournament, players = [], allMatches = []
   const sortedPlayers = [...players].sort((a, b) => a.id - b.id);
   for (const p of sortedPlayers) {
     parts.push(
-      `${p.id}:${p.tgId || 0}:${p.isActive ? 1 : 0}:${p.byesCount || 0}:${p.sortOrder ?? ''}:${p.livesLeft ?? ''}:${p.dypRole || ''}:${p.name || ''}`
+      `${p.id}:${p.tgId || 0}:${p.isActive ? 1 : 0}:${p.byesCount || 0}:${p.sortOrder ?? ''}:${p.livesLeft ?? ''}:${p.dypRole || ''}:${p.playerRank || ''}:${p.playerPosition || ''}:${p.name || ''}`
     );
   }
   const sortedMatches = [...allMatches].sort((a, b) => a.id - b.id);

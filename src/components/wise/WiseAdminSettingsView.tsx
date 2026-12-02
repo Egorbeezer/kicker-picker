@@ -42,6 +42,8 @@ export const WiseAdminSettingsView: React.FC<Props> = ({
     roundRobinLoops: tournament.roundRobinLoops || 1,
     losLives: tournament.losLives || 3,
     useBuckets: Boolean(tournament.useBuckets),
+    useRank: Boolean(tournament.useRank),
+    usePosition: Boolean(tournament.usePosition),
     targetScore: tournament.targetScore,
     winByTwo: tournament.winByTwo,
     maxScore: tournament.maxScore,
@@ -105,6 +107,8 @@ export const WiseAdminSettingsView: React.FC<Props> = ({
         longMatchAlertMin: settings.longMatchAlertMin,
         scoreReminderMin: settings.scoreReminderMin,
         useBuckets: showBucketsOption ? settings.useBuckets : false,
+        useRank: showBucketsOption ? settings.useRank : false,
+        usePosition: showBucketsOption ? settings.usePosition : false,
         targetScore: settings.targetScore,
         winByTwo: settings.winByTwo,
         maxScore: settings.winByTwo

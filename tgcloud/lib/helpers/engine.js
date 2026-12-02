@@ -272,6 +272,8 @@ export async function createNextQualificationRound(
       roundNumber: nextRound,
       losLives: Number(tournament.losLives) || 3,
       useBuckets: Boolean(tournament.useBuckets),
+      useRank: Boolean(tournament.useRank),
+      usePosition: Boolean(tournament.usePosition),
       preserveOrder,
     });
   } catch (err) {

@@ -6,8 +6,11 @@ import {
 } from './config.js';
 import {
   buildPenaltyMaps,
+  buildPlayerMetaMap,
   calcArrangementPenalty,
+  calcMatchRankPenalty,
   calcTeamBucketPenalty,
+  calcTeamPositionPenalty,
   pairRemainingPlayers,
 } from './penalties.js';
 import { generateRoundRobinRound } from './roundRobin.js';
@@ -15,7 +18,15 @@ import { generateSwissRound } from './swiss.js';
 
 export { buildPenaltyMaps };
 
-function generateClassicDypRound({ active, previousMatches, usableTables, useBuckets, randomFn }) {
+function generateClassicDypRound({
+  active,
+  previousMatches,
+  usableTables,
+  useBuckets,
+  useRank = false,
+  usePosition = false,
+  randomFn,
+}) {
   const byId = new Map(active.map((p) => [p.id, p]));
   const assigned = new Set();
   const lockedTeams = [];
@@ -38,7 +49,10 @@ function generateClassicDypRound({ active, previousMatches, usableTables, useBuc
   }
 
   const unassigned = active.filter((p) => !assigned.has(p.id));
-  const { teams: newTeams, leftover } = pairRemainingPlayers(unassigned, useBuckets, randomFn);
+  const { teams: newTeams, leftover } = pairRemainingPlayers(unassigned, useBuckets, randomFn, {
+    useRank,
+    usePosition,
+  });
   const allTeams = [...lockedTeams, ...newTeams];
 
   const rankedTeams = shuffleInPlace([...allTeams], randomFn).sort((tA, tB) => {
@@ -60,6 +74,10 @@ function generateClassicDypRound({ active, previousMatches, usableTables, useBuc
   ];
 
   const { opponentCount } = buildPenaltyMaps(previousMatches);
+  const { playerMetaMap, defaultRankLevel } = useRank
+    ? buildPlayerMetaMap(active)
+    : { playerMetaMap: null, defaultRankLevel: 2.5 };
+
   const calcTeamOppPenalty = (teamsList) => {
     let total = 0;
     for (let i = 0; i < teamsList.length; i += 2) {
@@ -69,6 +87,9 @@ function generateClassicDypRound({ active, previousMatches, usableTables, useBuc
       total += (opponentCount.get(pairKey(a.id, d.id)) || 0) * OPPONENT_PENALTY;
       total += (opponentCount.get(pairKey(b.id, c.id)) || 0) * OPPONENT_PENALTY;
       total += (opponentCount.get(pairKey(b.id, d.id)) || 0) * OPPONENT_PENALTY;
+      if (useRank && playerMetaMap) {
+        total += calcMatchRankPenalty(a.id, b.id, c.id, d.id, playerMetaMap, defaultRankLevel);
+      }
     }
     return total;
   };
@@ -217,6 +238,8 @@ function generateRandomDypRound({
  *   roundNumber?: number;
  *   losLives?: number;
  *   useBuckets?: boolean;
+ *   useRank?: boolean;
+ *   usePosition?: boolean;
  *   preserveOrder?: boolean;
  *   randomFn?: () => number;
  * }} params
@@ -232,6 +255,8 @@ export function generateDypRound({
   roundNumber = 1,
   losLives = 3,
   useBuckets = false,
+  useRank = false,
+  usePosition = false,
   preserveOrder = false,
   randomFn = Math.random,
 }) {
@@ -277,6 +302,8 @@ export function generateDypRound({
       previousMatches,
       usableTables,
       useBuckets,
+      useRank,
+      usePosition,
       randomFn,
     });
   }
@@ -301,6 +328,8 @@ export function generateDypRound({
       roundRobinLoops,
       roundNumber,
       useBuckets,
+      useRank,
+      usePosition,
       preserveOrder,
       randomFn,
     });
@@ -313,6 +342,8 @@ export function generateDypRound({
       usableTables,
       teamFormat,
       useBuckets,
+      useRank,
+      usePosition,
       preserveOrder,
       randomFn,
     });
@@ -348,6 +379,8 @@ export function generateDypRound({
   const resting = shuffled.slice(playingCount);
   const playingIds = playing.map((p) => p.id);
   const rolesMap = new Map(active.map((p) => [p.id, p.dypRole || null]));
+  const { playerMetaMap, defaultRankLevel } =
+    useRank || usePosition ? buildPlayerMetaMap(active) : { playerMetaMap: null, defaultRankLevel: 2.5 };
 
   const { partnerCount, opponentCount } = buildPenaltyMaps(previousMatches);
   const partnerWeight = dypMode === 'whist' ? 5000 : PARTNER_PENALTY;
@@ -355,7 +388,12 @@ export function generateDypRound({
 
   const calcWeightedPenalty = (order) => {
     if (dypMode !== 'whist') {
-      return calcArrangementPenalty(order, partnerCount, opponentCount, rolesMap, useBuckets);
+      return calcArrangementPenalty(order, partnerCount, opponentCount, rolesMap, useBuckets, {
+        useRank,
+        usePosition,
+        playerMetaMap,
+        defaultRankLevel,
+      });
     }
     let total = 0;
     for (let i = 0; i < order.length; i += 4) {
@@ -368,6 +406,13 @@ export function generateDypRound({
       if (useBuckets && rolesMap) {
         total += calcTeamBucketPenalty(a, b, rolesMap);
         total += calcTeamBucketPenalty(c, d, rolesMap);
+      }
+      if (usePosition && playerMetaMap) {
+        total += calcTeamPositionPenalty(a, b, playerMetaMap);
+        total += calcTeamPositionPenalty(c, d, playerMetaMap);
+      }
+      if (useRank && playerMetaMap) {
+        total += calcMatchRankPenalty(a, b, c, d, playerMetaMap, defaultRankLevel);
       }
       total += (opponentCount.get(pairKey(a, c)) || 0) * opponentWeight;
       total += (opponentCount.get(pairKey(a, d)) || 0) * opponentWeight;

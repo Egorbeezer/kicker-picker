@@ -51,6 +51,8 @@ export function generateRoundRobinRound({
   roundRobinLoops = 1,
   roundNumber = 1,
   useBuckets = false,
+  useRank = false,
+  usePosition = false,
   preserveOrder = false,
   randomFn,
 }) {
@@ -102,13 +104,16 @@ export function generateRoundRobinRound({
     .sort((a, b) => (a.sortOrder ?? a.id) - (b.sortOrder ?? b.id));
   let newTeams = [];
   let leftover = null;
-  if (preserveOrder && !useBuckets) {
+  if (preserveOrder && !useBuckets && !useRank && !usePosition) {
     for (let i = 0; i + 1 < unassigned.length; i += 2) {
       newTeams.push([unassigned[i], unassigned[i + 1]]);
     }
     if (unassigned.length % 2 === 1) leftover = unassigned[unassigned.length - 1];
   } else {
-    const paired = pairRemainingPlayers(unassigned, useBuckets, randomFn);
+    const paired = pairRemainingPlayers(unassigned, useBuckets, randomFn, {
+      useRank,
+      usePosition,
+    });
     newTeams = paired.teams;
     leftover = paired.leftover;
   }

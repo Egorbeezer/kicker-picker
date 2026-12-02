@@ -15,7 +15,20 @@ import {
   Heart,
   MoreHorizontal,
 } from 'lucide-react';
-import type { ClubPlayer, DypRole, TournamentPlayer, TournamentSnapshot } from '../../types';
+import type {
+  ClubPlayer,
+  DypRole,
+  PlayerPosition,
+  PlayerRank,
+  TournamentPlayer,
+  TournamentSnapshot,
+} from '../../types';
+import {
+  PLAYER_POSITION_OPTIONS,
+  PLAYER_RANK_OPTIONS,
+  getPositionLabel,
+  getRankLabel,
+} from '../../utils/playerMeta';
 import { haptic } from '../../utils/telegram';
 import { shareTournamentInTelegram } from '../../utils/share';
 import { PlayerAvatar } from '../PlayerAvatar';
@@ -43,6 +56,8 @@ interface Props {
     names?: string[] | string;
     shuffle?: boolean;
     dypRole?: DypRole;
+    playerRank?: PlayerRank | null;
+    playerPosition?: PlayerPosition | null;
     clubPlayerIds?: number[];
     saveToClub?: boolean;
   }) => Promise<void>;
@@ -51,6 +66,8 @@ interface Props {
     action:
       | 'rename'
       | 'set_role'
+      | 'set_rank'
+      | 'set_position'
       | 'delete_player'
       | 'substitute'
       | 'move_seeding'
@@ -58,6 +75,8 @@ interface Props {
       | 'toggle_coadmin';
     name?: string;
     dypRole?: DypRole;
+    playerRank?: PlayerRank | null;
+    playerPosition?: PlayerPosition | null;
     replacementName?: string;
     replacementTgId?: number | null;
     direction?: 'up' | 'down';
@@ -284,8 +303,15 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
                       </span>
                     )}
                   </div>
-                  <div className="text-[11px] text-[var(--muted)]">
-                    Отдыхов: {p.byesCount} {!p.isActive && '· Отсутствует'}
+                  <div className="text-[11px] text-[var(--muted)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                    <span>Отдыхов: {p.byesCount}</span>
+                    {!p.isActive && <span>· Отсутствует</span>}
+                    {(tournament.useRank || p.playerRank) && (
+                      <span>· {getRankLabel(p.playerRank, true)}</span>
+                    )}
+                    {(tournament.usePosition || p.playerPosition) && (
+                      <span>· {getPositionLabel(p.playerPosition, true)}</span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -346,7 +372,71 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
           onClose={() => setActionPlayer(null)}
           closeLabel="Закрыть"
         >
-          <div className="space-y-2">
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-semibold text-[var(--muted)]">Ранг</div>
+              <div className="flex flex-wrap gap-1.5">
+                {PLAYER_RANK_OPTIONS.map((opt) => {
+                  const selected = actionPlayer.playerRank === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      disabled={busy}
+                      onClick={async () => {
+                        const next = selected ? null : opt.value;
+                        setActionPlayer({ ...actionPlayer, playerRank: next });
+                        await onManagePlayer({
+                          playerId: actionPlayer.id,
+                          action: 'set_rank',
+                          playerRank: next,
+                        });
+                      }}
+                      className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${
+                        selected
+                          ? 'bg-[var(--accent)] border-[var(--accent)] text-[var(--on-accent)]'
+                          : 'bg-[var(--card)] border-[var(--border)] text-[var(--text)]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-semibold text-[var(--muted)]">Позиция</div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {PLAYER_POSITION_OPTIONS.map((opt) => {
+                  const selected = actionPlayer.playerPosition === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      disabled={busy}
+                      onClick={async () => {
+                        const next = selected ? null : opt.value;
+                        setActionPlayer({ ...actionPlayer, playerPosition: next });
+                        await onManagePlayer({
+                          playerId: actionPlayer.id,
+                          action: 'set_position',
+                          playerPosition: next,
+                        });
+                      }}
+                      className={`py-2 px-2 rounded-2xl text-xs font-semibold border ${
+                        selected
+                          ? 'bg-[var(--accent)] border-[var(--accent)] text-[var(--on-accent)]'
+                          : 'bg-[var(--card)] border-[var(--border)] text-[var(--text)]'
+                      }`}
+                    >
+                      {opt.emoji} {opt.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {Boolean(actionPlayer.tgId) &&
               Number(actionPlayer.tgId) !== Number(tournament.creatorTgId) &&
               isCreator && (
@@ -422,6 +512,8 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
         open={showAddModal}
         busy={busy}
         useBuckets={useBuckets}
+        useRank={Boolean(tournament.useRank)}
+        usePosition={Boolean(tournament.usePosition)}
         clubPlayers={clubPlayers}
         existingNamesSet={existingNamesSet}
         onManageClubPlayer={onManageClubPlayer}

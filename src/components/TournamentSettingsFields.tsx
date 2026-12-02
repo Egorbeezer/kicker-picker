@@ -14,6 +14,8 @@ export interface TournamentSettingsState {
   roundRobinLoops: number;
   losLives: number;
   useBuckets: boolean;
+  useRank: boolean;
+  usePosition: boolean;
   targetScore: number;
   winByTwo: boolean;
   maxScore: number;
@@ -233,6 +235,8 @@ export const TournamentFormatCard: React.FC<TournamentCardProps> = ({
     }
     if (meta && !meta.supportsBuckets) {
       nextPatch.useBuckets = false;
+      nextPatch.useRank = false;
+      nextPatch.usePosition = false;
     }
     onChange(nextPatch);
   };
@@ -623,19 +627,24 @@ export const TournamentQualificationCard: React.FC<TournamentCardProps> = ({
         />
 
         {showBucketsOption && (
-          <BooleanToggleRow
-            label={
-              <span className="inline-flex items-center gap-1.5">
-                <span>Корзины A / B (баланс)</span>
-                <BucketsTooltip />
-              </span>
-            }
-            description="Ставит сильного игрока (A) в пару к новичку (B)"
-            value={value.useBuckets}
-            disabled={disabled}
-            onChange={(next) => onChange({ useBuckets: next })}
-            ariaLabel="Корзины A / B (баланс по силе)"
-          />
+          <>
+            <BooleanToggleRow
+              label="Учитывать ранг игроков"
+              description="Балансирует команды по силе (Beginner … Master) и запрашивает ранг при входе"
+              value={value.useRank}
+              disabled={disabled}
+              onChange={(next) => onChange({ useRank: next })}
+              ariaLabel="Учитывать ранг игроков"
+            />
+            <BooleanToggleRow
+              label="Учитывать позицию"
+              description="Ставит в пару Нападающего и Защитника (Универсал подходит к любому)"
+              value={value.usePosition}
+              disabled={disabled}
+              onChange={(next) => onChange({ usePosition: next })}
+              ariaLabel="Учитывать позицию игроков"
+            />
+          </>
         )}
       </div>
     </div>
