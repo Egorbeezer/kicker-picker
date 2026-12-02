@@ -15,6 +15,8 @@ import {
 
 interface Props {
   defaultName: string;
+  initialSettings?: Partial<TournamentSettingsState>;
+  initialStepIndex?: number;
   onSubmit: (form: CreateTournamentForm) => Promise<void>;
   onCancel?: () => void;
   busy: boolean;
@@ -43,6 +45,8 @@ function getTablesWord(count: number): string {
 /** Постраничный мастер создания нового турнира. */
 export const CreateTournamentView: React.FC<Props> = ({
   defaultName,
+  initialSettings,
+  initialStepIndex = 0,
   onSubmit,
   onCancel,
   busy,
@@ -71,9 +75,10 @@ export const CreateTournamentView: React.FC<Props> = ({
     playoffMaxScore: 7,
     longMatchAlertMin: 15,
     scoreReminderMin: 3,
+    ...initialSettings,
   });
   const [liveEnabled, setLiveEnabled] = useState(true);
-  const [stepIndex, setStepIndex] = useState(0);
+  const [stepIndex, setStepIndex] = useState(initialStepIndex);
   const [submitting, setSubmitting] = useState(false);
   const submitLockRef = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -180,8 +185,12 @@ export const CreateTournamentView: React.FC<Props> = ({
   const qualSummary = `${settings.tablesCount} ${getTablesWord(settings.tablesCount)}, до ${settings.targetScore}${
     settings.winByTwo ? ` (баланс до ${settings.maxScore})` : ''
   } голов${settings.autoRounds ? ', авто-раунды' : ''}${
-    showBucketsOption && settings.useRank ? ', учёт ранга' : ''
-  }${showBucketsOption && settings.usePosition ? ', учёт позиции' : ''}`;
+    ['monster', 'whist', 'last_one_standing'].includes(settings.dypMode) && settings.rollingTables
+      ? ', потоковый запуск'
+      : ''
+  }${showBucketsOption && settings.useRank ? ', учёт ранга' : ''}${
+    showBucketsOption && settings.usePosition ? ', учёт позиции' : ''
+  }`;
 
   const playoffSummary = `Топ-${settings.playoffSize}, ${getPlayoffFormatLabel(settings.playoffFormat)}, до ${settings.playoffTargetScore}${
     settings.playoffWinByTwo

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Trophy,
   Gamepad2,
@@ -34,7 +34,9 @@ import { Modal } from './components/Modal';
 import { ToastHost } from './components/ToastHost';
 import { SupportHeaderButton } from './components/SupportHeaderButton';
 import { HomeView } from './components/HomeView';
+import { CreateTournamentPresetsView } from './components/CreateTournamentPresetsView';
 import { CreateTournamentView } from './components/CreateTournamentView';
+import type { TournamentSettingsState } from './components/TournamentSettingsFields';
 import { PublicLiveView } from './components/PublicLiveView';
 import { ProfileSetupModal } from './components/ProfileSetupModal';
 import { needsProfileOnboarding } from './utils/playerMeta';
@@ -78,6 +80,19 @@ export default function App() {
     handleManageClubPlayer,
     handleSelectTournament,
   } = useAppController();
+
+  const [createStep, setCreateStep] = useState<'presets' | 'wizard'>('presets');
+  const [createPreset, setCreatePreset] = useState<{
+    id: string;
+    settings: Partial<TournamentSettingsState>;
+    stepIndex: number;
+  } | null>(null);
+
+  const openCreateFlow = () => {
+    setCreatePreset(null);
+    setCreateStep('presets');
+    setIsCreating(true);
+  };
 
   useEffect(() => {
     document.documentElement.dataset.wiseV2 = 'true';
@@ -170,6 +185,7 @@ export default function App() {
 
   if (isCreating) {
     const defaultTournamentName = `Турнир ${formatDateRu(new Date())}`;
+    const isPresetsScreen = createStep === 'presets';
     return (
       <div className="w-full max-w-md mx-auto h-[100dvh] bg-[var(--bg)] text-[var(--text)] flex flex-col relative overflow-hidden">
         <ToastHost />
@@ -179,7 +195,11 @@ export default function App() {
             type="button"
             onClick={() => {
               haptic('light');
-              setIsCreating(false);
+              if (isPresetsScreen) {
+                setIsCreating(false);
+              } else {
+                setCreateStep('presets');
+              }
             }}
             className="w-10 h-10 rounded-full bg-[var(--bg-3)] border border-[var(--border-strong)] inline-flex items-center justify-center text-[var(--text)] active:scale-95 transition-transform shrink-0"
             aria-label="Назад"
@@ -191,12 +211,32 @@ export default function App() {
           <SupportHeaderButton />
         </div>
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <CreateTournamentView
-            defaultName={defaultTournamentName}
-            busy={busy}
-            onSubmit={handleCreateTournament}
-            onCancel={() => setIsCreating(false)}
-          />
+          {isPresetsScreen ? (
+            <CreateTournamentPresetsView
+              onSelectPreset={(preset) => {
+                setCreatePreset({
+                  id: preset.id,
+                  settings: preset.settings,
+                  stepIndex: 3,
+                });
+                setCreateStep('wizard');
+              }}
+              onCustomCreate={() => {
+                setCreatePreset(null);
+                setCreateStep('wizard');
+              }}
+            />
+          ) : (
+            <CreateTournamentView
+              key={createPreset ? `preset-${createPreset.id}` : 'custom'}
+              defaultName={defaultTournamentName}
+              initialSettings={createPreset?.settings}
+              initialStepIndex={createPreset?.stepIndex}
+              busy={busy}
+              onSubmit={handleCreateTournament}
+              onCancel={() => setCreateStep('presets')}
+            />
+          )}
         </div>
       </div>
     );
@@ -391,7 +431,7 @@ export default function App() {
               userName={fullUserName}
               userAvatarUrl={userAvatarUrl}
               onSelectTournament={handleSelectTournament}
-              onCreateTournament={() => setIsCreating(true)}
+              onCreateTournament={openCreateFlow}
               onEditProfileSettings={() => setProfileSetupOpen(true)}
             />
           </div>
@@ -406,7 +446,7 @@ export default function App() {
               userName={fullUserName}
               userAvatarUrl={userAvatarUrl}
               onSelectTournament={handleSelectTournament}
-              onCreateTournament={() => setIsCreating(true)}
+              onCreateTournament={openCreateFlow}
               onEditProfileSettings={() => setProfileSetupOpen(true)}
             />
           </div>

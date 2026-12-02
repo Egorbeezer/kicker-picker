@@ -132,8 +132,10 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     const bridge = await attachTelegramBridge(page, backend);
     await page.goto('/');
 
-    // 1. Создание турнира (4-шаговый мастер)
+    // 1. Создание турнира (экран пресетов -> 4-шаговый мастер)
     await page.getByRole('button', { name: /Создать турнир/i }).click();
+    await expect(page.getByText('Дружба DYP')).toBeVisible();
+    await page.getByRole('button', { name: 'Настроить вручную', exact: true }).click();
     await expect(page.getByText('Шаг 1 из 4')).toBeVisible();
     await page.getByRole('button', { name: 'Далее', exact: true }).click();
 
@@ -345,6 +347,58 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     await expect(page.getByText('Текущие турниры')).toBeVisible();
     await page.getByTestId('header-theme-btn').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+
+    expect(bridge.consoleErrors).toEqual([]);
+    expect(bridge.pageErrors).toEqual([]);
+  });
+
+  test('Быстрый запуск по пресету «Дружба DYP»: сразу открывает последний шаг с выставленными настройками и создаёт турнир', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    const bridge = await attachTelegramBridge(page, backend);
+    await page.goto('/');
+
+    await page.getByRole('button', { name: /Создать турнир/i }).click();
+    const presetCard = page.getByTestId('preset-card-druzhba-dyp');
+    await expect(presetCard).toBeVisible();
+    await expect(presetCard).toContainText('Дружба DYP');
+    await expect(presetCard).toContainText('Monster DYP');
+    await expect(presetCard).toContainText('2 стола');
+    await expect(presetCard).toContainText('матч до 7 очков');
+    await expect(presetCard).toContainText('автораунды');
+    await expect(presetCard).toContainText('потоковый запуск');
+    await expect(presetCard).toContainText('плейофф топ 8');
+    await expect(presetCard).toContainText('Best of 3');
+    await expect(presetCard).toContainText('До 5 очков');
+    await expect(presetCard).toContainText('в последнем сете баланс (+2 мяча) до 10 очков');
+
+    // По клику на блок сразу переходим на последний экран перед запуском турнира (Шаг 4 из 4)
+    await presetCard.click();
+    await expect(page.getByText('Шаг 4 из 4')).toBeVisible();
+    await expect(page.getByText('Monster DYP (2×2)')).toBeVisible();
+    await expect(page.getByText('2 стола, до 7 голов, авто-раунды, потоковый запуск')).toBeVisible();
+    await expect(page.getByText('Топ-8, Best of 3, до 5 (баланс в посл. сете до 10)')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Создать турнир', exact: true }).click();
+    const createdDialog = page.getByRole('dialog');
+    await expect(createdDialog.getByText('Турнир создан!')).toBeVisible();
+
+    const row = backend
+      .getSqlite()
+      .prepare('SELECT * FROM tournaments ORDER BY id DESC LIMIT 1')
+      .get() as Record<string, unknown>;
+    expect(row.dyp_mode).toBe('monster');
+    expect(row.tables_count).toBe(2);
+    expect(row.target_score).toBe(7);
+    expect(row.win_by_two).toBe(0);
+    expect(row.auto_rounds).toBe(1);
+    expect(row.rolling_tables).toBe(1);
+    expect(row.playoff_size).toBe(8);
+    expect(row.playoff_format).toBe('best_of_3');
+    expect(row.playoff_target_score).toBe(5);
+    expect(row.playoff_win_by_two).toBe(1);
+    expect(row.playoff_max_score).toBe(10);
 
     expect(bridge.consoleErrors).toEqual([]);
     expect(bridge.pageErrors).toEqual([]);

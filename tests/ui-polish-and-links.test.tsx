@@ -1136,4 +1136,91 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
       r.unmount();
     });
   });
+
+  it('renders CreateTournamentPresetsView with Дружба DYP preset and launches directly on final step with all preset settings', async () => {
+    const env = installTestDom();
+    cleanupDom = env.cleanup;
+    const { CreateTournamentPresetsView, TOURNAMENT_PRESETS } = await import(
+      '../src/components/CreateTournamentPresetsView'
+    );
+    const { CreateTournamentView } = await import('../src/components/CreateTournamentView');
+
+    const c = document.createElement('div');
+    document.body.appendChild(c);
+    const r = createRoot(c);
+    const onSelectPreset = vi.fn();
+    const onCustomCreate = vi.fn();
+
+    await act(async () => {
+      r.render(
+        <CreateTournamentPresetsView
+          onSelectPreset={onSelectPreset}
+          onCustomCreate={onCustomCreate}
+        />
+      );
+    });
+
+    const presetCard = c.querySelector('[data-testid="preset-card-druzhba-dyp"]') as HTMLButtonElement;
+    expect(presetCard).not.toBeNull();
+    expect(presetCard.textContent).toContain('Дружба DYP');
+    expect(presetCard.textContent).toContain('Monster DYP');
+    expect(presetCard.textContent).toContain('2 стола');
+    expect(presetCard.textContent).toContain('матч до 7 очков');
+    expect(presetCard.textContent).toContain('автораунды');
+    expect(presetCard.textContent).toContain('потоковый запуск');
+    expect(presetCard.textContent).toContain('плейофф топ 8');
+    expect(presetCard.textContent).toContain('Best of 3');
+    expect(presetCard.textContent).toContain('До 5 очков');
+    expect(presetCard.textContent).toContain('в последнем сете баланс (+2 мяча) до 10 очков');
+
+    await act(async () => {
+      presetCard.click();
+    });
+    expect(onSelectPreset).toHaveBeenCalledTimes(1);
+
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    await act(async () => {
+      r.render(
+        <CreateTournamentView
+          defaultName="Тест Пресет"
+          initialSettings={TOURNAMENT_PRESETS[0].settings}
+          initialStepIndex={3}
+          busy={false}
+          onSubmit={onSubmit}
+        />
+      );
+    });
+
+    expect(c.textContent).toContain('Шаг 4 из 4');
+    expect(c.textContent).toContain('Monster DYP (2×2)');
+    expect(c.textContent).toContain('2 стола, до 7 голов, авто-раунды, потоковый запуск');
+    expect(c.textContent).toContain('Топ-8, Best of 3, до 5 (баланс в посл. сете до 10)');
+
+    const submitBtn = Array.from(c.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Создать турнир')
+    ) as HTMLButtonElement;
+    await act(async () => {
+      submitBtn.click();
+    });
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        dypMode: 'monster',
+        teamFormat: 'pairs',
+        tables: 2,
+        targetScore: 7,
+        winByTwo: false,
+        autoRounds: true,
+        rollingTables: true,
+        playoffSize: 8,
+        playoffFormat: 'best_of_3',
+        playoffTargetScore: 5,
+        playoffWinByTwo: true,
+        playoffMaxScore: 10,
+      })
+    );
+
+    await act(async () => {
+      r.unmount();
+    });
+  });
 });
