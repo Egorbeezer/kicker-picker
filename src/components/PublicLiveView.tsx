@@ -15,7 +15,6 @@ import type { LeaderboardRow, PublicLiveData, TableColumnConfig, TableColumnKey 
 import { fetchPublicLive } from '../api/client';
 import type { Theme } from '../utils/theme';
 import { Brand } from './Brand';
-import brandLogo from '../assets/brand-logo-black-green-white.png';
 import { MatchCard, formatBracketSlotLabel, formatMatchDisplayScore } from './MatchCard';
 import { PlayoffBracketView } from './PlayoffBracketView';
 import { PlayerAvatar } from './PlayerAvatar';
@@ -447,13 +446,7 @@ export const PublicLiveView: React.FC<Props> = ({ publicPath, theme, onToggleThe
                   <ArrowLeft size={13} /> Назад
                 </button>
               )}
-              <img
-                src={brandLogo}
-                alt=""
-                aria-hidden="true"
-                className="w-7 h-7 rounded-lg object-cover border border-[var(--border-strong)] shrink-0"
-              />
-              <Brand className="text-base" />
+              <Brand className="text-lg" />
               <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase bg-green-500/15 text-green-400 border border-green-500/30 px-2 py-0.5 rounded-full">
                 <Radio size={11} className="animate-pulse" /> LIVE
               </span>

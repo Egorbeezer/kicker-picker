@@ -134,12 +134,12 @@ button[role="switch"].bg-emerald-500 {
 /* Адаптация экранов под светлую тему (с сохранением контрастного текста на акцентных кнопках) */
 :root[data-theme="light"] .brand-kicker,
 .brand-kicker {
-  color: var(--text);
+  color: var(--accent-text);
 }
 
 :root[data-theme="light"] .brand-picker,
 .brand-picker {
-  color: var(--accent-text);
+  color: var(--text);
 }
 
 :root[data-theme="light"] .bg-\[\#1c1c1d\],
@@ -251,24 +251,24 @@ textarea {
   user-select: text;
 }
 
-/* Логотип кикер пикер шрифтом Unbounded */
+/* Логотип кикер пикер шрифтом Montserrat */
 .brand {
   display: inline-flex;
   align-items: baseline;
-  gap: 0.28em;
-  font-family: "Unbounded", -apple-system, BlinkMacSystemFont, sans-serif;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  gap: 0.24em;
+  font-family: "Montserrat", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.03em;
   line-height: 1;
   user-select: none;
 }
 
 .brand-kicker {
-  color: #2ea6ff;
+  color: #9fe870;
 }
 
 .brand-picker {
-  color: #96f84d;
+  color: #f7f8f6;
 }
 
 /* Отступ контента снизу под tab bar */

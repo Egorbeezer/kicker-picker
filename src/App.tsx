@@ -30,7 +30,6 @@ import { WiseAdminPlayersView } from './components/wise/WiseAdminPlayersView';
 import { WiseAdminSettingsView } from './components/wise/WiseAdminSettingsView';
 import { BottomNav, type BottomNavItem } from './components/BottomNav';
 import { Brand } from './components/Brand';
-import brandLogo from './assets/brand-logo-black-green-white.png';
 import { Modal } from './components/Modal';
 import { ToastHost } from './components/ToastHost';
 import { SupportHeaderButton } from './components/SupportHeaderButton';
@@ -323,13 +322,7 @@ export default function App() {
         className="bg-[var(--bg)] border-b border-[var(--border)] px-3 pb-2.5 pt-[calc(8px+var(--tg-inset-top,0px))] flex items-center justify-between gap-2 z-20 shrink-0"
       >
         <div className="flex items-center gap-2 min-w-0 pl-1">
-          <img
-            src={brandLogo}
-            alt=""
-            aria-hidden="true"
-            className="w-8 h-8 rounded-xl object-cover border border-[var(--border-strong)] shrink-0"
-          />
-          <Brand className="text-base truncate" />
+          <Brand className="text-lg truncate" />
         </div>
 
         <div className="flex items-center gap-2 shrink-0" data-testid="header-right-group">
