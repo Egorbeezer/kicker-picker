@@ -488,6 +488,7 @@ const updateTournament = (await import('../tgcloud/endpoints/updateTournament.js
 const adminManageMatch = (await import('../tgcloud/endpoints/adminManageMatch.js')).default;
 const manageClubPlayer = (await import('../tgcloud/endpoints/manageClubPlayer.js')).default;
 const publishLive = (await import('../tgcloud/endpoints/publishLive.js')).default;
+const updateProfile = (await import('../tgcloud/endpoints/updateProfile.js')).default;
 const { publishPublicLivePage } = await import('../tgcloud/lib/publicLive.js');
 const { autoFinishExpiredTournaments } = await import('../tgcloud/lib/helpers.js');
 
@@ -1539,5 +1540,44 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
 
     const lightOwner = await getState({ tournamentId: tid, light: true }, orgCtx);
     expect(lightOwner.activeTournament?.tournament?.id).toBe(tid);
+  });
+
+  it('updateProfile saves rank and position and syncs only active tournaments and clubPlayers', async () => {
+    const orgCtx = { initData: { user: { id: 9951, first_name: 'Орг' } } };
+    const playerCtx = { initData: { user: { id: 9952, first_name: 'Игрок' } } };
+
+    const tActive = await createTournament(
+      { name: 'Активный ранг', tables: 1, useRank: true, usePosition: true },
+      orgCtx
+    );
+    const tFinished = await createTournament(
+      { name: 'Завершённый', tables: 1, useRank: true },
+      orgCtx
+    );
+    await joinTournament({ tournamentId: tActive.tournament.id }, playerCtx);
+    await joinTournament({ tournamentId: tFinished.tournament.id }, playerCtx);
+    sqlite.prepare("UPDATE tournaments SET status = 'FINISHED' WHERE id = ?").run(tFinished.tournament.id);
+
+    const res = await updateProfile(
+      { playerRank: 'semipro', playerPosition: 'forward', tournamentId: tActive.tournament.id },
+      playerCtx
+    );
+    expect(res.user.playerRank).toBe('semipro');
+    expect(res.user.playerPosition).toBe('forward');
+    const inActive = res.activeTournament?.players.find((p) => p.tgId === 9952);
+    expect(inActive?.playerRank).toBe('semipro');
+    expect(inActive?.playerPosition).toBe('forward');
+
+    const clubRow = sqlite
+      .prepare('SELECT player_rank, player_position FROM club_players WHERE owner_tg_id = ? AND tg_id = ?')
+      .get(9951, 9952);
+    expect(clubRow.player_rank).toBe('semipro');
+    expect(clubRow.player_position).toBe('forward');
+
+    const finishedRow = sqlite
+      .prepare('SELECT player_rank, player_position FROM tournament_players WHERE tournament_id = ? AND tg_id = ?')
+      .get(tFinished.tournament.id, 9952);
+    expect(finishedRow.player_rank).toBeNull();
+    expect(finishedRow.player_position).toBeNull();
   });
 });

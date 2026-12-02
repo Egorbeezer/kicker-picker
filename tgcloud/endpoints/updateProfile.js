@@ -1,5 +1,5 @@
 import { db, EndpointError } from 'sdk';
-import { eq, and, ne } from 'sdk/db';
+import { eq, inArray } from 'sdk/db';
 import { users, tournaments, tournamentPlayers, clubPlayers } from '../schema.js';
 import { normalizePlayerRank, normalizePlayerPosition } from '../lib/dyp.js';
 import { upsertUser, getTournamentSnapshot } from '../lib/helpers.js';
@@ -41,18 +41,34 @@ export default async function (input, ctx) {
     await db.update(users).set(updates).where(eq(users.tgId, tgUser.id));
 
     // Синхронизируем ранг/позицию в незавершённых турнирах и пуле клубов
-    const activeEntries = await db
+    const myEntries = await db
       .select({
         id: tournamentPlayers.id,
-        tournamentStatus: tournaments.status,
+        tournamentId: tournamentPlayers.tournamentId,
       })
       .from(tournamentPlayers)
-      .innerJoin(tournaments, eq(tournamentPlayers.tournamentId, tournaments.id))
-      .where(and(eq(tournamentPlayers.tgId, tgUser.id), ne(tournaments.status, 'FINISHED')))
+      .where(eq(tournamentPlayers.tgId, tgUser.id))
       .all();
 
-    for (const entry of activeEntries) {
-      await db.update(tournamentPlayers).set(updates).where(eq(tournamentPlayers.id, entry.id));
+    const tIds = [...new Set(myEntries.map((e) => e.tournamentId).filter(Boolean))];
+    if (tIds.length > 0) {
+      const activeSet = new Set();
+      for (let i = 0; i < tIds.length; i += 300) {
+        const chunk = tIds.slice(i, i + 300);
+        const rows = await db
+          .select({ id: tournaments.id, status: tournaments.status })
+          .from(tournaments)
+          .where(inArray(tournaments.id, chunk))
+          .all();
+        for (const r of rows) {
+          if (r.status !== 'FINISHED') activeSet.add(r.id);
+        }
+      }
+      for (const entry of myEntries) {
+        if (activeSet.has(entry.tournamentId)) {
+          await db.update(tournamentPlayers).set(updates).where(eq(tournamentPlayers.id, entry.id));
+        }
+      }
     }
 
     await db.update(clubPlayers).set(updates).where(eq(clubPlayers.tgId, tgUser.id));
