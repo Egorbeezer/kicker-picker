@@ -89,11 +89,30 @@ export function sanitizeTournament(t) {
   };
 }
 
-export function getMatchRules(tournament, stage) {
+export function isPlayoffDecidingSet(tournament, match) {
+  if (!match) return true;
+  const format = tournament?.playoffFormat || 'best_of_1';
+  const neededSets = getSetsNeededToWin(format);
+  if (neededSets <= 1) return true;
+  if (match.status === 'FINISHED') {
+    const setsCount =
+      Array.isArray(match.setsHistory) && match.setsHistory.length > 0
+        ? match.setsHistory.length
+        : (Number(match.setsWon1) || 0) + (Number(match.setsWon2) || 0);
+    return setsCount === 2 * neededSets - 1;
+  }
+  return (
+    (Number(match.setsWon1) || 0) === neededSets - 1 &&
+    (Number(match.setsWon2) || 0) === neededSets - 1
+  );
+}
+
+export function getMatchRules(tournament, stage, match = null) {
   if (stage === 'PLAYOFF') {
+    const winByTwo = Boolean(tournament.playoffWinByTwo) && isPlayoffDecidingSet(tournament, match);
     return {
       targetScore: tournament.playoffTargetScore,
-      winByTwo: tournament.playoffWinByTwo,
+      winByTwo,
       maxScore: tournament.playoffMaxScore,
       format: tournament.playoffFormat,
     };

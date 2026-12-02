@@ -54,6 +54,8 @@ const {
   formatMatchTeamsColumns,
   formatMatchTeamsHtml,
   notifyRoundStart,
+  getMatchRules,
+  isPlayoffDecidingSet,
 } = await import('../tgcloud/lib/helpers.js');
 
 describe('isTournamentAdmin and sanitizeTournament', () => {
@@ -320,3 +322,57 @@ describe('formatMatchTeamsColumns, formatMatchTeamsHtml and notifyRoundStart', (
     expect(msgText).not.toContain('<code>');
   });
 });
+
+describe('getMatchRules and playoff deciding-set balance', () => {
+  const baseTournament = {
+    targetScore: 7,
+    winByTwo: false,
+    maxScore: 9,
+    playoffTargetScore: 5,
+    playoffWinByTwo: true,
+    playoffMaxScore: 8,
+    playoffFormat: 'best_of_3',
+  };
+
+  it('applies balance to best_of_1 playoff match', () => {
+    const t = { ...baseTournament, playoffFormat: 'best_of_1' };
+    const rules = getMatchRules(t, 'PLAYOFF', { status: 'PLAYING', setsWon1: 0, setsWon2: 0 });
+    expect(rules.winByTwo).toBe(true);
+    expect(rules.maxScore).toBe(8);
+  });
+
+  it('applies balance only on the 3rd set in best_of_3', () => {
+    expect(isPlayoffDecidingSet(baseTournament, { status: 'PLAYING', setsWon1: 0, setsWon2: 0 })).toBe(false);
+    expect(isPlayoffDecidingSet(baseTournament, { status: 'PLAYING', setsWon1: 1, setsWon2: 0 })).toBe(false);
+    expect(isPlayoffDecidingSet(baseTournament, { status: 'PLAYING', setsWon1: 0, setsWon2: 1 })).toBe(false);
+    expect(isPlayoffDecidingSet(baseTournament, { status: 'PLAYING', setsWon1: 1, setsWon2: 1 })).toBe(true);
+
+    expect(getMatchRules(baseTournament, 'PLAYOFF', { status: 'PLAYING', setsWon1: 1, setsWon2: 0 }).winByTwo).toBe(false);
+    expect(getMatchRules(baseTournament, 'PLAYOFF', { status: 'PLAYING', setsWon1: 1, setsWon2: 1 }).winByTwo).toBe(true);
+  });
+
+  it('applies balance only on the 5th set in best_of_5', () => {
+    const t = { ...baseTournament, playoffFormat: 'best_of_5' };
+    expect(getMatchRules(t, 'PLAYOFF', { status: 'PLAYING', setsWon1: 1, setsWon2: 1 }).winByTwo).toBe(false);
+    expect(getMatchRules(t, 'PLAYOFF', { status: 'PLAYING', setsWon1: 2, setsWon2: 1 }).winByTwo).toBe(false);
+    expect(getMatchRules(t, 'PLAYOFF', { status: 'PLAYING', setsWon1: 2, setsWon2: 2 }).winByTwo).toBe(true);
+  });
+
+  it('checks setsHistory length when editing a FINISHED playoff match', () => {
+    const finished20 = {
+      status: 'FINISHED',
+      setsWon1: 2,
+      setsWon2: 0,
+      setsHistory: [{ score1: 5, score2: 3 }, { score1: 5, score2: 4 }],
+    };
+    const finished21 = {
+      status: 'FINISHED',
+      setsWon1: 2,
+      setsWon2: 1,
+      setsHistory: [{ score1: 5, score2: 3 }, { score1: 3, score2: 5 }, { score1: 7, score2: 5 }],
+    };
+    expect(getMatchRules(baseTournament, 'PLAYOFF', finished20).winByTwo).toBe(false);
+    expect(getMatchRules(baseTournament, 'PLAYOFF', finished21).winByTwo).toBe(true);
+  });
+});
+

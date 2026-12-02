@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Clock, AlertTriangle, Coffee, Bell, CheckCircle2, ChevronDown } from 'lucide-react';
 import type { MatchItem, TournamentSnapshot } from '../types';
 import { formatDateRu, getPlayoffPodium, getPlayerPlayoffResult } from '../utils/date';
+import { getMatchMaxPickerScore } from '../utils/matchRules';
 import { PlayerAvatar } from './PlayerAvatar';
 import { RubleCoin } from './RubleCoin';
 import { ScorePickerRow } from './ScorePickerRow';
@@ -736,14 +737,7 @@ export const PlayerMatchView: React.FC<Props> = ({
     );
   }
 
-  const maxPickerScore =
-    myCurrentMatch.stage === 'PLAYOFF'
-      ? tournament.playoffWinByTwo
-        ? tournament.playoffMaxScore
-        : tournament.playoffTargetScore
-      : tournament.winByTwo
-        ? tournament.maxScore
-        : tournament.targetScore;
+  const maxPickerScore = getMatchMaxPickerScore(tournament, myCurrentMatch);
 
   const isScoreChanged = score1 > 0 || score2 > 0;
   const stageText =

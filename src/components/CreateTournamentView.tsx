@@ -184,7 +184,11 @@ export const CreateTournamentView: React.FC<Props> = ({
   }${showBucketsOption && settings.usePosition ? ', учёт позиции' : ''}`;
 
   const playoffSummary = `Топ-${settings.playoffSize}, ${getPlayoffFormatLabel(settings.playoffFormat)}, до ${settings.playoffTargetScore}${
-    settings.playoffWinByTwo ? ` (до ${settings.playoffMaxScore})` : ''
+    settings.playoffWinByTwo
+      ? settings.playoffFormat === 'best_of_1'
+        ? ` (баланс до ${settings.playoffMaxScore})`
+        : ` (баланс в посл. сете до ${settings.playoffMaxScore})`
+      : ''
   }${settings.thirdPlaceMatch ? ', матч за 3-е место' : ''}`;
 
   const summaryRows = [

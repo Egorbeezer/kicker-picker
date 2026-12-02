@@ -20,6 +20,7 @@ export {
   VALID_DYP_MODES,
   isTournamentAdmin,
   sanitizeTournament,
+  isPlayoffDecidingSet,
   getMatchRules,
   getSetsNeededToWin,
   parseBoundedInt,

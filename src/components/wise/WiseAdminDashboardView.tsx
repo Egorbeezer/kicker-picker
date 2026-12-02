@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { MatchItem, TournamentSnapshot } from '../../types';
 import { formatTimeHm, getPlayoffPodium } from '../../utils/date';
+import { getMatchMaxPickerScore } from '../../utils/matchRules';
 import { haptic, notify } from '../../utils/telegram';
 import { shareImageFile, shareTournamentInTelegram } from '../../utils/share';
 import { renderPodiumToPng, type PodiumImageResult } from '../../utils/exportPodiumImage';
@@ -160,14 +161,7 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
   );
   const activeTablesCount = Math.max(1, tournament.tablesCount - disabledSet.size);
 
-  const getMaxButtonForMatch = (m: MatchItem) =>
-    m.stage === 'PLAYOFF'
-      ? tournament.playoffWinByTwo
-        ? tournament.playoffMaxScore
-        : tournament.playoffTargetScore
-      : tournament.winByTwo
-        ? tournament.maxScore
-        : tournament.targetScore;
+  const getMaxButtonForMatch = (m: MatchItem) => getMatchMaxPickerScore(tournament, m);
 
   const handleSave = async () => {
     if (!editingMatch) return;

@@ -800,7 +800,11 @@ export const TournamentPlayoffCard: React.FC<TournamentCardProps> = ({
       </div>
 
       <BooleanToggleRow
-        label="Баланс в плей-офф (+2 мяча)"
+        label={
+          value.playoffFormat === 'best_of_1'
+            ? 'Баланс в плей-офф (+2 мяча)'
+            : 'Баланс в последнем сете (+2 мяча)'
+        }
         value={value.playoffWinByTwo}
         disabled={disabled || !canEditPlayoff}
         onChange={(next) => onChange({ playoffWinByTwo: next })}
@@ -809,7 +813,9 @@ export const TournamentPlayoffCard: React.FC<TournamentCardProps> = ({
       {value.playoffWinByTwo && (
         <div className="flex items-center justify-between gap-2">
           <label htmlFor="playoff-max-score-input" className="text-sm text-[var(--text)]">
-            Лимит голов (плей-офф)
+            {value.playoffFormat === 'best_of_1'
+              ? 'Лимит голов (плей-офф)'
+              : 'Лимит голов (последний сет)'}
           </label>
           <NumericStepperInput
             id="playoff-max-score-input"
@@ -818,7 +824,11 @@ export const TournamentPlayoffCard: React.FC<TournamentCardProps> = ({
             max={25}
             fallback={value.playoffTargetScore + 2}
             disabled={disabled || !canEditPlayoff}
-            ariaLabel="Лимит голов в плей-офф"
+            ariaLabel={
+              value.playoffFormat === 'best_of_1'
+                ? 'Лимит голов в плей-офф'
+                : 'Лимит голов в последнем сете'
+            }
             onCommit={(next) => onChange({ playoffMaxScore: next })}
           />
         </div>

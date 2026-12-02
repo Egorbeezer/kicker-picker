@@ -12,6 +12,8 @@ import { PlayoffBracketView } from '../src/components/PlayoffBracketView';
 import { AdminDashboardView } from '../src/components/AdminDashboardView';
 import { AdminPlayersView } from '../src/components/AdminPlayersView';
 import { ProfileView } from '../src/components/ProfileView';
+import { TournamentSettingsFields } from '../src/components/TournamentSettingsFields';
+import { getMatchMaxPickerScore } from '../src/utils/matchRules';
 import type {
   ClubPlayer,
   PlayerGlobalProfile,
@@ -1564,6 +1566,94 @@ describe('P1 + P2 + Home Profile backlog UI features', () => {
       alertInput.dispatchEvent(new window.FocusEvent('focusout', { bubbles: true }));
     });
     expect(alertInput.value).toBe('15');
+
+    await act(async () => {
+      r.unmount();
+    });
+  });
+
+  it('shows last-set balance label in best_of_3/best_of_5 instead of regular playoff balance and computes max picker score', async () => {
+    const dom = installTestDom();
+    cleanupDom = dom.cleanup;
+
+    const c = document.createElement('div');
+    document.body.appendChild(c);
+    const r = createRoot(c);
+    const baseState = {
+      name: 'Кубок',
+      tablesCount: 2,
+      disabledTables: [],
+      autoRounds: true,
+      rollingTables: false,
+      dypMode: 'monster' as const,
+      teamFormat: 'pairs' as const,
+      roundRobinLoops: 1,
+      losLives: 3,
+      useBuckets: false,
+      useRank: false,
+      usePosition: false,
+      targetScore: 7,
+      winByTwo: false,
+      maxScore: 9,
+      playoffSize: 4,
+      thirdPlaceMatch: true,
+      playoffFormat: 'best_of_3' as 'best_of_1' | 'best_of_3' | 'best_of_5',
+      playoffTargetScore: 5,
+      playoffWinByTwo: true,
+      playoffMaxScore: 8,
+      longMatchAlertMin: 15,
+      scoreReminderMin: 3,
+    };
+
+    await act(async () => {
+      r.render(
+        <TournamentSettingsFields
+          value={baseState}
+          onChange={() => {}}
+          canEditFormat={true}
+          canEditPlayoff={true}
+        />
+      );
+    });
+
+    expect(c.textContent).toContain('Баланс в последнем сете (+2 мяча)');
+    expect(c.textContent).toContain('Лимит голов (последний сет)');
+    expect(c.textContent).not.toContain('Баланс в плей-офф (+2 мяча)');
+
+    await act(async () => {
+      r.render(
+        <TournamentSettingsFields
+          value={{ ...baseState, playoffFormat: 'best_of_1' }}
+          onChange={() => {}}
+          canEditFormat={true}
+          canEditPlayoff={true}
+        />
+      );
+    });
+
+    expect(c.textContent).toContain('Баланс в плей-офф (+2 мяча)');
+    expect(c.textContent).toContain('Лимит голов (плей-офф)');
+    expect(c.textContent).not.toContain('Баланс в последнем сете (+2 мяча)');
+
+    // getMatchMaxPickerScore: only 3rd set in Bo3 and 5th set in Bo5 use playoffMaxScore
+    expect(
+      getMatchMaxPickerScore(baseState, {
+        stage: 'PLAYOFF',
+        status: 'PLAYING',
+        setsWon1: 1,
+        setsWon2: 0,
+        setsHistory: [{ score1: 5, score2: 3 }],
+      })
+    ).toBe(5);
+    expect(
+      getMatchMaxPickerScore(baseState, {
+        stage: 'PLAYOFF',
+        status: 'PLAYING',
+        setsWon1: 1,
+        setsWon2: 1,
+        setsHistory: [{ score1: 5, score2: 3 }, { score1: 3, score2: 5 }],
+      })
+    ).toBe(8);
 
     await act(async () => {
       r.unmount();

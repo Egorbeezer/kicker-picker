@@ -58,7 +58,7 @@ export async function applyMatchFinish({
   score2,
   expectedStatuses = null,
 }) {
-  const rules = getMatchRules(tournament, match.stage);
+  const rules = getMatchRules(tournament, match.stage, match);
   const validation = validateMatchScore(score1, score2, rules);
   if (!validation.valid) {
     throw new EndpointError(validation.reason || 'Неверный счёт', { code: 'INVALID_SCORE' });
