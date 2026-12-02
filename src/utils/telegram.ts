@@ -134,9 +134,9 @@ export function haptic(type: 'success' | 'warning' | 'error' | 'light' = 'light'
   }
 }
 
-export function notify(message: string): void {
+export function notify(message: string, opts?: { variant?: 'default' | 'success' }): void {
   try {
-    showToast(message);
+    showToast(message, opts);
   } catch {
     console.warn(message);
   }

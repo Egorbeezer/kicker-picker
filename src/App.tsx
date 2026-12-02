@@ -432,9 +432,9 @@ export default function App() {
                           )
                         );
                       } else if (res.myCurrentMatch?.status === 'WAITING_CONFIRM') {
-                        notify('Счёт отправлен на подтверждение');
+                        notify('Счёт отправлен на подтверждение', { variant: 'success' });
                       } else {
-                        notify('Счёт сохранён');
+                        notify('Счёт занесён', { variant: 'success' });
                       }
                       return res;
                     },
@@ -443,9 +443,17 @@ export default function App() {
                 }
                 onConfirmScore={(matchId, action) =>
                   runAction(
-                    () => apiClient.confirmScore({ matchId, action }),
-                    action === 'confirm' ? 'Подтверждаем счёт...' : 'Оспариваем счёт...',
-                    action === 'confirm' ? 'Счёт подтверждён' : 'Спор отправлен, матч возвращён в игру'
+                    async () => {
+                      const res = await apiClient.confirmScore({ matchId, action });
+                      notify(
+                        action === 'confirm'
+                          ? 'Счёт занесён'
+                          : 'Спор отправлен, матч возвращён в игру',
+                        action === 'confirm' ? { variant: 'success' } : undefined
+                      );
+                      return res;
+                    },
+                    action === 'confirm' ? 'Подтверждаем счёт...' : 'Оспариваем счёт...'
                   )
                 }
                 onRemindConfirm={(matchId) =>
@@ -523,9 +531,17 @@ export default function App() {
                 }
                 onAdminSaveMatch={(matchId, score1, score2) =>
                   runAction(
-                    () => apiClient.submitScore({ matchId, score1, score2, forceAdmin: true }),
-                    'Сохраняем счёт...',
-                    'Счёт сохранён'
+                    async () => {
+                      const res = await apiClient.submitScore({
+                        matchId,
+                        score1,
+                        score2,
+                        forceAdmin: true,
+                      });
+                      notify('Счёт занесён', { variant: 'success' });
+                      return res;
+                    },
+                    'Сохраняем счёт...'
                   )
                 }
                 onAdminManageMatch={(params) =>

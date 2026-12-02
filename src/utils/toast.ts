@@ -4,9 +4,12 @@ export const TOAST_VISIBLE_MS = 3200;
 export const TOAST_LEAVE_MS = 280;
 const MAX_TOASTS = 3;
 
+export type ToastVariant = 'default' | 'success';
+
 export type ToastItem = {
   id: number;
   text: string;
+  variant: ToastVariant;
   leaving: boolean;
 };
 
@@ -41,10 +44,15 @@ function leave(id: number): void {
   timers.set(id, [drop]);
 }
 
-export function showToast(text: string): void {
+export function showToast(text: string, opts?: { variant?: ToastVariant }): void {
   const message = text.trim();
   if (!message) return;
-  const item: ToastItem = { id: nextId++, text: message, leaving: false };
+  const item: ToastItem = {
+    id: nextId++,
+    text: message,
+    variant: opts?.variant || 'default',
+    leaving: false,
+  };
   const next = [...items, item];
   while (next.length > MAX_TOASTS) {
     const dropped = next.shift();

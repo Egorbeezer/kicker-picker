@@ -1,4 +1,5 @@
 import React from 'react';
+import { CheckCircle2 } from 'lucide-react';
 import { useToasts } from '../utils/toast';
 
 /**
@@ -11,10 +12,17 @@ export const ToastHost: React.FC = () => {
       {items.map((item) => (
         <div
           key={item.id}
-          className={item.leaving ? 'toast-item is-leaving' : 'toast-item'}
-          data-toast="message"
+          className={`${item.leaving ? 'toast-item is-leaving' : 'toast-item'}${
+            item.variant === 'success' ? ' !border-[var(--ok)]/40' : ''
+          }`}
+          data-toast={item.variant === 'success' ? 'success' : 'message'}
         >
-          {item.text}
+          <span className="inline-flex items-center justify-center gap-2">
+            {item.variant === 'success' && (
+              <CheckCircle2 size={16} className="text-[var(--ok)] shrink-0" aria-hidden="true" />
+            )}
+            <span>{item.text}</span>
+          </span>
         </div>
       ))}
     </div>
