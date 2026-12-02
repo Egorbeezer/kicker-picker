@@ -490,4 +490,81 @@ describe('DYP formats, buckets, activeTables & extended stats', () => {
       })
     ).toThrow(/минимум 4 присутствующих/);
   });
+
+  it('gives latecomers with 0 games played priority over veterans with byesCount >= 1 in Monster DYP and Swiss', () => {
+    const veterans = [1, 2, 3, 4, 5].map((id) => ({
+      id,
+      name: `V${id}`,
+      isActive: true,
+      byesCount: 1,
+      sortOrder: id,
+      dypRole: null,
+    }));
+    const latecomer = {
+      id: 6,
+      name: 'Late',
+      isActive: true,
+      byesCount: 0,
+      sortOrder: 6,
+      dypRole: null,
+    };
+    const previousMatches = [
+      {
+        id: 1,
+        stage: 'QUALIFICATION',
+        roundNumber: 1,
+        status: 'FINISHED',
+        team1Player1Id: 1,
+        team1Player2Id: 2,
+        team2Player1Id: 3,
+        team2Player2Id: 4,
+        score1: 7,
+        score2: 3,
+      },
+      {
+        id: 2,
+        stage: 'QUALIFICATION',
+        roundNumber: 2,
+        status: 'FINISHED',
+        team1Player1Id: 1,
+        team1Player2Id: 5,
+        team2Player1Id: 2,
+        team2Player2Id: 3,
+        score1: 7,
+        score2: 4,
+      },
+      {
+        id: 3,
+        stage: 'QUALIFICATION',
+        roundNumber: 3,
+        status: 'FINISHED',
+        team1Player1Id: 4,
+        team1Player2Id: 5,
+        team2Player1Id: 1,
+        team2Player2Id: 3,
+        score1: 7,
+        score2: 5,
+      },
+    ];
+
+    const monsterRound = generateDypRound({
+      players: [...veterans, latecomer],
+      previousMatches,
+      tablesCount: 1,
+      dypMode: 'monster',
+      randomFn: () => 0.5,
+    });
+    expect(monsterRound.byePlayerIds).not.toContain(6);
+    expect(monsterRound.pairings[0].team1.concat(monsterRound.pairings[0].team2)).toContain(6);
+
+    const swissRound = generateDypRound({
+      players: [...veterans, latecomer],
+      previousMatches,
+      tablesCount: 1,
+      dypMode: 'swiss',
+      randomFn: () => 0.5,
+    });
+    expect(swissRound.byePlayerIds).not.toContain(6);
+    expect(swissRound.pairings[0].team1.concat(swissRound.pairings[0].team2)).toContain(6);
+  });
 });

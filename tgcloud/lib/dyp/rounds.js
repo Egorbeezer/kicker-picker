@@ -121,16 +121,45 @@ function generateClassicDypRound({
   };
 }
 
-function sortBySeedOrByes(list, preserveOrder, randomFn) {
+function buildGamesPlayedMap(previousMatches = []) {
+  const games = new Map();
+  for (const m of previousMatches) {
+    if (!m || m.status === 'CANCELLED') continue;
+    if (m.stage && m.stage !== 'QUALIFICATION') continue;
+    const ids = [
+      ...(Array.isArray(m.team1Ids) ? m.team1Ids : [m.team1Player1Id, m.team1Player2Id]),
+      ...(Array.isArray(m.team2Ids) ? m.team2Ids : [m.team2Player1Id, m.team2Player2Id]),
+    ].filter(Boolean);
+    for (const id of ids) {
+      games.set(id, (games.get(id) || 0) + 1);
+    }
+  }
+  return games;
+}
+
+/**
+ * @param {any[]} list
+ * @param {boolean | undefined} preserveOrder
+ * @param {() => number} randomFn
+ * @param {Map<number, number> | null} [gamesMap=null]
+ */
+function sortBySeedOrByes(list, preserveOrder, randomFn, gamesMap = null) {
+  const compareFair = (a, b) => {
+    if (gamesMap && gamesMap.size > 0) {
+      const gamesDiff = (gamesMap.get(a.id) || 0) - (gamesMap.get(b.id) || 0);
+      if (gamesDiff !== 0) return gamesDiff;
+    }
+    return (b.byesCount || 0) - (a.byesCount || 0);
+  };
   if (preserveOrder) {
     return [...list].sort((a, b) => {
-      const byeDiff = (b.byesCount || 0) - (a.byesCount || 0);
-      if (byeDiff !== 0) return byeDiff;
+      const fairDiff = compareFair(a, b);
+      if (fairDiff !== 0) return fairDiff;
       return (a.sortOrder ?? a.id) - (b.sortOrder ?? b.id);
     });
   }
   const shuffled = shuffleInPlace([...list], randomFn);
-  shuffled.sort((a, b) => (b.byesCount || 0) - (a.byesCount || 0));
+  shuffled.sort(compareFair);
   return shuffled;
 }
 
@@ -147,7 +176,8 @@ function generateSingleRandomRound({
   if (active.length < 2) {
     throw new Error('Для одиночного раунда 1×1 нужно минимум 2 активных игрока');
   }
-  const ordered = sortBySeedOrByes(active, preserveOrder, randomFn);
+  const gamesMap = buildGamesPlayedMap(previousMatches);
+  const ordered = sortBySeedOrByes(active, preserveOrder, randomFn, gamesMap);
   const playingCount = Math.min(usableTables.length * 2, Math.floor(ordered.length / 2) * 2);
   const playing = ordered.slice(0, playingCount);
   const resting = ordered.slice(playingCount);
@@ -372,8 +402,9 @@ export function generateDypRound({
   const maxTables = usableTables.length;
   const playingCount = Math.min(maxTables * 4, Math.floor(active.length / 4) * 4);
 
-  // Fair byes: players with more byes play first; ties broken randomly (or by sortOrder if preserveOrder)
-  const shuffled = sortBySeedOrByes(active, preserveOrder, randomFn);
+  // Fair byes: players with fewest games played (and most byes on tie) play first
+  const gamesMap = buildGamesPlayedMap(previousMatches);
+  const shuffled = sortBySeedOrByes(active, preserveOrder, randomFn, gamesMap);
 
   const playing = shuffled.slice(0, playingCount);
   const resting = shuffled.slice(playingCount);

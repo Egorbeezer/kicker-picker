@@ -49,10 +49,14 @@ export function generateSwissRound({
     if (ranked.length > maxPlay) {
       const restCount = ranked.length - maxPlay;
       const byeCandidates = [...ranked].sort((a, b) => {
-        const byeDiff = (a.byesCount || 0) - (b.byesCount || 0);
-        if (byeDiff !== 0) return byeDiff;
         const ra = rankMap.get(a.id);
         const rb = rankMap.get(b.id);
+        if (previousMatches.length > 0) {
+          const gamesDiff = (rb?.games || 0) - (ra?.games || 0);
+          if (gamesDiff !== 0) return gamesDiff;
+        }
+        const byeDiff = (a.byesCount || 0) - (b.byesCount || 0);
+        if (byeDiff !== 0) return byeDiff;
         return (ra?.points || 0) - (rb?.points || 0);
       });
       resting = byeCandidates.slice(0, restCount);
@@ -120,10 +124,14 @@ export function generateSwissRound({
   if (ranked.length > playingCount) {
     const restCount = ranked.length - playingCount;
     const byeCandidates = [...ranked].sort((a, b) => {
-      const byeDiff = (a.byesCount || 0) - (b.byesCount || 0);
-      if (byeDiff !== 0) return byeDiff;
       const ra = rankMap.get(a.id);
       const rb = rankMap.get(b.id);
+      if (previousMatches.length > 0) {
+        const gamesDiff = (rb?.games || 0) - (ra?.games || 0);
+        if (gamesDiff !== 0) return gamesDiff;
+      }
+      const byeDiff = (a.byesCount || 0) - (b.byesCount || 0);
+      if (byeDiff !== 0) return byeDiff;
       return (ra?.points || 0) - (rb?.points || 0);
     });
     resting = byeCandidates.slice(0, restCount);
