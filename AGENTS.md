@@ -157,7 +157,10 @@ The platform manages the bot's webhook for you, derived from your deployed
 
 After every task/change in this repository (`kicker-picker`), the assistant MUST automatically, without waiting for an extra prompt:
 
-- **Zero-bugs-to-prod gate (STRICT)**: NEVER commit, push, or deploy if ANY check (`lint`, `typecheck`, `test`, `build`, or `test:e2e`) fails. Fix all failures and re-run verification until 100% green before committing or pushing.
+- **Zero Bug Policy (STRICT)**:
+  - NEVER commit, push, or deploy if ANY check (`lint`, `typecheck`, `test`, `build`, or `test:e2e`) fails or has unresolved errors. Fix all failures and re-run verification until 100% green before committing or pushing.
+  - Whenever `tgcloud/schema.js` changes, verify that prod DB migrations are applied before/with deploy (`.github/workflows/deploy.yml` runs `npx tgcloud migrate --local --yes` before `npx tgcloud push`) and that test SQLite schemas (`tests/sqlite-integration.test.js`, `e2e/support/sqliteRuntime.mjs`) are updated in the same commit.
+  - Any reported prod error, runtime alert (`client_errors`, `[api_client]`), or CI failure has highest priority: investigate root cause, fix without workarounds, add/update regression tests, and verify green CI deploy.
 
 1. Run full local verification:
    ```
