@@ -310,7 +310,7 @@ export async function createNextQualificationRound(
       throw new EndpointError('Раунд уже запущен другим запросом', { code: 'CONFLICT' });
     }
   } else {
-    await db
+    const claimedTarget = await db
       .update(tournaments)
       .set({
         status: 'QUALIFICATION',
@@ -318,7 +318,17 @@ export async function createNextQualificationRound(
         lastRoundByes: generated.byePlayerIds,
         ...(tournament.startedAt ? {} : { startedAt: new Date() }),
       })
-      .where(eq(tournaments.id, tournament.id));
+      .where(
+        and(
+          eq(tournaments.id, tournament.id),
+          eq(tournaments.currentRound, tournament.currentRound)
+        )
+      )
+      .returning();
+    if (!Array.isArray(claimedTarget) || claimedTarget.length === 0) {
+      if (silentIfLowPlayers) return false;
+      throw new EndpointError('Раунд уже запущен другим запросом', { code: 'CONFLICT' });
+    }
   }
 
   const createdMatches = [];

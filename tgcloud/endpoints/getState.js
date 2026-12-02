@@ -10,6 +10,7 @@ import {
   buildGlobalPlayerProfile,
   checkAndSendLongMatchReminders,
   autoFinishExpiredTournaments,
+  isTournamentAdmin,
 } from '../lib/helpers.js';
 import { syncPublicLiveIfEnabled } from '../lib/publicLive.js';
 
@@ -81,6 +82,18 @@ export default async function (input, ctx) {
           .where(eq(matches.tournamentId, targetTournamentId))
           .all(),
       ]);
+
+      const hasAccess =
+        isTournamentAdmin(tObj, tgUser.id) ||
+        tPlayers.some((p) => Number(p.tgId) === Number(tgUser.id));
+
+      if (!hasAccess) {
+        return {
+          user: hydratedUser,
+          activeTournament: null,
+          light: true,
+        };
+      }
 
       if (tObj.status === 'QUALIFICATION' || tObj.status === 'PLAYOFF') {
         try {
@@ -221,6 +234,10 @@ export default async function (input, ctx) {
       myStats,
     };
   });
+
+  if (targetTournamentId && !mergedMap.has(targetTournamentId)) {
+    targetTournamentId = null;
+  }
 
   if (!targetTournamentId && myTournaments.length > 0) {
     const firstActive = myTournaments.find((t) => t.status !== 'FINISHED');

@@ -60,19 +60,7 @@ export default async function (input, ctx) {
       }
     }
 
-    if (match.status === 'FINISHED' && match.stage === 'QUALIFICATION') {
-      const winnerTeam =
-        match.setsWon1 > match.setsWon2 || (match.setsWon1 === match.setsWon2 && match.score1 > match.score2)
-          ? 1
-          : 2;
-      await adjustLosLivesForMatch({ tournament, match, winnerTeam, delta: 1 });
-    }
-
-    await clearConfirmMessages({
-      match,
-      replacementText: `🔄 Организатор сбросил счёт матча (Стол ${match.tableNumber}).`,
-    });
-    await db
+    const resetRows = await db
       .update(matches)
       .set({
         status: 'PLAYING',
@@ -88,7 +76,27 @@ export default async function (input, ctx) {
         reminderStage: 0,
         finishedAt: null,
       })
-      .where(eq(matches.id, match.id));
+      .where(and(eq(matches.id, match.id), eq(matches.status, match.status)))
+      .returning();
+
+    if (!Array.isArray(resetRows) || resetRows.length === 0) {
+      throw new EndpointError('Матч уже изменён другим действием, обновите экран', {
+        code: 'CONFLICT',
+      });
+    }
+
+    if (match.status === 'FINISHED' && match.stage === 'QUALIFICATION') {
+      const winnerTeam =
+        match.setsWon1 > match.setsWon2 || (match.setsWon1 === match.setsWon2 && match.score1 > match.score2)
+          ? 1
+          : 2;
+      await adjustLosLivesForMatch({ tournament, match, winnerTeam, delta: 1 });
+    }
+
+    await clearConfirmMessages({
+      match,
+      replacementText: `🔄 Организатор сбросил счёт матча (Стол ${match.tableNumber}).`,
+    });
 
     if (tournament.status === 'FINISHED') {
       await db

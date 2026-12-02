@@ -128,10 +128,6 @@ export default async function (callbackQuery) {
       }
     }
 
-    if (action === 'confirm') {
-      await syncPublicLiveIfEnabled(tournament.id);
-    }
-
     await api.answerCallbackQuery({
       callback_query_id: callbackQuery.id,
       text:
@@ -141,6 +137,10 @@ export default async function (callbackQuery) {
             ? 'Счет подтвержден!'
             : 'Сет подтвержден!',
     });
+
+    if (action === 'confirm') {
+      await syncPublicLiveIfEnabled(tournament.id).catch(() => {});
+    }
   } catch (err) {
     const errCode = err?.parameters?.code || err?.code;
     const msg =

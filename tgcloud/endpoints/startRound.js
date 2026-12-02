@@ -95,7 +95,7 @@ export default async function (input, ctx) {
     // Атомарно забираем право перегенерации до удаления матчей и декремента баев
     const claimedReset = await db
       .update(tournaments)
-      .set({ currentRound: 0, lastRoundByes: null })
+      .set({ currentRound: -1, lastRoundByes: null })
       .where(
         and(
           eq(tournaments.id, tournamentId),
@@ -124,13 +124,17 @@ export default async function (input, ctx) {
         .set({ byesCount: sql`MAX(0, ${tournamentPlayers.byesCount} - 1)` })
         .where(inArray(tournamentPlayers.id, prevByes));
     }
-    const resetTournament = { ...claimedReset[0], currentRound: 0, lastRoundByes: null };
+    const resetTournament = { ...claimedReset[0], currentRound: -1, lastRoundByes: null };
     await createNextQualificationRound(resetTournament, {
       preserveOrder,
       targetRoundNumber: 1,
     });
     await syncPublicLiveIfEnabled(tournamentId);
     return await getTournamentSnapshot(tournamentId, tgUser.id);
+  }
+
+  if (tournament.currentRound < 0) {
+    throw new EndpointError('Первый раунд уже перегенерируется', { code: 'CONFLICT' });
   }
 
   if (tournament.currentRound > 0) {

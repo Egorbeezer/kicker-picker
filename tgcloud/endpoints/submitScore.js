@@ -104,7 +104,7 @@ export default async function (input, ctx) {
       }
       const neededSets = getSetsNeededToWin(rules.format);
       const stillFinished = nextSets1 >= neededSets || nextSets2 >= neededSets;
-      await db
+      const updatedPlayoff = await db
         .update(matches)
         .set({
           status: stillFinished ? 'FINISHED' : 'PLAYING',
@@ -116,7 +116,17 @@ export default async function (input, ctx) {
           confirmMessages: null,
           ...(stillFinished ? {} : { finishedAt: null }),
         })
-        .where(eq(matches.id, match.id));
+        .where(and(eq(matches.id, match.id), eq(matches.status, 'FINISHED')))
+        .returning();
+      if (!Array.isArray(updatedPlayoff) || updatedPlayoff.length === 0) {
+        throw new EndpointError('Матч уже изменён другим действием', { code: 'CONFLICT' });
+      }
+      if (!stillFinished && tournament.status === 'FINISHED') {
+        await db
+          .update(tournaments)
+          .set({ status: 'PLAYOFF', finishedAt: null })
+          .where(eq(tournaments.id, tournament.id));
+      }
     } else {
       await applyMatchFinish({
         tournament,

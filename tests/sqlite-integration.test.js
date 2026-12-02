@@ -967,7 +967,7 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
         const s = performance.now();
         const res = await getState(
           { tournamentId: tIds[idx % tIds.length], light: true },
-          { initData: { user: { id: 9101 + (idx % 9), first_name: 'Игрок' } } }
+          { initData: { user: { id: 9102 + (idx % 9), first_name: 'Игрок' } } }
         );
         pollTimings.push(performance.now() - s);
         return res;
@@ -1513,5 +1513,23 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
     expect(aliceInT2.isGuest).toBe(false);
     expect(maxInT2).toBeTruthy();
     expect(maxInT2.isGuest).toBe(false);
+  });
+
+  it('blocks IDOR access to foreign tournaments in both light and full getState', async () => {
+    const orgCtx = { initData: { user: { id: 9901, first_name: 'Орг' } } };
+    const strangerCtx = { initData: { user: { id: 9999, first_name: 'Чужой' } } };
+
+    const snap = await createTournament({ name: 'Приватный турнир', tables: 1 }, orgCtx);
+    const tid = snap.tournament.id;
+
+    const lightForeign = await getState({ tournamentId: tid, light: true }, strangerCtx);
+    expect(lightForeign.activeTournament).toBeNull();
+
+    const fullForeign = await getState({ tournamentId: tid }, strangerCtx);
+    expect(fullForeign.activeTournament).toBeNull();
+    expect(fullForeign.tournaments).toHaveLength(0);
+
+    const lightOwner = await getState({ tournamentId: tid, light: true }, orgCtx);
+    expect(lightOwner.activeTournament?.tournament?.id).toBe(tid);
   });
 });
