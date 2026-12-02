@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BellRing, ChevronDown, ChevronUp, Heart, Minus, Plus, RotateCw } from 'lucide-react';
 import type { DypMode, PlayoffFormat, TeamFormat } from '../types';
 import { haptic } from '../utils/telegram';
-import { BucketsTooltip, ModeInfoTooltip, TOURNAMENT_MODE_CATALOG } from './InfoTooltip';
+import { ModeInfoTooltip, TOURNAMENT_MODE_CATALOG } from './InfoTooltip';
 
 export interface TournamentSettingsState {
   name: string;
