@@ -392,20 +392,22 @@ describe('Profile onboarding and ProfileSetupModal', () => {
       );
     });
 
+    expect(container.textContent).toContain('Все (2)');
     expect(container.textContent).toContain('Иван / Петр');
-    expect(container.textContent).toContain('Прошедшие матчи (1)');
-    expect(container.textContent).not.toContain('Антон / Борис');
-
-    const toggleBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Прошедшие матчи (1)')
-    ) as HTMLButtonElement;
-    expect(toggleBtn).toBeTruthy();
-
-    await act(async () => {
-      toggleBtn.click();
-    });
-
+    expect(container.textContent).toContain('Прошедшие раунды (1)');
     expect(container.textContent).toContain('Антон / Борис');
     expect(container.textContent).toContain('Раунд 1');
+
+    const finishedBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.trim() === 'Готово'
+    ) as HTMLButtonElement;
+    expect(finishedBtn).toBeTruthy();
+
+    await act(async () => {
+      finishedBtn.click();
+    });
+
+    expect(container.textContent).not.toContain('Иван / Петр');
+    expect(container.textContent).toContain('Антон / Борис');
   });
 });
