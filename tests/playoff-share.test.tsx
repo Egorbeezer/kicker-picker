@@ -272,13 +272,11 @@ describe('Playoff share & PNG export', () => {
     expect(navShareMock.mock.calls[0][0].files[0].name).toBe('playoff-77.png');
     expect(apiCalls.length).toBe(0);
 
+    // Modal should auto-close after sharing
     const closeBtn1 = Array.from(container.querySelectorAll('button')).find(
       (b) => b.textContent?.trim() === 'Закрыть'
     );
-    expect(closeBtn1).toBeDefined();
-    await act(async () => {
-      closeBtn1!.click();
-    });
+    expect(closeBtn1).toBeUndefined();
 
     // Switch to Group tab and confirm screenshot button opens standings preview and shares via client file share
     const groupBtn = Array.from(container.querySelectorAll('button')).find((b) =>

@@ -99,13 +99,16 @@ export const AdminDashboardView: React.FC<Props> = ({
       });
       if (outcome === 'shared') {
         haptic('success');
-        notify('Карточка призёров готова к отправке');
+        setPodiumPreview(null);
+        notify('Скрин отправлен', { variant: 'success' });
       } else if (outcome === 'copied') {
         haptic('success');
-        notify('Скриншот скопирован, вставьте его в любой чат');
+        setPodiumPreview(null);
+        notify('Скриншот скопирован, вставьте его в любой чат', { variant: 'success' });
       } else if (outcome === 'downloaded') {
         haptic('success');
-        notify('Скриншот сохранён, отправьте его в нужный чат');
+        setPodiumPreview(null);
+        notify('Скриншот сохранён, отправьте его в нужный чат', { variant: 'success' });
       } else if (outcome === 'unsupported') {
         notify('На этом устройстве недоступен быстрый экспорт файла');
       }

@@ -196,13 +196,16 @@ export const LeaderboardView: React.FC<Props> = ({
       });
       if (outcome === 'shared') {
         haptic('success');
-        notify(isPlayoffView ? 'Сетка плей-офф готова к отправке' : 'Таблица готова к отправке');
+        setPreviewImage(null);
+        notify('Скрин отправлен', { variant: 'success' });
       } else if (outcome === 'copied') {
         haptic('success');
-        notify('Скриншот скопирован, вставьте его в любой чат');
+        setPreviewImage(null);
+        notify('Скриншот скопирован, вставьте его в любой чат', { variant: 'success' });
       } else if (outcome === 'downloaded') {
         haptic('success');
-        notify('Скриншот сохранён, отправьте его в нужный чат');
+        setPreviewImage(null);
+        notify('Скриншот сохранён, отправьте его в нужный чат', { variant: 'success' });
       } else if (outcome === 'unsupported') {
         notify('На этом устройстве недоступен быстрый экспорт файла');
       }
