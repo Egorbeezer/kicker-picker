@@ -5,6 +5,7 @@ import {
   adjustLosLivesForMatch,
   clearConfirmMessages,
   createNextQualificationRound,
+  fillRollingTables,
   createPlayoffFirstRound,
   getTournamentSnapshot,
   isTournamentAdmin,
@@ -163,28 +164,33 @@ export default async function (input, ctx) {
 
       if (
         match.stage === 'QUALIFICATION' &&
-        match.roundNumber === tournament.currentRound &&
         (tournament.autoRounds || tournament.pendingPlayoff)
       ) {
-        const qualRoundMatches = await db
-          .select()
-          .from(matches)
-          .where(
-            and(
-              eq(matches.tournamentId, tournament.id),
-              eq(matches.stage, 'QUALIFICATION'),
-              eq(matches.roundNumber, match.roundNumber)
+        if (tournament.rollingTables && !tournament.pendingPlayoff) {
+          await fillRollingTables(tournament);
+        } else {
+          const qualRoundMatches = await db
+            .select()
+            .from(matches)
+            .where(
+              tournament.rollingTables
+                ? and(eq(matches.tournamentId, tournament.id), eq(matches.stage, 'QUALIFICATION'))
+                : and(
+                    eq(matches.tournamentId, tournament.id),
+                    eq(matches.stage, 'QUALIFICATION'),
+                    eq(matches.roundNumber, match.roundNumber)
+                  )
             )
-          )
-          .all();
-        const allDone =
-          qualRoundMatches.length > 0 &&
-          qualRoundMatches.every((m) => m.status === 'FINISHED' || m.status === 'CANCELLED');
-        if (allDone) {
-          if (tournament.pendingPlayoff) {
-            await createPlayoffFirstRound(tournament, { silentIfLowPlayers: true });
-          } else {
-            await createNextQualificationRound(tournament, { silentIfLowPlayers: true });
+            .all();
+          const allDone =
+            qualRoundMatches.length > 0 &&
+            qualRoundMatches.every((m) => m.status === 'FINISHED' || m.status === 'CANCELLED');
+          if (allDone) {
+            if (tournament.pendingPlayoff) {
+              await createPlayoffFirstRound(tournament, { silentIfLowPlayers: true });
+            } else {
+              await createNextQualificationRound(tournament, { silentIfLowPlayers: true });
+            }
           }
         }
       }

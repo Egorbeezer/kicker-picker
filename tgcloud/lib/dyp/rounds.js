@@ -149,7 +149,7 @@ export function generateSingleTableMatch({
   useBuckets = false,
   useRank = false,
   usePosition = false,
-  maxSpread = 1,
+  maxSpread = 2,
   randomFn = Math.random,
 }) {
   const busySet = new Set(busyPlayerIds);

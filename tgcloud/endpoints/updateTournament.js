@@ -4,6 +4,7 @@ import { tournaments } from '../schema.js';
 import { normalizeTableConfig } from '../lib/dyp.js';
 import {
   VALID_DYP_MODES,
+  fillRollingTables,
   getTournamentSnapshot,
   isTournamentAdmin,
   parseBoundedInt,
@@ -221,6 +222,26 @@ export default async function (input, ctx) {
 
   if (input?.coAdminTgIds !== undefined && Number(tournament.creatorTgId) === Number(tgUser.id)) {
     await syncTournamentAdminIndex(tournamentId, tournament.creatorTgId, coAdminTgIds || []);
+  }
+
+  const effectiveRolling =
+    ['monster', 'whist', 'last_one_standing'].includes(dypMode) && !skipQualification
+      ? requestedRolling
+      : false;
+  if (
+    tournament.status === 'QUALIFICATION' &&
+    !tournament.pendingPlayoff &&
+    effectiveRolling &&
+    autoRounds
+  ) {
+    const updatedTournament = await db
+      .select()
+      .from(tournaments)
+      .where(eq(tournaments.id, tournamentId))
+      .get();
+    if (updatedTournament) {
+      await fillRollingTables(updatedTournament);
+    }
   }
 
   await syncPublicLiveIfEnabled(tournamentId);
