@@ -53,7 +53,7 @@ export async function renderLeaderboardToPng(params: {
   activeConfig: TableColumnConfig[];
 }): Promise<{ dataUrl: string; base64: string; shareBase64?: string; blob: Blob }> {
   const { snapshot, activeConfig } = params;
-  const { tournament, leaderboard, myPlayerId } = snapshot;
+  const { tournament, leaderboard } = snapshot;
   const isLight = currentTheme() === 'light';
 
   const palette = isLight
@@ -226,7 +226,6 @@ export async function renderLeaderboardToPng(params: {
   } else {
     for (let i = 0; i < leaderboard.length; i++) {
       const row = leaderboard[i];
-      const isMe = row.playerId === myPlayerId;
       const inPlayoffZone = qualifiedIds.has(row.playerId);
 
       if (hasCutoff && i === cutoffRowIdx) {
@@ -245,18 +244,12 @@ export async function renderLeaderboardToPng(params: {
       drawRoundedRect(ctx, padX, y, width - padX * 2, rowH, 12);
       ctx.fillStyle = !row.isActive
         ? palette.cardAbsent
-        : isMe
-          ? palette.cardMe
-          : inPlayoffZone
-            ? palette.cardZone
-            : palette.card;
+        : inPlayoffZone
+          ? palette.cardZone
+          : palette.card;
       ctx.fill();
-      ctx.strokeStyle = !row.isActive
-        ? palette.borderAbsent
-        : isMe
-          ? palette.borderMe
-          : palette.border;
-      ctx.lineWidth = isMe && row.isActive ? 1.5 : 1;
+      ctx.strokeStyle = !row.isActive ? palette.borderAbsent : palette.border;
+      ctx.lineWidth = 1;
       ctx.stroke();
 
       const midY = y + rowH / 2;
@@ -287,9 +280,9 @@ export async function renderLeaderboardToPng(params: {
         }
       }
       if (!drawnAvatar) {
-        ctx.fillStyle = isMe ? palette.accent : palette.badgeBg;
+        ctx.fillStyle = palette.badgeBg;
         ctx.fillRect(avX, midY - avSize / 2, avSize, avSize);
-        ctx.fillStyle = isMe ? '#ffffff' : palette.text;
+        ctx.fillStyle = palette.text;
         ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(row.initials || 'П', avCenterX, midY + 1);
@@ -301,11 +294,9 @@ export async function renderLeaderboardToPng(params: {
       if (nameVisible) {
         const nameX = avX + avSize + 10;
         const maxNameW = Math.max(80, statRight - nameX - 10);
-        const displayName = row.name + (isMe ? ' (Вы)' : '') + (!row.isActive ? ' • отсутствует' : '');
-        ctx.font = isMe
-          ? '700 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-          : '600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        ctx.fillStyle = isMe ? palette.accent : row.isActive ? palette.text : palette.muted;
+        const displayName = row.name + (!row.isActive ? ' • отсутствует' : '');
+        ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = row.isActive ? palette.text : palette.muted;
         ctx.fillText(fitText(ctx, displayName, maxNameW), nameX, midY);
       }
 
