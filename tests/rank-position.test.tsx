@@ -228,4 +228,36 @@ describe('Profile onboarding and ProfileSetupModal', () => {
       playerPosition: 'forward',
     });
   });
+
+  it('apiClient.getState retries transient network Load failed errors before failing or reporting', async () => {
+    const { cleanup } = installTestDom();
+    cleanups.push(cleanup);
+
+    let calls = 0;
+    const callMock = vi.fn((name: string, _input: unknown, cb: (err: unknown, res: unknown) => void) => {
+      if (name === 'getState') {
+        calls += 1;
+        if (calls === 1) {
+          cb({ message: 'Network error calling endpoint getState: Load failed' }, null);
+          return;
+        }
+        cb(null, { user: { id: 1, first_name: 'Тест' }, tournaments: [] });
+        return;
+      }
+      cb(null, { ok: true });
+    });
+
+    (window as any).Telegram = {
+      WebApp: {
+        initData: 'mock_init_data',
+        Serverless: { call: callMock },
+      },
+    };
+
+    const { apiClient } = await import('../src/api/client');
+    const res = await apiClient.getState();
+    expect(res.user.id).toBe(1);
+    expect(calls).toBe(2);
+    expect(callMock).not.toHaveBeenCalledWith('reportClientError', expect.anything(), expect.anything());
+  });
 });

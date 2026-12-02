@@ -162,7 +162,7 @@ export const DEFAULT_ENDPOINT_TIMEOUT_MS = 15_000;
 export async function callEndpoint<T>(
   name: string,
   input: Record<string, unknown> = {},
-  opts?: { timeoutMs?: number }
+  opts?: { timeoutMs?: number; retries?: number }
 ): Promise<T> {
   const serverless = window.Telegram?.WebApp?.Serverless;
   if (!serverless || !window.Telegram?.WebApp?.initData) {
@@ -170,49 +170,69 @@ export async function callEndpoint<T>(
   }
 
   const timeoutMs = opts?.timeoutMs ?? DEFAULT_ENDPOINT_TIMEOUT_MS;
+  const maxAttempts = Math.max(1, 1 + (opts?.retries ?? 0));
 
-  return new Promise<T>((resolve, reject) => {
-    let settled = false;
-    const timer =
-      timeoutMs > 0
-        ? setTimeout(() => {
-            if (settled) return;
-            settled = true;
-            reject(new Error('Превышено время ожидания ответа сервера. Проверьте интернет'));
-          }, timeoutMs)
-        : null;
+  const attemptOnce = (attemptIndex: number) =>
+    new Promise<T>((resolve, reject) => {
+      let settled = false;
+      const timer =
+        timeoutMs > 0
+          ? setTimeout(() => {
+              if (settled) return;
+              settled = true;
+              reject(new Error('Превышено время ожидания ответа сервера. Проверьте интернет'));
+            }, timeoutMs)
+          : null;
 
-    serverless.call(name, input, (err, result) => {
-      if (settled) return;
-      settled = true;
-      if (timer) clearTimeout(timer);
-      if (err) {
-        const message = err.message || 'Ошибка сервера';
-        if (err.type !== 'ENDPOINT_ERROR' && name !== 'reportClientError') {
-          try {
-            const key = `kp_err_ep_${name}_${message.slice(0, 80)}`;
-            if (!sessionStorage.getItem(key)) {
-              sessionStorage.setItem(key, '1');
-              serverless.call(
-                'reportClientError',
-                {
-                  message: `Endpoint ${name}: ${message}`,
-                  source: 'api_client',
-                  context: `type=${err.type || 'unknown'}`,
-                },
-                () => {},
-              );
+      serverless.call(name, input, (err, result) => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        if (err) {
+          const message = err.message || 'Ошибка сервера';
+          const isRetryable =
+            err.type !== 'ENDPOINT_ERROR' && attemptIndex < maxAttempts - 1;
+          if (!isRetryable && err.type !== 'ENDPOINT_ERROR' && name !== 'reportClientError') {
+            try {
+              const key = `kp_err_ep_${name}_${message.slice(0, 80)}`;
+              if (!sessionStorage.getItem(key)) {
+                sessionStorage.setItem(key, '1');
+                serverless.call(
+                  'reportClientError',
+                  {
+                    message: `Endpoint ${name}: ${message}`,
+                    source: 'api_client',
+                    context: `type=${err.type || 'unknown'}`,
+                  },
+                  () => {},
+                );
+              }
+            } catch {
+              // ignore reporting failures
             }
-          } catch {
-            // ignore reporting failures
           }
+          const wrapped = new Error(message) as Error & { noRetry?: boolean };
+          if (err.type === 'ENDPOINT_ERROR') wrapped.noRetry = true;
+          reject(wrapped);
+          return;
         }
-        reject(new Error(message));
-        return;
-      }
-      resolve(result as T);
+        resolve(result as T);
+      });
     });
-  });
+
+  let lastErr: unknown;
+  for (let i = 0; i < maxAttempts; i += 1) {
+    try {
+      return await attemptOnce(i);
+    } catch (err) {
+      lastErr = err;
+      if ((err as { noRetry?: boolean })?.noRetry || i === maxAttempts - 1) {
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, 350 * (i + 1)));
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('Ошибка сервера');
 }
 
 /** Вызов мутирующего эндпоинта с дедупликацией одновременных одинаковых запросов. */
@@ -236,6 +256,7 @@ export const apiClient = {
   getState: async (params: { tournamentId?: number; light?: boolean; snapshotVersion?: string } = {}) => {
     const res = await callEndpoint<AppStateResponse>('getState', params, {
       timeoutMs: params.light ? 10_000 : DEFAULT_ENDPOINT_TIMEOUT_MS,
+      retries: params.light ? 0 : 2,
     });
     if (res?.activeTournament) {
       return {
