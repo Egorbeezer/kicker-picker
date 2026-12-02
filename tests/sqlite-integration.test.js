@@ -1580,4 +1580,35 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
     expect(finishedRow.player_rank).toBeNull();
     expect(finishedRow.player_position).toBeNull();
   });
+
+  it('allows joining via link during QUALIFICATION and includes the latecomer in the next round', async () => {
+    const orgCtx = { initData: { user: { id: 9961, first_name: 'Орг' } } };
+    const snap = await createTournament(
+      { name: 'Поздний вход DYP', tables: 1, dypMode: 'monster_dyp', qualRounds: 3 },
+      orgCtx
+    );
+    const tid = snap.tournament.id;
+    for (let i = 1; i <= 4; i += 1) {
+      await joinTournament(
+        { tournamentId: tid },
+        { initData: { user: { id: 9970 + i, first_name: `Игрок${i}` } } }
+      );
+    }
+
+    const r1 = await startRound({ tournamentId: tid }, orgCtx);
+    expect(r1.tournament.status).toBe('QUALIFICATION');
+    expect(r1.tournament.currentRound).toBe(1);
+
+    const lateCtx = { initData: { user: { id: 9980, first_name: 'Опоздавший' } } };
+    const afterJoin = await joinTournament({ tournamentId: tid }, lateCtx);
+    expect(afterJoin.players.some((p) => p.tgId === 9980 && p.isActive)).toBe(true);
+
+    const r1Match = r1.currentRoundMatches[0];
+    const r2 = await submitScore(
+      { matchId: r1Match.id, score1: 7, score2: 2, forceAdmin: true },
+      orgCtx
+    );
+    expect(r2.tournament.currentRound).toBe(2);
+    expect(r2.players.some((p) => p.tgId === 9980 && p.isActive)).toBe(true);
+  });
 });

@@ -46,10 +46,23 @@ export default async function (message) {
 
     if (tournament) {
       const shortTitle = tournament.name.length > 36 ? `${tournament.name.slice(0, 35)}…` : tournament.name;
-      greeting =
-        `⚽ Приглашение в <b>«${escapeHtml(tournament.name)}»</b>\n\n` +
-        `Нажмите кнопку ниже, чтобы присоединиться в «Кикер Пикер».`;
-      buttonText = `⚽ Войти в «${shortTitle}»`;
+      if (tournament.status === 'QUALIFICATION') {
+        greeting =
+          `⚽ Приглашение в <b>«${escapeHtml(tournament.name)}»</b>\n\n` +
+          `Турнир уже идёт (квалификация, раунд ${tournament.currentRound || 1}). ` +
+          `Нажмите кнопку ниже, чтобы вступить со следующего раунда.`;
+        buttonText = `⚽ Вступить в «${shortTitle}»`;
+      } else if (tournament.status === 'PLAYOFF' || tournament.status === 'FINISHED') {
+        greeting =
+          `⚽ Турнир <b>«${escapeHtml(tournament.name)}»</b>\n\n` +
+          `Регистрация закрыта, но вы можете открыть таблицу и следить за результатами.`;
+        buttonText = `📊 Открыть «${shortTitle}»`;
+      } else {
+        greeting =
+          `⚽ Приглашение в <b>«${escapeHtml(tournament.name)}»</b>\n\n` +
+          `Нажмите кнопку ниже, чтобы присоединиться в «Кикер Пикер».`;
+        buttonText = `⚽ Войти в «${shortTitle}»`;
+      }
     } else {
       greeting =
         `⚽ Добро пожаловать в <b>Кикер Пикер</b>!\n\n` +

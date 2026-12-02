@@ -10,6 +10,7 @@ import {
   Minimize2,
   LayoutPanelLeft,
   ArrowLeft,
+  UserPlus,
 } from 'lucide-react';
 import type { LeaderboardRow, PublicLiveData, TableColumnConfig, TableColumnKey } from '../types';
 import { fetchPublicLive } from '../api/client';
@@ -23,6 +24,7 @@ import { openTelegramChat, SUPPORT_BUTTON } from '../support';
 import { formatTimeHm, formatTimeHms } from '../utils/date';
 import { getPlayoffQualifiedIds } from '../utils/playoffZone';
 import { getDypModeLabel } from './InfoTooltip';
+import { BOT_USERNAME } from '../utils/share';
 
 interface Props {
   publicPath: string;
@@ -466,6 +468,16 @@ export const PublicLiveView: React.FC<Props> = ({ publicPath, theme, onToggleThe
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {(tournament.status === 'REGISTRATION' || tournament.status === 'QUALIFICATION') && (
+              <a
+                href={`https://t.me/${BOT_USERNAME}?startapp=${tournament.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#2ea6ff] text-white text-xs font-bold active:scale-95"
+              >
+                <UserPlus size={14} /> Вступить
+              </a>
+            )}
             <SupportHeaderButton />
             <button
               type="button"

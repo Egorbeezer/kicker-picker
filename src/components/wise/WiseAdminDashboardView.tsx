@@ -15,6 +15,8 @@ import {
   RefreshCw,
   Settings,
   Clock,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import type { MatchItem, TournamentSnapshot } from '../../types';
 import { formatTimeHm, getPlayoffPodium } from '../../utils/date';
@@ -70,7 +72,14 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
   onRefresh,
   busy,
 }) => {
-  const { tournament, currentRoundMatches, playoffMatches, players, timings } = snapshot;
+  const {
+    tournament,
+    currentRoundMatches,
+    playoffMatches,
+    allMatches = [],
+    players,
+    timings,
+  } = snapshot;
   const [editingMatch, setEditingMatch] = useState<MatchItem | null>(null);
   const [confirmDeleteRound, setConfirmDeleteRound] = useState(false);
   const [confirmFinish, setConfirmFinish] = useState(false);
@@ -80,6 +89,7 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
   const [sharingPodium, setSharingPodium] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'playing' | 'finished'>('all');
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [inlineMatchId, setInlineMatchId] = useState<number | null>(null);
   const [inlineScore1, setInlineScore1] = useState(0);
   const [inlineScore2, setInlineScore2] = useState(0);
@@ -611,6 +621,83 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
             Матчи еще не запущены
           </WiseCard>
         )}
+
+        {(() => {
+          const currentIds = new Set(currentRoundMatches.map((m) => m.id));
+          const pastMatches = [...allMatches]
+            .filter((m) => !currentIds.has(m.id))
+            .sort((a, b) => {
+              if (a.stage !== b.stage) return a.stage === 'PLAYOFF' ? -1 : 1;
+              if (a.roundNumber !== b.roundNumber) return b.roundNumber - a.roundNumber;
+              return b.id - a.id;
+            });
+          if (pastMatches.length === 0) return null;
+
+          const q = searchQuery.trim().toLowerCase();
+          const filteredPast = pastMatches.filter((match) => {
+            if (statusFilter === 'playing' && match.status === 'FINISHED') return false;
+            if (statusFilter === 'finished' && match.status !== 'FINISHED') return false;
+            if (!q) return true;
+            const hay = `${match.team1Label} ${match.team2Label} стол ${match.tableNumber} раунд ${match.roundNumber}`.toLowerCase();
+            return hay.includes(q);
+          });
+
+          return (
+            <div className="pt-2 space-y-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('light');
+                  setHistoryOpen((prev) => !prev);
+                }}
+                aria-expanded={historyOpen}
+                className="w-full flex items-center justify-between px-4 py-3 rounded-[20px] bg-[var(--card)] text-left active:scale-[0.99] transition-transform"
+              >
+                <div>
+                  <div className="text-sm font-bold text-[var(--text)]">
+                    Прошедшие матчи ({pastMatches.length})
+                  </div>
+                  <div className="text-[11px] text-[var(--muted)]">
+                    Всего в турнире: {allMatches.length}
+                  </div>
+                </div>
+                <span className="text-[var(--muted)]">
+                  {historyOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                </span>
+              </button>
+
+              {historyOpen && (
+                <div className="space-y-2.5">
+                  {filteredPast.length === 0 ? (
+                    <WiseCard className="text-center text-xs text-[var(--muted)] py-6">
+                      Нет матчей по фильтру
+                    </WiseCard>
+                  ) : (
+                    filteredPast.map((match) => (
+                      <div key={match.id} className="space-y-1">
+                        <div className="px-2 text-[11px] font-bold text-[var(--muted)]">
+                          {match.stage === 'PLAYOFF'
+                            ? 'Плей-офф'
+                            : `Раунд ${match.roundNumber}`}
+                        </div>
+                        <MatchCard
+                          match={match}
+                          myPlayerId={snapshot.myPlayerId}
+                          longMatchThresholdMin={tournament.longMatchAlertMin || 15}
+                          onClick={
+                            tournament.status !== 'FINISHED'
+                              ? () => setEditingMatch(match)
+                              : undefined
+                          }
+                        />
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       <AdminDashboardModals

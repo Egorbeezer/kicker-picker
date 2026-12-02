@@ -5,7 +5,8 @@ import { installTestDom } from './helpers/dom';
 import { generateDypRound } from '../tgcloud/lib/dyp.js';
 import { needsProfileOnboarding } from '../src/utils/playerMeta';
 import { ProfileSetupModal } from '../src/components/ProfileSetupModal';
-import type { Tournament } from '../src/types';
+import { WiseAdminDashboardView } from '../src/components/wise/WiseAdminDashboardView';
+import type { Tournament, TournamentSnapshot } from '../src/types';
 
 const cleanups: Array<() => void> = [];
 
@@ -259,5 +260,152 @@ describe('Profile onboarding and ProfileSetupModal', () => {
     expect(res.user.id).toBe(1);
     expect(calls).toBe(2);
     expect(callMock).not.toHaveBeenCalledWith('reportClientError', expect.anything(), expect.anything());
+  });
+
+  it('WiseAdminDashboardView shows past tournament matches from snapshot.allMatches when expanded', async () => {
+    const { cleanup } = installTestDom();
+    cleanups.push(cleanup);
+
+    const baseMatch = {
+      tournamentId: 1,
+      stage: 'QUALIFICATION' as const,
+      roundNumber: 2,
+      bracketSlot: null,
+      tableNumber: 1,
+      team1Ids: [1, 2],
+      team2Ids: [3, 4],
+      team1Label: 'Иван / Петр',
+      team2Label: 'Олег / Дима',
+      team1Players: [],
+      team2Players: [],
+      score1: 0,
+      score2: 0,
+      setsWon1: 0,
+      setsWon2: 0,
+      setsHistory: [],
+      status: 'PLAYING' as const,
+      submittedByTeam: null,
+      submittedScore1: null,
+      submittedScore2: null,
+      winnerTeam: null,
+      myTeam: null,
+      createdAt: null,
+      finishedAt: null,
+    };
+
+    const pastMatch = {
+      ...baseMatch,
+      id: 10,
+      roundNumber: 1,
+      tableNumber: 2,
+      team1Label: 'Антон / Борис',
+      team2Label: 'Сергей / Влад',
+      score1: 5,
+      score2: 3,
+      status: 'FINISHED' as const,
+      winnerTeam: 1 as const,
+    };
+
+    const currentMatch = {
+      ...baseMatch,
+      id: 20,
+      roundNumber: 2,
+      tableNumber: 1,
+    };
+
+    const snapshot: TournamentSnapshot = {
+      tournament: {
+        id: 1,
+        name: 'Вечерний DYP',
+        inviteCode: 'ABC123',
+        status: 'QUALIFICATION',
+        dypMode: 'RANDOM_DYP',
+        tableCount: 2,
+        disabledTables: [],
+        qualRounds: 4,
+        qualPointsToWin: 5,
+        playoffPointsToWin: 5,
+        playoffBestOf: 1,
+        playoffSize: 4,
+        thirdPlaceMatch: false,
+        playoffPairingMode: 'CLASSIC',
+        currentRound: 2,
+        liveToken: 'live1',
+        liveEnabled: true,
+        autoRounds: true,
+        pointsWin: 3,
+        pointsDraw: 1,
+        pointsLoss: 0,
+        bucketMode: false,
+        requireRank: false,
+        requirePosition: false,
+        longMatchAlertMin: 15,
+        createdBy: 1,
+        createdAt: new Date().toISOString(),
+        finishedAt: null,
+      },
+      myPlayerId: null,
+      isAdmin: true,
+      players: [],
+      currentRoundMatches: [currentMatch],
+      allMatches: [currentMatch, pastMatch],
+      playoffMatches: [],
+      standings: [],
+      podium: [],
+      timings: {
+        avgMatchMin: null,
+        avgRoundMin: null,
+        estimatedPlayoffRemainingMin: null,
+        estimatedFinishAt: null,
+        activePlayingCount: 1,
+      },
+      byePlayers: [],
+      unreadFeedbackCount: 0,
+      openFeedbackCount: 0,
+    };
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    cleanups.push(() => {
+      act(() => root.unmount());
+      container.remove();
+    });
+
+    await act(async () => {
+      root.render(
+        <WiseAdminDashboardView
+          snapshot={snapshot}
+          onStartRound={async () => {}}
+          onStartPlayoff={async () => {}}
+          onCancelPendingPlayoff={async () => {}}
+          onFinishTournament={async () => {}}
+          onDeleteLastRound={async () => {}}
+          onAdminSaveMatch={async () => {}}
+          onAdminManageMatch={async () => {}}
+          onToggleDisabledTable={async () => {}}
+          onToggleLive={async () => {}}
+          onOpenSettings={() => {}}
+          onRefresh={async () => {}}
+          busy={false}
+        />
+      );
+    });
+
+    expect(container.textContent).toContain('Иван / Петр');
+    expect(container.textContent).toContain('Прошедшие матчи (1)');
+    expect(container.textContent).not.toContain('Антон / Борис');
+
+    const toggleBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Прошедшие матчи (1)')
+    ) as HTMLButtonElement;
+    expect(toggleBtn).toBeTruthy();
+
+    await act(async () => {
+      toggleBtn.click();
+    });
+
+    expect(container.textContent).toContain('Антон / Борис');
+    expect(container.textContent).toContain('Раунд 1');
   });
 });
