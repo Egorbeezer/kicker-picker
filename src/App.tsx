@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { apiClient, isTelegramEnv } from './api/client';
 import {
-  getTournamentInviteLink,
   shareLiveUrlInTelegram,
   shareTournamentInTelegram,
 } from './utils/share';
@@ -680,11 +679,8 @@ export default function App() {
           }
         >
           <p className="text-xs text-[var(--muted)]">
-            Отправьте эту ссылку игрокам, чтобы они автоматически попали в «{createdInvite.name}».
+            Отправьте приглашение игрокам, чтобы они автоматически попали в «{createdInvite.name}».
           </p>
-          <div className="bg-[var(--bg)] border border-[var(--border-strong)] rounded-xl px-3 py-2.5 text-xs font-mono text-[#2ea6ff] break-all select-all">
-            {getTournamentInviteLink(createdInvite.id)}
-          </div>
           {createdInvite.publicPath && (
             <p className="text-xs text-emerald-500 font-medium flex items-center gap-1.5">
               <Radio size={14} className="shrink-0" />
