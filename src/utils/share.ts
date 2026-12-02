@@ -51,7 +51,7 @@ function sharePreparedOrFallback(params: {
 
 export function shareTournamentInTelegram(params: { id: number; name: string }): void {
   const inviteLink = getTournamentInviteLink(params.id);
-  const fallbackText = `⚽ Приглашение в турнир «${params.name}»`;
+  const fallbackText = `⚽ Приглашение в «${params.name}»`;
   sharePreparedOrFallback({
     kind: 'invite',
     name: params.name,

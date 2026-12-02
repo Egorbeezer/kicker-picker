@@ -23,12 +23,12 @@ export default async function (input, ctx) {
   const title =
     kind === 'live'
       ? `📺 Live-трансляция турнира «${cleanName}»`
-      : `⚽ Приглашение в турнир «${cleanName}»`;
+      : `⚽ Приглашение в «${cleanName}»`;
 
   const messageText =
     kind === 'live'
       ? `📺 <b>Live-трансляция турнира «${escapeHtml(cleanName)}»</b>`
-      : `⚽ <b>Приглашение в турнир «${escapeHtml(cleanName)}»</b>`;
+      : `⚽ <b>Приглашение в «${escapeHtml(cleanName)}»</b>`;
 
   const buttonText =
     kind === 'live' ? '📺 Открыть Live-таблицу' : '⚽ Присоединиться к турниру';

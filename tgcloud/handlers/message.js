@@ -49,7 +49,7 @@ export default async function (message) {
     if (tournament) {
       const shortTitle = tournament.name.length > 36 ? `${tournament.name.slice(0, 35)}…` : tournament.name;
       greeting =
-        `⚽ Приглашение в турнир <b>«${escapeHtml(tournament.name)}»</b>\n\n` +
+        `⚽ Приглашение в <b>«${escapeHtml(tournament.name)}»</b>\n\n` +
         `Нажмите кнопку ниже, чтобы присоединиться в «Кикер Пикер».`;
       buttonText = `⚽ Войти в «${shortTitle}»`;
     } else {

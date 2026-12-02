@@ -291,7 +291,7 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
     expect(openTelegramLink).toHaveBeenCalledTimes(1);
     const inviteShareUrl = new URL(openTelegramLink.mock.calls[0][0]);
     const inviteTextParam = inviteShareUrl.searchParams.get('text') || '';
-    expect(inviteTextParam.startsWith('⚽ Приглашение в турнир «Вечерний DYP»')).toBe(true);
+    expect(inviteTextParam.startsWith('⚽ Приглашение в «Вечерний DYP»')).toBe(true);
     expect(inviteTextParam.indexOf('⚽ Приглашение')).toBeLessThan(
       inviteTextParam.indexOf('https://t.me/kickerpickerbot?start=77')
     );
