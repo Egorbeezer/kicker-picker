@@ -68,7 +68,6 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
 
     const profileCard = page.getByTestId('home-profile-card');
     await expect(profileCard).toBeVisible();
-    await expect(profileCard).toHaveAttribute('aria-expanded', 'false');
 
     // Аватар реально загружен в Chromium
     const avatarImg = profileCard.locator('img[alt="Егор Балагуров"]');
@@ -78,6 +77,10 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     );
     expect(imgLoaded).toBe(true);
 
+    const statsCard = page.getByTestId('home-stats-card');
+    await expect(statsCard).toBeVisible();
+    await expect(statsCard).toHaveAttribute('aria-expanded', 'false');
+
     // Аккордеон свёрнут по умолчанию (высота 0px, opacity 0)
     const details = page.getByTestId('home-profile-details');
     await expect(details).toHaveAttribute('aria-hidden', 'true');
@@ -85,8 +88,8 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     expect(collapsedBox?.height ?? 0).toBeLessThanOrEqual(1);
 
     // Тап раскрывает аккордеон плавно до реальной высоты > 80px и opacity: 1
-    await profileCard.click();
-    await expect(profileCard).toHaveAttribute('aria-expanded', 'true');
+    await statsCard.click();
+    await expect(statsCard).toHaveAttribute('aria-expanded', 'true');
     await expect(details).toHaveAttribute('aria-hidden', 'false');
     await expect
       .poll(async () => {
@@ -97,8 +100,8 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
       .toBe(true);
 
     // Повторный тап плавно сворачивает обратно
-    await profileCard.click();
-    await expect(profileCard).toHaveAttribute('aria-expanded', 'false');
+    await statsCard.click();
+    await expect(statsCard).toHaveAttribute('aria-expanded', 'false');
     await expect
       .poll(async () => (await details.boundingBox())?.height ?? 999)
       .toBeLessThanOrEqual(1);

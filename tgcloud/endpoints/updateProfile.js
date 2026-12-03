@@ -40,33 +40,42 @@ export default async function (input, ctx) {
   if (Object.keys(updates).length > 0) {
     await db.update(users).set(updates).where(eq(users.tgId, tgUser.id));
 
-    // Синхронизируем ранг/позицию в незавершённых турнирах и пуле клубов
-    const myEntries = await db
-      .select({
-        id: tournamentPlayers.id,
-        tournamentId: tournamentPlayers.tournamentId,
-      })
-      .from(tournamentPlayers)
-      .where(eq(tournamentPlayers.tgId, tgUser.id))
-      .all();
+    const shouldApplyToTournament = input?.applyToTournament !== false;
+    const targetTournamentId = input?.tournamentId ? Number(input.tournamentId) : null;
 
-    const tIds = [...new Set(myEntries.map((e) => e.tournamentId).filter(Boolean))];
-    if (tIds.length > 0) {
-      const activeSet = new Set();
-      for (let i = 0; i < tIds.length; i += 300) {
-        const chunk = tIds.slice(i, i + 300);
-        const rows = await db
-          .select({ id: tournaments.id, status: tournaments.status })
-          .from(tournaments)
-          .where(inArray(tournaments.id, chunk))
-          .all();
-        for (const r of rows) {
-          if (r.status !== 'FINISHED') activeSet.add(r.id);
+    // Синхронизируем ранг/позицию в активном турнире только если игрок подтвердил применение
+    if (shouldApplyToTournament) {
+      const myEntries = await db
+        .select({
+          id: tournamentPlayers.id,
+          tournamentId: tournamentPlayers.tournamentId,
+        })
+        .from(tournamentPlayers)
+        .where(eq(tournamentPlayers.tgId, tgUser.id))
+        .all();
+
+      const tIds = [...new Set(myEntries.map((e) => e.tournamentId).filter(Boolean))].filter((id) =>
+        targetTournamentId && Number.isInteger(targetTournamentId) && targetTournamentId > 0
+          ? id === targetTournamentId
+          : true
+      );
+      if (tIds.length > 0) {
+        const activeSet = new Set();
+        for (let i = 0; i < tIds.length; i += 300) {
+          const chunk = tIds.slice(i, i + 300);
+          const rows = await db
+            .select({ id: tournaments.id, status: tournaments.status })
+            .from(tournaments)
+            .where(inArray(tournaments.id, chunk))
+            .all();
+          for (const r of rows) {
+            if (r.status !== 'FINISHED') activeSet.add(r.id);
+          }
         }
-      }
-      for (const entry of myEntries) {
-        if (activeSet.has(entry.tournamentId)) {
-          await db.update(tournamentPlayers).set(updates).where(eq(tournamentPlayers.id, entry.id));
+        for (const entry of myEntries) {
+          if (activeSet.has(entry.tournamentId)) {
+            await db.update(tournamentPlayers).set(updates).where(eq(tournamentPlayers.id, entry.id));
+          }
         }
       }
     }

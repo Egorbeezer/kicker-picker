@@ -146,13 +146,61 @@ export const HomeView: React.FC<Props> = ({
 
   return (
     <div className="space-y-5 pb-8">
-      {/* Hero статистика игрока на чистом фоне в стиле Wise iOS */}
+      {/* Карточка профиля: аватар, имя, ранг/позиция и иконка настроек */}
+      <section
+        data-testid="home-profile-card"
+        className="bg-[var(--card)] rounded-[24px] p-4 flex items-center justify-between gap-3"
+      >
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <PlayerAvatar
+            avatarUrl={userAvatarUrl}
+            initials={getInitials(userName)}
+            name={userName || 'Игрок кикера'}
+            size="md"
+            className="bg-[var(--bg)] text-[var(--text)] border-transparent"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-sm font-bold text-[var(--text)] truncate">
+                {userName || 'Игрок кикера'}
+              </span>
+              {playerProfile && playerProfile.championCount > 0 && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] text-[11px] font-bold shrink-0">
+                  <Crown size={12} />
+                  {playerProfile.championCount}
+                </span>
+              )}
+            </div>
+            <div className="text-[11px] text-[var(--muted)] mt-0.5 truncate">
+              Ранг: <span className="font-semibold text-[var(--text)]">{getRankLabel(playerRank)}</span>
+              {' · '}
+              Позиция: <span className="font-semibold text-[var(--text)]">{getPositionLabel(playerPosition)}</span>
+            </div>
+          </div>
+        </div>
+
+        {onEditProfileSettings && (
+          <button
+            type="button"
+            aria-label="Настроить профиль"
+            onClick={() => {
+              haptic('light');
+              onEditProfileSettings();
+            }}
+            className="w-9 h-9 rounded-full bg-[var(--bg)] border border-[var(--border)] flex items-center justify-center text-[var(--text)] shrink-0 active:scale-95 transition-transform"
+          >
+            <SlidersHorizontal size={16} />
+          </button>
+        )}
+      </section>
+
+      {/* Блок со статистикой игрока */}
       {playerProfile && (
         <section
           role="button"
           tabIndex={0}
           aria-expanded={profileExpanded}
-          data-testid="home-profile-card"
+          data-testid="home-stats-card"
           onClick={() => {
             haptic('light');
             setProfileExpanded((v) => !v);
@@ -167,36 +215,18 @@ export const HomeView: React.FC<Props> = ({
           className="bg-[var(--card)] rounded-[24px] p-4 cursor-pointer select-none"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <PlayerAvatar
-                avatarUrl={userAvatarUrl}
-                initials={getInitials(userName)}
-                name={userName || 'Игрок кикера'}
-                size="sm"
-                className="bg-[var(--bg)] text-[var(--text)] border-transparent"
-              />
-              <span className="text-sm font-bold text-[var(--text)] truncate">
-                {userName || 'Игрок кикера'}
-              </span>
+            <div className="text-xs font-semibold text-[var(--muted)]">
+              Твой винрейт по всем турнирам
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              {playerProfile.championCount > 0 && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] text-xs font-bold">
-                  <Crown size={13} />
-                  {playerProfile.championCount} {playerProfile.championCount === 1 ? 'титул' : 'титула'}
-                </span>
-              )}
-              <ChevronDown
-                size={16}
-                className={`text-[var(--muted)] transition-transform duration-300 ease-out ${
-                  profileExpanded ? 'rotate-180' : ''
-                }`}
-              />
-            </div>
+            <ChevronDown
+              size={16}
+              className={`text-[var(--muted)] transition-transform duration-300 ease-out shrink-0 ${
+                profileExpanded ? 'rotate-180' : ''
+              }`}
+            />
           </div>
 
-          <div className="mt-3 space-y-1">
-            <div className="text-xs font-semibold text-[var(--muted)]">Твой винрейт по всем турнирам</div>
+          <div className="mt-1.5">
             <div className="text-[36px] leading-none font-bold tracking-tight tabular-nums text-[var(--text)]">
               {playerProfile.winRate}%
             </div>
@@ -317,31 +347,6 @@ export const HomeView: React.FC<Props> = ({
             </div>
           </div>
         </section>
-      )}
-
-      {/* Настройки игрока: ранг и позиция */}
-      {onEditProfileSettings && (
-        <div className="bg-[var(--card)] rounded-[20px] px-4 py-3 flex items-center justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="text-xs font-bold text-[var(--text)]">Профиль игрока</div>
-            <div className="text-[11px] text-[var(--muted)] mt-0.5 truncate">
-              Ранг: <span className="font-semibold text-[var(--text)]">{getRankLabel(playerRank)}</span>
-              {' · '}
-              Позиция: <span className="font-semibold text-[var(--text)]">{getPositionLabel(playerPosition)}</span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              haptic('light');
-              onEditProfileSettings();
-            }}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] active:scale-95 transition-transform"
-          >
-            <SlidersHorizontal size={13} />
-            Настроить
-          </button>
-        </div>
       )}
 
       {/* Основное действие — создание турнира */}

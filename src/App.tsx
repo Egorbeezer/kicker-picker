@@ -815,8 +815,10 @@ export default function App() {
         </Modal>
       )}
       {(() => {
-        const canOnboard =
-          Boolean(snapshot && snapshot.myPlayerId && snapshot.tournament.status !== 'FINISHED' && !showHome && !isCreating);
+        const inActiveTournament = Boolean(
+          snapshot && snapshot.myPlayerId && snapshot.tournament.status !== 'FINISHED'
+        );
+        const canOnboard = Boolean(inActiveTournament && !showHome && !isCreating);
         const onboarding = canOnboard
           ? needsProfileOnboarding(snapshot?.tournament, appState?.user)
           : { needRank: false, needPosition: false, needed: false };
@@ -828,6 +830,7 @@ export default function App() {
             open={isOpen}
             mode={isOnboarding ? 'onboarding' : 'edit'}
             tournamentName={snapshot?.tournament.name}
+            activeTournamentName={inActiveTournament ? snapshot?.tournament.name : undefined}
             requireRank={onboarding.needRank}
             requirePosition={onboarding.needPosition}
             initialRank={appState?.user?.playerRank ?? null}

@@ -285,6 +285,7 @@ export const apiClient = {
     playerRank?: string | null;
     playerPosition?: string | null;
     tournamentId?: number;
+    applyToTournament?: boolean;
   }) =>
     callMutatingEndpoint<{
       user: AppStateResponse['user'];

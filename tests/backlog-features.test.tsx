@@ -342,12 +342,15 @@ describe('P1 + P2 + Home Profile backlog UI features', () => {
       );
     });
 
-    // Collapsed by default: shows avatar + 4 circular metrics, details accordion collapsed cleanly
+    // Collapsed by default: shows profile card with avatar + stats card with details accordion collapsed cleanly
     const profileCard = container.querySelector('[data-testid="home-profile-card"]') as HTMLElement | null;
     expect(profileCard).not.toBeNull();
-    expect(profileCard?.getAttribute('aria-expanded')).toBe('false');
     const avatarImg = profileCard?.querySelector('img[alt="Егор Балагуров"]') as HTMLImageElement | null;
     expect(avatarImg?.getAttribute('src')).toBe('https://example.com/avatar.jpg');
+
+    const statsCard = container.querySelector('[data-testid="home-stats-card"]') as HTMLElement | null;
+    expect(statsCard).not.toBeNull();
+    expect(statsCard?.getAttribute('aria-expanded')).toBe('false');
     expect(container.textContent).toContain('Твой винрейт по всем турнирам');
     expect(container.textContent).toContain('75%');
     expect(container.textContent).toContain('18');
@@ -359,7 +362,6 @@ describe('P1 + P2 + Home Profile backlog UI features', () => {
     expect(container.textContent).toContain('Турниры');
     expect(container.textContent).toContain('Создать турнир');
     expect(container.textContent).not.toContain('Активный');
-    expect(profileCard!.querySelectorAll('.rounded-full').length).toBeGreaterThanOrEqual(3);
     const detailsEl = container.querySelector('[data-testid="home-profile-details"]') as HTMLElement | null;
     expect(detailsEl).not.toBeNull();
     expect(detailsEl?.getAttribute('aria-hidden')).toBe('true');
@@ -368,9 +370,9 @@ describe('P1 + P2 + Home Profile backlog UI features', () => {
 
     // First tap expands full stats smoothly
     await act(async () => {
-      profileCard!.click();
+      statsCard!.click();
     });
-    expect(profileCard?.getAttribute('aria-expanded')).toBe('true');
+    expect(statsCard?.getAttribute('aria-expanded')).toBe('true');
     expect(detailsEl?.getAttribute('aria-hidden')).toBe('false');
     expect(detailsEl?.className).toContain('grid-rows-[1fr]');
     expect(container.textContent).toContain('Маша');
@@ -383,9 +385,9 @@ describe('P1 + P2 + Home Profile backlog UI features', () => {
 
     // Second tap collapses back smoothly
     await act(async () => {
-      profileCard!.click();
+      statsCard!.click();
     });
-    expect(profileCard?.getAttribute('aria-expanded')).toBe('false');
+    expect(statsCard?.getAttribute('aria-expanded')).toBe('false');
     expect(detailsEl?.getAttribute('aria-hidden')).toBe('true');
     expect(detailsEl?.className).toContain('grid-rows-[0fr]');
 
@@ -689,12 +691,26 @@ describe('P1 + P2 + Home Profile backlog UI features', () => {
     await act(async () => {
       addBtn.click();
     });
+    const openClubPickerBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Выбрать из базы игроков')
+    ) as HTMLButtonElement;
+    expect(openClubPickerBtn).toBeTruthy();
+    await act(async () => {
+      openClubPickerBtn.click();
+    });
     const clubChip = Array.from(document.body.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Антон Клубный')
     ) as HTMLButtonElement;
-    expect(clubChip).not.toBeNull();
+    expect(clubChip).toBeTruthy();
     await act(async () => {
       clubChip.click();
+    });
+    const doneClubBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Готово (1)')
+    ) as HTMLButtonElement;
+    expect(doneClubBtn).toBeTruthy();
+    await act(async () => {
+      doneClubBtn.click();
     });
     const saveAddBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
       b.getAttribute('form') === 'bulk-add-form'
@@ -1654,6 +1670,133 @@ describe('P1 + P2 + Home Profile backlog UI features', () => {
         setsHistory: [{ score1: 5, score2: 3 }, { score1: 3, score2: 5 }],
       })
     ).toBe(8);
+
+    await act(async () => {
+      r.unmount();
+    });
+  });
+
+  it('AddPlayersModal shows club picker button and opens bottom sheet with checkboxes', async () => {
+    const { AddPlayersModal } = await import('../src/components/AdminPlayersModals');
+    const c = document.createElement('div');
+    const r = createRoot(c);
+    const submitted: unknown[] = [];
+
+    await act(async () => {
+      r.render(
+        <AddPlayersModal
+          open={true}
+          busy={false}
+          useBuckets={false}
+          clubPlayers={[
+            { id: 1, ownerTgId: 10, name: 'Макс', playerRank: 'amateur', playerPosition: 'forward' },
+            { id: 2, ownerTgId: 10, name: 'Оля', playerRank: 'pro', playerPosition: 'defender' },
+          ]}
+          existingNamesSet={new Set(['оля'])}
+          onSubmit={async (payload) => {
+            submitted.push(payload);
+          }}
+          onClose={() => {}}
+        />
+      );
+    });
+
+    const openPickerBtn = Array.from(c.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Выбрать из базы игроков')
+    );
+    expect(openPickerBtn).toBeTruthy();
+
+    await act(async () => {
+      openPickerBtn!.click();
+    });
+
+    expect(c.textContent).toContain('Уже в турнире');
+    const maksBtn = Array.from(c.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Макс')
+    );
+    expect(maksBtn).toBeTruthy();
+
+    await act(async () => {
+      maksBtn!.click();
+    });
+
+    const doneBtn = Array.from(c.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Готово (1)')
+    );
+    expect(doneBtn).toBeTruthy();
+
+    await act(async () => {
+      doneBtn!.click();
+    });
+
+    const addBtn = Array.from(c.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Добавить (1)')
+    );
+    expect(addBtn).toBeTruthy();
+
+    const bulkForm = c.querySelector('#bulk-add-form') as HTMLFormElement;
+    await act(async () => {
+      bulkForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+
+    expect(submitted).toHaveLength(1);
+    expect((submitted[0] as { clubPlayerIds?: number[] }).clubPlayerIds).toEqual([1]);
+
+    await act(async () => {
+      r.unmount();
+    });
+  });
+
+  it('ProfileSetupModal asks whether to apply changes to current active tournament', async () => {
+    const { ProfileSetupModal } = await import('../src/components/ProfileSetupModal');
+    const c = document.createElement('div');
+    const r = createRoot(c);
+    const saved: Array<{ playerRank: string | null; playerPosition: string | null; applyToTournament?: boolean }> = [];
+
+    await act(async () => {
+      r.render(
+        <ProfileSetupModal
+          open={true}
+          mode="edit"
+          activeTournamentName="Вечерний кикер"
+          initialRank="beginner"
+          initialPosition="universal"
+          onSave={async (payload) => {
+            saved.push(payload);
+          }}
+          onClose={() => {}}
+        />
+      );
+    });
+
+    const proBtn = Array.from(c.querySelectorAll('button')).find((b) =>
+      b.textContent?.trim() === 'Pro'
+    );
+    expect(proBtn).toBeTruthy();
+    await act(async () => {
+      proBtn!.click();
+    });
+
+    const profileForm = c.querySelector('#profile-setup-form') as HTMLFormElement;
+    expect(profileForm).toBeTruthy();
+    await act(async () => {
+      profileForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+
+    expect(c.textContent).toContain('Применить новые настройки в текущем турнире «Вечерний кикер»?');
+    expect(saved).toHaveLength(0);
+
+    const profileOnlyBtn = Array.from(c.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Только в профиле')
+    );
+    expect(profileOnlyBtn).toBeTruthy();
+    await act(async () => {
+      profileOnlyBtn!.click();
+    });
+
+    expect(saved).toEqual([
+      { playerRank: 'pro', playerPosition: 'universal', applyToTournament: false },
+    ]);
 
     await act(async () => {
       r.unmount();

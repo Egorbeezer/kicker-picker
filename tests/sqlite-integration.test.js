@@ -1663,4 +1663,39 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
     ];
     expect(new Set([...t1Ids, ...t2Ids]).size).toBe(8);
   });
+
+  it('updateProfile with applyToTournament: false updates profile and clubPlayers but keeps current tournament unchanged', async () => {
+    const orgCtx = { initData: { user: { id: 9961, first_name: 'Орг' } } };
+    const playerCtx = { initData: { user: { id: 9962, first_name: 'Игрок' } } };
+
+    await updateProfile({ playerRank: 'novice', playerPosition: 'defender' }, playerCtx);
+
+    const t = await createTournament(
+      { name: 'Текущий турнир', tables: 1, useRank: true, usePosition: true },
+      orgCtx
+    );
+    await joinTournament({ tournamentId: t.tournament.id }, playerCtx);
+
+    const res = await updateProfile(
+      {
+        playerRank: 'pro',
+        playerPosition: 'forward',
+        tournamentId: t.tournament.id,
+        applyToTournament: false,
+      },
+      playerCtx
+    );
+
+    expect(res.user.playerRank).toBe('pro');
+    expect(res.user.playerPosition).toBe('forward');
+    const inCurrent = res.activeTournament?.players.find((p) => p.tgId === 9962);
+    expect(inCurrent?.playerRank).toBe('novice');
+    expect(inCurrent?.playerPosition).toBe('defender');
+
+    const clubRow = sqlite
+      .prepare('SELECT player_rank, player_position FROM club_players WHERE owner_tg_id = ? AND tg_id = ?')
+      .get(9961, 9962);
+    expect(clubRow.player_rank).toBe('pro');
+    expect(clubRow.player_position).toBe('forward');
+  });
 });

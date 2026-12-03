@@ -1,7 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { BookmarkCheck, Shuffle, X } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { BookmarkCheck, Check, ChevronRight, Search, Shuffle, X } from 'lucide-react';
 import type { ClubPlayer, DypRole, PlayerPosition, PlayerRank, TournamentPlayer } from '../types';
-import { PLAYER_POSITION_OPTIONS, PLAYER_RANK_OPTIONS } from '../utils/playerMeta';
+import {
+  getPositionLabel,
+  getRankLabel,
+  PLAYER_POSITION_OPTIONS,
+  PLAYER_RANK_OPTIONS,
+} from '../utils/playerMeta';
 import { haptic } from '../utils/telegram';
 import { Modal } from './Modal';
 
@@ -49,6 +54,9 @@ export const AddPlayersModal: React.FC<AddPlayersModalProps> = ({
   const [shuffleOrder, setShuffleOrder] = useState(true);
   const [saveToClub, setSaveToClub] = useState(true);
   const [selectedClubIds, setSelectedClubIds] = useState<number[]>([]);
+  const [clubPickerOpen, setClubPickerOpen] = useState(false);
+  const [draftClubIds, setDraftClubIds] = useState<number[]>([]);
+  const [clubSearch, setClubSearch] = useState('');
 
   useEffect(() => {
     if (open) {
@@ -59,8 +67,17 @@ export const AddPlayersModal: React.FC<AddPlayersModalProps> = ({
       setShuffleOrder(true);
       setSaveToClub(true);
       setSelectedClubIds([]);
+      setClubPickerOpen(false);
+      setDraftClubIds([]);
+      setClubSearch('');
     }
   }, [open]);
+
+  const filteredClubPlayers = useMemo(() => {
+    const q = clubSearch.trim().toLowerCase();
+    if (!q) return clubPlayers;
+    return clubPlayers.filter((cp) => cp.name.toLowerCase().includes(q));
+  }, [clubPlayers, clubSearch]);
 
   if (!open) return null;
 
@@ -70,9 +87,22 @@ export const AddPlayersModal: React.FC<AddPlayersModalProps> = ({
     .filter(Boolean);
   const parsedPreviewCount = parsedLines.length + selectedClubIds.length;
 
-  const toggleClubChip = (id: number) => {
+  const openClubPicker = () => {
     haptic('light');
-    setSelectedClubIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setDraftClubIds(selectedClubIds);
+    setClubSearch('');
+    setClubPickerOpen(true);
+  };
+
+  const toggleDraftClubId = (id: number) => {
+    haptic('light');
+    setDraftClubIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const applyClubPicker = () => {
+    haptic('light');
+    setSelectedClubIds(draftClubIds);
+    setClubPickerOpen(false);
   };
 
   const handleBulkAdd = async (e: React.FormEvent) => {
@@ -89,6 +119,120 @@ export const AddPlayersModal: React.FC<AddPlayersModalProps> = ({
     });
     onClose();
   };
+
+  if (clubPickerOpen) {
+    return (
+      <Modal
+        title="Выбрать из базы игроков"
+        onClose={() => setClubPickerOpen(false)}
+        hideClose
+        footer={
+          <div className="btn-row">
+            <button
+              type="button"
+              onClick={() => setClubPickerOpen(false)}
+              className="btn btn-ghost"
+            >
+              Отмена
+            </button>
+            <button
+              type="button"
+              onClick={applyClubPicker}
+              className="btn btn-primary"
+            >
+              Готово{draftClubIds.length > 0 ? ` (${draftClubIds.length})` : ''}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-3">
+          {clubPlayers.length > 6 && (
+            <div className="relative">
+              <Search
+                size={15}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] pointer-events-none"
+              />
+              <input
+                type="text"
+                value={clubSearch}
+                onChange={(e) => setClubSearch(e.target.value)}
+                placeholder="Поиск по имени..."
+                className="w-full pl-9 pr-3 py-2 text-sm rounded-xl bg-[var(--bg)] border border-[var(--border)] text-[var(--text)]"
+              />
+            </div>
+          )}
+
+          {filteredClubPlayers.length === 0 ? (
+            <div className="py-6 text-center text-xs text-[var(--muted)]">
+              Никого не найдено
+            </div>
+          ) : (
+            <div className="max-h-[52vh] overflow-y-auto divide-y divide-[var(--border)] -mx-1 px-1">
+              {filteredClubPlayers.map((cp) => {
+                const alreadyAdded = existingNamesSet.has(cp.name.trim().toLowerCase());
+                const checked = draftClubIds.includes(cp.id);
+                const metaParts = [
+                  cp.playerRank ? getRankLabel(cp.playerRank, true) : null,
+                  cp.playerPosition ? getPositionLabel(cp.playerPosition, true) : null,
+                ].filter(Boolean);
+
+                return (
+                  <div
+                    key={cp.id}
+                    className={`flex items-center justify-between gap-2 py-2.5 ${
+                      alreadyAdded ? 'opacity-50' : ''
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      disabled={alreadyAdded}
+                      onClick={() => toggleDraftClubId(cp.id)}
+                      className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                    >
+                      <span
+                        className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                          alreadyAdded
+                            ? 'bg-[var(--bg)] border-[var(--border)] text-[var(--muted)]'
+                            : checked
+                              ? 'bg-[#2ea6ff] border-[#2ea6ff] text-white'
+                              : 'bg-[var(--bg)] border-[var(--border)]'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {(checked || alreadyAdded) && <Check size={13} strokeWidth={2.8} />}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-semibold text-[var(--text)] truncate">
+                          {cp.name}
+                        </div>
+                        {(alreadyAdded || metaParts.length > 0) && (
+                          <div className="text-[11px] text-[var(--muted)] truncate">
+                            {alreadyAdded ? 'Уже в турнире' : metaParts.join(' · ')}
+                          </div>
+                        )}
+                      </div>
+                    </button>
+
+                    {onManageClubPlayer && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => onManageClubPlayer({ action: 'delete', id: cp.id })}
+                        aria-label={`Удалить ${cp.name} из базы`}
+                        className="p-1.5 text-[var(--muted)] hover:text-[var(--danger)] disabled:opacity-30 shrink-0"
+                      >
+                        <X size={15} />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </Modal>
+    );
+  }
 
   return (
     <Modal
@@ -113,50 +257,24 @@ export const AddPlayersModal: React.FC<AddPlayersModalProps> = ({
     >
       <form id="bulk-add-form" onSubmit={handleBulkAdd} className="space-y-3">
         {clubPlayers.length > 0 && (
-          <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-[var(--muted)] flex items-center gap-1.5">
-              <BookmarkCheck size={12} className="text-[#2ea6ff]" />
-              Постоянные игроки (выбор в 1 тап)
-            </div>
-            <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto py-0.5">
-              {clubPlayers.map((cp) => {
-                const alreadyAdded = existingNamesSet.has(cp.name.trim().toLowerCase());
-                const selected = selectedClubIds.includes(cp.id);
-                return (
-                  <div
-                    key={cp.id}
-                    className={`inline-flex items-center gap-1 rounded-full border pl-2.5 pr-1.5 py-1 text-xs font-semibold ${
-                      alreadyAdded
-                        ? 'opacity-45 bg-[var(--bg)] border-[var(--border)] text-[var(--muted)]'
-                        : selected
-                          ? 'bg-[#2ea6ff] border-[#2ea6ff] text-white'
-                          : 'bg-[var(--bg)] border-[var(--border)] text-[var(--text)]'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      disabled={alreadyAdded}
-                      onClick={() => toggleClubChip(cp.id)}
-                      className="text-left"
-                    >
-                      {cp.name}
-                    </button>
-                    {onManageClubPlayer && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => onManageClubPlayer({ action: 'delete', id: cp.id })}
-                        aria-label={`Удалить ${cp.name} из базы`}
-                        className="p-0.5 opacity-60 hover:opacity-100 disabled:opacity-30"
-                      >
-                        <X size={11} />
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={openClubPicker}
+            className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[var(--bg)] border border-[var(--border)] text-left active:scale-[0.99] transition-transform"
+          >
+            <span className="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
+              <BookmarkCheck size={16} className="text-[#2ea6ff] shrink-0" />
+              Выбрать из базы игроков
+            </span>
+            <span className="flex items-center gap-1.5 shrink-0">
+              {selectedClubIds.length > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-[#2ea6ff] text-white text-xs font-bold tabular-nums">
+                  {selectedClubIds.length}
+                </span>
+              )}
+              <ChevronRight size={16} className="text-[var(--muted)]" />
+            </span>
+          </button>
         )}
 
         <div>

@@ -8,6 +8,7 @@ interface Props {
   open: boolean;
   mode: 'onboarding' | 'edit';
   tournamentName?: string;
+  activeTournamentName?: string;
   requireRank?: boolean;
   requirePosition?: boolean;
   initialRank?: PlayerRank | null;
@@ -16,6 +17,7 @@ interface Props {
   onSave: (payload: {
     playerRank: PlayerRank | null;
     playerPosition: PlayerPosition | null;
+    applyToTournament?: boolean;
   }) => Promise<void>;
   onClose?: () => void;
 }
@@ -24,6 +26,7 @@ export const ProfileSetupModal: React.FC<Props> = ({
   open,
   mode,
   tournamentName,
+  activeTournamentName,
   requireRank = false,
   requirePosition = false,
   initialRank = null,
@@ -34,11 +37,13 @@ export const ProfileSetupModal: React.FC<Props> = ({
 }) => {
   const [rank, setRank] = useState<PlayerRank | null>(initialRank);
   const [position, setPosition] = useState<PlayerPosition | null>(initialPosition);
+  const [confirmApplyOpen, setConfirmApplyOpen] = useState(false);
 
   useEffect(() => {
     if (open) {
       setRank(initialRank ?? null);
       setPosition(initialPosition ?? null);
+      setConfirmApplyOpen(false);
     }
   }, [open, initialRank, initialPosition]);
 
@@ -46,15 +51,81 @@ export const ProfileSetupModal: React.FC<Props> = ({
 
   const isOnboarding = mode === 'onboarding';
   const missingRequired = (requireRank && !rank) || (requirePosition && !position);
+  const hasChanges = rank !== (initialRank ?? null) || position !== (initialPosition ?? null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy || missingRequired) return;
+    if (!isOnboarding && activeTournamentName && hasChanges) {
+      setConfirmApplyOpen(true);
+      return;
+    }
     await onSave({
       playerRank: rank,
       playerPosition: position,
     });
   };
+
+  if (confirmApplyOpen && activeTournamentName) {
+    return (
+      <Modal
+        title="Применить к турниру?"
+        onClose={() => setConfirmApplyOpen(false)}
+        hideClose
+        footer={
+          <div className="space-y-2 w-full">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                onSave({
+                  playerRank: rank,
+                  playerPosition: position,
+                  applyToTournament: true,
+                })
+              }
+              className="btn btn-primary w-full"
+            >
+              {busy ? 'Сохранение...' : 'Да, применить в турнире'}
+            </button>
+            <div className="btn-row">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirmApplyOpen(false)}
+                className="btn btn-ghost"
+              >
+                Назад
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  onSave({
+                    playerRank: rank,
+                    playerPosition: position,
+                    applyToTournament: false,
+                  })
+                }
+                className="btn btn-ghost"
+              >
+                Только в профиле
+              </button>
+            </div>
+          </div>
+        }
+      >
+        <div className="space-y-2">
+          <p className="text-sm text-[var(--text)] font-medium">
+            Применить новые настройки в текущем турнире «{activeTournamentName}»?
+          </p>
+          <p className="text-xs leading-relaxed text-[var(--muted)]">
+            Если выбрать «Только в профиле», текущий турнир останется со старыми настройками, а новые подхватятся в следующих турнирах.
+          </p>
+        </div>
+      </Modal>
+    );
+  }
 
   return (
     <Modal

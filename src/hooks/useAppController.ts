@@ -551,12 +551,19 @@ export function useAppController() {
   }, []);
 
   const handleUpdateProfile = useCallback(
-    async (payload: { playerRank: string | null; playerPosition: string | null }) => {
+    async (payload: {
+      playerRank: string | null;
+      playerPosition: string | null;
+      applyToTournament?: boolean;
+    }) => {
       await runLocked('Сохраняем профиль...', async () => {
         const res = await apiClient.updateProfile({
           playerRank: payload.playerRank,
           playerPosition: payload.playerPosition,
           ...(selectedTournamentIdRef.current ? { tournamentId: selectedTournamentIdRef.current } : {}),
+          ...(payload.applyToTournament !== undefined
+            ? { applyToTournament: payload.applyToTournament }
+            : {}),
         });
         setAppState((prev) => {
           if (!prev) return prev;
