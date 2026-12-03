@@ -450,14 +450,14 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
         )}
       </div>
 
-      <div className="px-3.5 py-3 border-t border-[var(--border)] bg-[var(--bg)] shrink-0">
+      <div className="shrink-0 bg-[var(--bg)] border-t border-[var(--border)] px-3.5 pt-3 pb-[calc(28px+max(env(safe-area-inset-bottom,0px),var(--tg-inset-bottom,0px)))]">
         <button
           type="button"
           onClick={() => {
             haptic('light');
             onSelectVenue(null);
           }}
-          className="w-full h-11 rounded-2xl bg-[var(--bg-2)] border border-[var(--border-strong)] text-sm font-semibold text-[var(--text)] active:scale-[0.99] transition-transform"
+          className="w-full py-3 rounded-full bg-[var(--bg-3)] text-sm font-semibold text-[var(--text)] inline-flex items-center justify-center active:scale-[0.98] transition-transform"
         >
           Пропустить (без места)
         </button>
