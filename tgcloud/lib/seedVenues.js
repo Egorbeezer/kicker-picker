@@ -3,7 +3,8 @@ import { and, eq } from 'sdk/db';
 import { apiUsage, venues } from '../schema.js';
 
 const SEED_SERVICE = 'seed_venues';
-const SEED_KEY = 'moscow_v1';
+const MOSCOW_SEED_KEY = 'moscow_v1';
+const SPB_SEED_KEY = 'spb_v1';
 
 const DEFAULT_MOSCOW_VENUES = [
   {
@@ -85,29 +86,169 @@ const DEFAULT_MOSCOW_VENUES = [
   },
 ];
 
-/** Однократно добавляет стартовый список кикер-баров Москвы в БД. */
-export async function ensureDefaultMoscowVenues() {
+const DEFAULT_SPB_VENUES = [
+  {
+    city: 'Санкт-Петербург',
+    name: 'Гастробар «Дружба»',
+    address: 'Звёздная улица, 2',
+    tablesCount: 2,
+    tableBrands: ['Garlando'],
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'Жабль',
+    address: 'улица Маршала Говорова, 47',
+    tablesCount: 2,
+    tableBrands: ['Garlando'],
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'Переплёт',
+    address: 'наб. Обводного канала, 118АУ',
+    tablesCount: 2,
+    tableBrands: ['Leonhart'],
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'Sea Wolves',
+    address: 'Садовая улица, 62',
+    tablesCount: 2,
+    tableBrands: ['Leonhart', 'Garlando'],
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'Маковый Джем',
+    address: 'Гражданская улица, 14',
+    tablesCount: 1,
+    tableBrands: ['Tornado'],
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'Rock Zone',
+    address: 'улица Некрасова, 19',
+    tablesCount: 1,
+    tableBrands: ['Garlando'],
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'Эклектика',
+    address: 'проспект Маршала Блюхера, 9к1',
+    tablesCount: null,
+    tableBrands: null,
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'Гастробар ИнДюк',
+    address: 'Невский проспект, 182',
+    tablesCount: 2,
+    tableBrands: ['Garlando', 'Leonhart'],
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: "Harat's pub",
+    address: 'Невский проспект, 109',
+    tablesCount: null,
+    tableBrands: null,
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'Пиф-Паф',
+    address: 'набережная канала Грибоедова, 31',
+    tablesCount: null,
+    tableBrands: null,
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'Бар 1703',
+    address: 'Лиговский проспект, 50П',
+    tablesCount: null,
+    tableBrands: null,
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'Sbg-25',
+    address: 'Гончарная улица, 25',
+    tablesCount: null,
+    tableBrands: null,
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'The Pub',
+    address: 'Пионерская улица, 11',
+    tablesCount: null,
+    tableBrands: null,
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'Bretzel',
+    address: 'улица Чайковского, 4литЗ',
+    tablesCount: null,
+    tableBrands: null,
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'Свобода',
+    address: 'Гороховая улица, 53',
+    tablesCount: null,
+    tableBrands: null,
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'Заря',
+    address: 'улица Маяковского, 40',
+    tablesCount: null,
+    tableBrands: null,
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'Brick',
+    address: 'улица Жуковского, 7-9',
+    tablesCount: 2,
+    tableBrands: ['Leonhart', 'Garlando'],
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'Болото',
+    address: 'Коломенская улица, 9',
+    tablesCount: null,
+    tableBrands: null,
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'Twin Peaks Craft Beer',
+    address: 'Лиговский проспект, 9/31',
+    tablesCount: null,
+    tableBrands: null,
+  },
+  {
+    city: 'Санкт-Петербург',
+    name: 'Косуля',
+    address: 'Караванная улица, 24-26',
+    tablesCount: null,
+    tableBrands: null,
+  },
+];
+
+async function seedCityVenuesOnce(city, seedKey, items) {
   const marker = await db
     .select({ id: apiUsage.id })
     .from(apiUsage)
-    .where(and(eq(apiUsage.service, SEED_SERVICE), eq(apiUsage.dayKey, SEED_KEY)))
+    .where(and(eq(apiUsage.service, SEED_SERVICE), eq(apiUsage.dayKey, seedKey)))
     .get();
 
-  if (marker) {
-    return;
-  }
+  if (marker) return;
 
-  const existingMoscow = await db
+  const existingInCity = await db
     .select({ name: venues.name })
     .from(venues)
-    .where(eq(venues.city, 'Москва'))
+    .where(eq(venues.city, city))
     .all();
 
   const existingNames = new Set(
-    existingMoscow.map((v) => String(v.name || '').trim().toLowerCase())
+    existingInCity.map((v) => String(v.name || '').trim().toLowerCase())
   );
 
-  for (const item of DEFAULT_MOSCOW_VENUES) {
+  for (const item of items) {
     const key = item.name.trim().toLowerCase();
     if (existingNames.has(key)) continue;
     existingNames.add(key);
@@ -125,10 +266,16 @@ export async function ensureDefaultMoscowVenues() {
   try {
     await db.insert(apiUsage).values({
       service: SEED_SERVICE,
-      dayKey: SEED_KEY,
-      count: DEFAULT_MOSCOW_VENUES.length,
+      dayKey: seedKey,
+      count: items.length,
     });
   } catch {
     // concurrent insert is fine
   }
+}
+
+/** Однократно добавляет стартовые списки кикер-баров Москвы и Санкт-Петербурга в БД. */
+export async function ensureDefaultVenues() {
+  await seedCityVenuesOnce('Москва', MOSCOW_SEED_KEY, DEFAULT_MOSCOW_VENUES);
+  await seedCityVenuesOnce('Санкт-Петербург', SPB_SEED_KEY, DEFAULT_SPB_VENUES);
 }

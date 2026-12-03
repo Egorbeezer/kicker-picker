@@ -13,7 +13,7 @@ import {
   isTournamentAdmin,
 } from '../lib/helpers.js';
 import { syncPublicLiveIfEnabled } from '../lib/publicLive.js';
-import { ensureDefaultMoscowVenues } from '../lib/seedVenues.js';
+import { ensureDefaultVenues } from '../lib/seedVenues.js';
 
 const SQLITE_IN_CHUNK = 300;
 
@@ -268,8 +268,8 @@ export default async function (input, ctx) {
     ? await getTournamentSnapshot(targetTournamentId, tgUser.id, { compactAvatars: true })
     : null;
 
-  await ensureDefaultMoscowVenues().catch((err) => {
-    console.warn('ensureDefaultMoscowVenues error:', err?.message || err);
+  await ensureDefaultVenues().catch((err) => {
+    console.warn('ensureDefaultVenues error:', err?.message || err);
   });
 
   const activeVenueId = activeTournament?.tournament?.venueId
