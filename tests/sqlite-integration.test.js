@@ -1854,6 +1854,8 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
       id: vMsk.venue.id,
       tournamentsCount: 1,
     });
+    expect(statePopular.venues.some((v) => v.name === 'Бар "Летучая мышь"')).toBe(true);
+    expect(statePopular.venues.some((v) => v.name === "HARAT'S PUB (Сухаревская)")).toBe(true);
 
     // searchVenues returns NO_KEY fallback when placeholder key is present and respects short queries
     const shortRes = await searchVenues({ city: 'Москва', query: 'Ба' }, orgMskCtx);
