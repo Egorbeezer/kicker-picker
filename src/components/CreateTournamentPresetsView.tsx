@@ -79,6 +79,8 @@ export const TOURNAMENT_PRESETS: TournamentPreset[] = [
     isPublic: true,
     settings: {
       namePrefix: 'Дружба DYP',
+      venueCity: 'Санкт-Петербург',
+      venueName: 'Гастробар «Дружба»',
       dypMode: 'monster',
       teamFormat: 'pairs',
       tablesCount: 2,
@@ -93,6 +95,7 @@ export const TOURNAMENT_PRESETS: TournamentPreset[] = [
       playoffMaxScore: 10,
     },
     summaryItems: [
+      'Гастробар «Дружба» (Санкт-Петербург)',
       'Monster DYP',
       '2 стола',
       'матч до 7 очков',

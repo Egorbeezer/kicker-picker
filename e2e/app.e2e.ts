@@ -377,10 +377,10 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     await expect(presetCard).toContainText('До 5 очков');
     await expect(presetCard).toContainText('в последнем сете баланс (+2 мяча) до 10 очков');
 
-    // По клику на блок переходим к выбору города/места, затем на последний экран перед запуском турнира (Шаг 4 из 4)
+    // По клику на блок сразу переходим на последний экран перед запуском турнира (Шаг 4 из 4) с Гастробаром «Дружба»
     await presetCard.click();
-    await page.getByRole('button', { name: 'Пропустить (без места)', exact: true }).click();
     await expect(page.getByText('Шаг 4 из 4')).toBeVisible();
+    await expect(page.getByText('Гастробар «Дружба» (Санкт-Петербург)')).toBeVisible();
     await expect(page.getByText('Monster DYP (2×2)')).toBeVisible();
     await expect(page.getByText('2 стола, до 7 голов, авто-раунды, потоковый запуск')).toBeVisible();
     await expect(page.getByText('Топ-8, Best of 3, до 5 (баланс в посл. сете до 10)')).toBeVisible();
@@ -393,6 +393,11 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
       .getSqlite()
       .prepare('SELECT * FROM tournaments ORDER BY id DESC LIMIT 1')
       .get() as Record<string, unknown>;
+    const druzhbaVenue = backend
+      .getSqlite()
+      .prepare("SELECT id FROM venues WHERE city = 'Санкт-Петербург' AND name = 'Гастробар «Дружба»'")
+      .get() as { id: number };
+    expect(row.venue_id).toBe(druzhbaVenue.id);
     expect(row.dyp_mode).toBe('monster');
     expect(row.tables_count).toBe(2);
     expect(row.target_score).toBe(7);
@@ -534,7 +539,7 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     await page.goto('/');
 
     await page.getByRole('button', { name: /Создать турнир/i }).click();
-    await page.getByTestId('preset-card-druzhba-dyp').click();
+    await page.getByRole('button', { name: /Настроить вручную/i }).click();
 
     await expect(page.getByText('Город и место')).toBeVisible();
     await page.getByRole('button', { name: 'Москва', exact: true }).click();
@@ -549,6 +554,9 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     await dialog.getByRole('button', { name: 'Leonhart', exact: true }).click();
     await dialog.getByRole('button', { name: 'Сохранить и выбрать', exact: true }).click();
 
+    await page.getByRole('button', { name: 'Далее', exact: true }).click();
+    await page.getByRole('button', { name: 'Далее', exact: true }).click();
+    await page.getByRole('button', { name: 'Далее', exact: true }).click();
     await expect(page.getByText('Шаг 4 из 4')).toBeVisible();
     await expect(page.getByText('Бар Ровесник (Москва)')).toBeVisible();
 
@@ -565,7 +573,7 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
       .get('Ровесник DYP') as { settings: string };
     expect(presetRow).toBeTruthy();
     const parsedPresetSettings = JSON.parse(presetRow.settings);
-    expect(parsedPresetSettings.namePrefix).toBe('Дружба DYP');
+    expect(parsedPresetSettings.namePrefix).toBe('Турнир');
     expect(parsedPresetSettings.venueCity).toBe('Москва');
     expect(parsedPresetSettings.venueName).toBe('Бар Ровесник');
     expect(parsedPresetSettings.venueId).toBeGreaterThan(0);

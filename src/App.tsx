@@ -230,22 +230,32 @@ export default function App() {
                   stepIndex: 3,
                 });
                 const savedVenueId = preset.settings.venueId ? Number(preset.settings.venueId) : null;
-                if (savedVenueId) {
-                  const matchedVenue =
-                    appState?.venues?.find((v) => v.id === savedVenueId) ||
-                    (preset.settings.venueName
-                      ? {
-                          id: savedVenueId,
-                          city: preset.settings.venueCity || '',
-                          name: preset.settings.venueName,
-                          address: null,
-                        }
-                      : null);
-                  if (matchedVenue) {
-                    setSelectedVenue(matchedVenue);
-                    setCreateStep('wizard');
-                    return;
-                  }
+                const savedVenueCity = String(preset.settings.venueCity || '').trim().toLowerCase();
+                const savedVenueName = String(preset.settings.venueName || '').trim().toLowerCase();
+                const matchedVenue =
+                  (savedVenueId
+                    ? appState?.venues?.find((v) => v.id === savedVenueId)
+                    : undefined) ||
+                  (savedVenueName
+                    ? appState?.venues?.find(
+                        (v) =>
+                          String(v.name || '').trim().toLowerCase() === savedVenueName &&
+                          (!savedVenueCity ||
+                            String(v.city || '').trim().toLowerCase() === savedVenueCity)
+                      )
+                    : undefined) ||
+                  (savedVenueId && preset.settings.venueName
+                    ? {
+                        id: savedVenueId,
+                        city: preset.settings.venueCity || '',
+                        name: preset.settings.venueName,
+                        address: null,
+                      }
+                    : null);
+                if (matchedVenue) {
+                  setSelectedVenue(matchedVenue);
+                  setCreateStep('wizard');
+                  return;
                 }
                 setSelectedVenue(null);
                 setCreateStep('location');

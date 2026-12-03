@@ -1,10 +1,11 @@
 import { db } from 'sdk';
-import { and, eq } from 'sdk/db';
-import { apiUsage, venues } from '../schema.js';
+import { and, eq, isNull } from 'sdk/db';
+import { apiUsage, clubPlayers, tournamentPresets, tournaments, venues } from '../schema.js';
 
 const SEED_SERVICE = 'seed_venues';
 const MOSCOW_SEED_KEY = 'moscow_v1';
 const SPB_SEED_KEY = 'spb_v1';
+const DRUZHBA_BIND_KEY = 'druzhba_spb_bind_v1';
 
 const DEFAULT_MOSCOW_VENUES = [
   {
@@ -274,8 +275,67 @@ async function seedCityVenuesOnce(city, seedKey, items) {
   }
 }
 
-/** Однократно добавляет стартовые списки кикер-баров Москвы и Санкт-Петербурга в БД. */
+async function bindLegacyDruzhbaBaseOnce() {
+  const marker = await db
+    .select({ id: apiUsage.id })
+    .from(apiUsage)
+    .where(and(eq(apiUsage.service, SEED_SERVICE), eq(apiUsage.dayKey, DRUZHBA_BIND_KEY)))
+    .get();
+
+  if (marker) return;
+
+  const druzhbaVenue = await db
+    .select()
+    .from(venues)
+    .where(and(eq(venues.city, 'Санкт-Петербург'), eq(venues.name, 'Гастробар «Дружба»')))
+    .get();
+
+  if (druzhbaVenue) {
+    await db
+      .update(clubPlayers)
+      .set({ venueId: druzhbaVenue.id })
+      .where(isNull(clubPlayers.venueId));
+
+    await db
+      .update(tournaments)
+      .set({ venueId: druzhbaVenue.id })
+      .where(isNull(tournaments.venueId));
+
+    const allPresets = await db.select().from(tournamentPresets).all();
+    for (const preset of allPresets) {
+      const nameLower = String(preset.name || '').toLowerCase();
+      if (!nameLower.includes('дружба')) continue;
+      const prevSettings =
+        preset.settings && typeof preset.settings === 'object' ? preset.settings : {};
+      if (prevSettings.venueId) continue;
+      await db
+        .update(tournamentPresets)
+        .set({
+          settings: {
+            ...prevSettings,
+            venueId: druzhbaVenue.id,
+            venueCity: druzhbaVenue.city,
+            venueName: druzhbaVenue.name,
+          },
+        })
+        .where(eq(tournamentPresets.id, preset.id));
+    }
+  }
+
+  try {
+    await db.insert(apiUsage).values({
+      service: SEED_SERVICE,
+      dayKey: DRUZHBA_BIND_KEY,
+      count: 1,
+    });
+  } catch {
+    // concurrent insert is fine
+  }
+}
+
+/** Однократно добавляет стартовые списки кикер-баров Москвы и Санкт-Петербурга в БД и привязывает базу «Дружба DYP». */
 export async function ensureDefaultVenues() {
   await seedCityVenuesOnce('Москва', MOSCOW_SEED_KEY, DEFAULT_MOSCOW_VENUES);
   await seedCityVenuesOnce('Санкт-Петербург', SPB_SEED_KEY, DEFAULT_SPB_VENUES);
+  await bindLegacyDruzhbaBaseOnce();
 }
