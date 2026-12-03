@@ -94,6 +94,7 @@ export const AddPlayersModal: React.FC<AddPlayersModalProps> = ({
     <Modal
       title="Добавить участников"
       onClose={onClose}
+      hideClose
       footer={
         <div className="btn-row">
           <button type="button" onClick={onClose} className="btn btn-ghost">
@@ -163,7 +164,7 @@ export const AddPlayersModal: React.FC<AddPlayersModalProps> = ({
             Новые имена (по одному на строку или через запятую)
           </label>
           <textarea
-            rows={4}
+            rows={3}
             placeholder={'Например:\nМакс\nОля\nСаша, Дима'}
             value={rawNames}
             onChange={(e) => setRawNames(e.target.value)}

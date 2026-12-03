@@ -691,9 +691,17 @@ body.modal-open .app-toast {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  max-height: min(82vh, calc(100dvh - var(--keyboard-inset, 0px) - 40px));
+  max-height: min(
+    82vh,
+    calc(100dvh - var(--keyboard-inset, 0px) - var(--tg-inset-top, 0px) - 24px)
+  );
   overflow: hidden;
   box-shadow: 0 20px 25px -5px var(--shadow), 0 8px 10px -6px var(--shadow);
+}
+
+body.field-focus .modal {
+  padding: 12px 14px 14px;
+  gap: 10px;
 }
 
 .modal-header {

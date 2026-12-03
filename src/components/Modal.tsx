@@ -74,8 +74,40 @@ export const Modal: React.FC<{
       }
     };
     window.addEventListener('keydown', onKey);
+
+    let scrollTimer: ReturnType<typeof setTimeout> | null = null;
+    const scrollFocusedField = () => {
+      const el = document.activeElement;
+      if (
+        el instanceof HTMLElement &&
+        dialogRef.current?.contains(el) &&
+        (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')
+      ) {
+        el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      }
+    };
+    const onFocusIn = (e: FocusEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')
+      ) {
+        scrollFocusedField();
+        if (scrollTimer) clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(scrollFocusedField, 280);
+      }
+    };
+    const onViewportResize = () => {
+      scrollFocusedField();
+    };
+    root?.addEventListener('focusin', onFocusIn);
+    window.visualViewport?.addEventListener('resize', onViewportResize);
+
     return () => {
       window.removeEventListener('keydown', onKey);
+      root?.removeEventListener('focusin', onFocusIn);
+      window.visualViewport?.removeEventListener('resize', onViewportResize);
+      if (scrollTimer) clearTimeout(scrollTimer);
       openModals = Math.max(0, openModals - 1);
       if (openModals === 0) {
         modalOpenTimer = setTimeout(() => {
