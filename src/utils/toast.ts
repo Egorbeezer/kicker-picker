@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-export const TOAST_VISIBLE_MS = 3200;
+export const TOAST_VISIBLE_MS = 2000;
 export const TOAST_LEAVE_MS = 280;
 const MAX_TOASTS = 3;
 
