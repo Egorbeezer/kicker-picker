@@ -10,17 +10,12 @@ import {
   Edit3,
   Check,
   X,
-  Radio,
-  Share2,
-  RefreshCw,
-  Settings,
-  Clock,
 } from 'lucide-react';
 import type { MatchItem, TournamentSnapshot } from '../../types';
-import { formatTimeHm, getPlayoffPodium } from '../../utils/date';
+import { getPlayoffPodium } from '../../utils/date';
 import { getMatchMaxPickerScore } from '../../utils/matchRules';
 import { haptic, notify } from '../../utils/telegram';
-import { shareImageFile, shareTournamentInTelegram } from '../../utils/share';
+import { shareImageFile } from '../../utils/share';
 import { renderPodiumToPng, type PodiumImageResult } from '../../utils/exportPodiumImage';
 import { getDypModeLabel } from '../InfoTooltip';
 import { MatchCard } from '../MatchCard';
@@ -29,7 +24,6 @@ import { ScorePickerRow } from '../ScorePickerRow';
 import { AdminDashboardModals } from '../admin/AdminDashboardModals';
 import {
   WiseCard,
-  WiseCircleAction,
   WisePillButton,
   WiseProgressBar,
   WiseScreenHeader,
@@ -50,10 +44,10 @@ interface Props {
     action: 'set_table' | 'reset' | 'toggle_cancel';
     tableNumber?: number;
   }) => Promise<void>;
-  onToggleDisabledTable: (tableNumber: number) => Promise<void>;
+  onToggleDisabledTable?: (tableNumber: number) => Promise<void>;
   onToggleLive: (enabled: boolean) => Promise<void>;
-  onOpenSettings: () => void;
-  onRefresh: () => Promise<void>;
+  onOpenSettings?: () => void;
+  onRefresh?: () => Promise<void>;
   busy: boolean;
 }
 
@@ -66,10 +60,7 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
   onDeleteLastRound,
   onAdminSaveMatch,
   onAdminManageMatch,
-  onToggleDisabledTable,
   onToggleLive,
-  onOpenSettings,
-  onRefresh,
   busy,
 }) => {
   const {
@@ -78,7 +69,6 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
     playoffMatches,
     allMatches = [],
     players,
-    timings,
   } = snapshot;
   const [editingMatch, setEditingMatch] = useState<MatchItem | null>(null);
   const [confirmDeleteRound, setConfirmDeleteRound] = useState(false);
@@ -206,88 +196,180 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
           }
         />
 
-        {totalCount > 0 && (
-          <div className="space-y-1.5">
-            <WiseProgressBar value={finishedCount} max={totalCount} />
-            {timings && (timings.playedCount > 0 || timings.elapsedMinutes > 0) && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted)]">
-                <span className="inline-flex items-center gap-1">
-                  <Clock size={12} className="text-[var(--accent-text)]" />
-                  Идёт: <strong className="text-[var(--text)]">{timings.elapsedMinutes} мин</strong>
-                </span>
-                {timings.avgMatchMinutes !== null && (
-                  <span>
-                    Матч: <strong className="text-[var(--text)]">~{timings.avgMatchMinutes} мин</strong>
-                  </span>
-                )}
-                <span>
-                  Игр: <strong className="text-[var(--text)]">{timings.playedCount}/{timings.totalCount}</strong>
-                </span>
-                {timings.estimatedEndAt && tournament.status !== 'FINISHED' && (
-                  <span>
-                    До <strong className="text-[var(--accent-text)]">{formatTimeHm(timings.estimatedEndAt)}</strong>
-                  </span>
-                )}
-              </div>
-            )}
+        {totalCount > 0 && <WiseProgressBar value={finishedCount} max={totalCount} />}
+
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-bold text-[var(--text)]">
+            {tournament.status === 'PLAYOFF' || tournament.status === 'FINISHED'
+              ? 'Матчи плей-офф'
+              : 'Матчи раунда'}
+          </h3>
+          {tournament.currentRound > 0 && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setConfirmDeleteRound(true)}
+              className="text-xs font-bold text-[var(--danger)] bg-[var(--danger-soft)] px-3 py-1.5 rounded-full inline-flex items-center gap-1 active:scale-95 disabled:opacity-40"
+            >
+              <Trash2 size={12} /> Удалить раунд
+            </button>
+          )}
+        </div>
+
+        {(currentRoundMatches.length > 0 || allMatches.length > 0) && (
+          <div className="space-y-2.5">
+            <WiseSearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Поиск по игроку или столу..."
+              ariaLabel="Поиск матчей"
+            />
+            <WiseSegmentedControl
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                {
+                  value: 'all',
+                  label:
+                    allMatches.length > currentRoundMatches.length
+                      ? `Все (${allMatches.length})`
+                      : 'Все',
+                },
+                { value: 'playing', label: 'В игре' },
+                { value: 'finished', label: 'Готово' },
+              ]}
+            />
           </div>
         )}
 
-        {/* 4 круглых быстрых действия Wise */}
-        <div className="grid grid-cols-4 gap-2">
-          <WiseCircleAction
-            icon={<Radio size={19} />}
-            label="Live"
-            active={Boolean(tournament.publicPath)}
-            onClick={() => setShowLiveModal(true)}
-            ariaLabel="Публичная Live-ссылка"
-          />
-          <WiseCircleAction
-            icon={<Share2 size={19} />}
-            label="Пригласить"
-            onClick={() => shareTournamentInTelegram({ id: tournament.id, name: tournament.name })}
-            ariaLabel="Поделиться ссылкой"
-          />
-          <WiseCircleAction
-            icon={<RefreshCw size={19} />}
-            label="Обновить"
-            onClick={() => {
-              void onRefresh();
-            }}
-            ariaLabel="Обновить"
-          />
-          <WiseCircleAction
-            icon={<Settings size={19} />}
-            label="Настройки"
-            onClick={onOpenSettings}
-            ariaLabel="Настройки турнира"
-          />
+        <div className="space-y-2.5">
+          {currentRoundMatches
+            .filter((match) => {
+              if (statusFilter === 'playing' && match.status === 'FINISHED') return false;
+              if (statusFilter === 'finished' && match.status !== 'FINISHED') return false;
+              const q = searchQuery.trim().toLowerCase();
+              if (!q) return true;
+              const hay = `${match.team1Label} ${match.team2Label} стол ${match.tableNumber}`.toLowerCase();
+              return hay.includes(q);
+            })
+            .map((match) => {
+              const isInlineOpen = inlineMatchId === match.id;
+              const maxBtn = getMaxButtonForMatch(match);
+              return (
+                <MatchCard
+                  key={match.id}
+                  match={match}
+                  myPlayerId={snapshot.myPlayerId}
+                  longMatchThresholdMin={tournament.longMatchAlertMin || 15}
+                  onClick={() => setEditingMatch(match)}
+                  inlineFooter={
+                    tournament.status !== 'FINISHED' ? (
+                      isInlineOpen ? (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              {Array.isArray(match.team1Players) && match.team1Players.length > 0 && (
+                                <div className="flex -space-x-1.5 shrink-0">
+                                  {match.team1Players.map((p) => (
+                                    <PlayerAvatar
+                                      key={p.id}
+                                      name={p.name}
+                                      initials={p.initials}
+                                      avatarUrl={p.avatarUrl}
+                                      size="sm"
+                                      className="ring-1 ring-[var(--card)]"
+                                    />
+                                  ))}
+                                </div>
+                              )}
+                              <span className="text-[var(--text)] truncate">{match.team1Label}</span>
+                            </div>
+                            <span className="text-[var(--accent-text)] text-sm font-bold tabular-nums shrink-0">{inlineScore1}</span>
+                          </div>
+                          <ScorePickerRow
+                            score={inlineScore1}
+                            maxScore={maxBtn}
+                            onChange={setInlineScore1}
+                          />
+                          <div className="flex items-center justify-between gap-2 text-[11px] font-bold pt-1">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              {Array.isArray(match.team2Players) && match.team2Players.length > 0 && (
+                                <div className="flex -space-x-1.5 shrink-0">
+                                  {match.team2Players.map((p) => (
+                                    <PlayerAvatar
+                                      key={p.id}
+                                      name={p.name}
+                                      initials={p.initials}
+                                      avatarUrl={p.avatarUrl}
+                                      size="sm"
+                                      className="ring-1 ring-[var(--card)]"
+                                    />
+                                  ))}
+                                </div>
+                              )}
+                              <span className="text-[var(--text)] truncate">{match.team2Label}</span>
+                            </div>
+                            <span className="text-[var(--accent-text)] text-sm font-bold tabular-nums shrink-0">{inlineScore2}</span>
+                          </div>
+                          <ScorePickerRow
+                            score={inlineScore2}
+                            maxScore={maxBtn}
+                            onChange={setInlineScore2}
+                          />
+                          <div className="flex gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => setInlineMatchId(null)}
+                              className="px-3.5 py-2 rounded-full bg-[var(--bg)] text-xs font-semibold text-[var(--muted)] inline-flex items-center gap-1"
+                            >
+                              <X size={13} /> Закрыть
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={async () => {
+                                await onAdminSaveMatch(match.id, inlineScore1, inlineScore2);
+                                setInlineMatchId(null);
+                              }}
+                              className="flex-1 py-2 px-3 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-xs font-bold inline-flex items-center justify-center gap-1 disabled:opacity-50"
+                            >
+                              <Check size={13} /> Сохранить {inlineScore1}:{inlineScore2}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              haptic('light');
+                              setInlineMatchId(match.id);
+                              setInlineScore1(match.score1 || 0);
+                              setInlineScore2(match.score2 || 0);
+                            }}
+                            className="text-xs font-bold text-[var(--accent-text)] bg-[var(--accent-soft)] px-3 py-1.5 rounded-full inline-flex items-center gap-1.5"
+                          >
+                            <Edit3 size={12} /> Быстрый счёт
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingMatch(match)}
+                            className="text-[11px] font-medium text-[var(--muted)] px-2 py-1"
+                          >
+                            Стол / сброс →
+                          </button>
+                        </div>
+                      )
+                    ) : undefined
+                  }
+                />
+              );
+            })}
         </div>
 
-        {/* Быстрое переключение столов */}
-        {tournament.tablesCount > 1 && tournament.status !== 'FINISHED' && (
-          <WiseCard className="!py-2.5 !px-3.5 flex items-center justify-between gap-2 overflow-x-auto">
-            <span className="text-xs font-semibold text-[var(--muted)] shrink-0">Столы:</span>
-            <div className="flex items-center gap-1.5">
-              {Array.from({ length: tournament.tablesCount }, (_, i) => i + 1).map((tNum) => {
-                const isOff = disabledSet.has(tNum);
-                return (
-                  <button
-                    key={tNum}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => onToggleDisabledTable(tNum)}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition-colors active:scale-95 shrink-0 ${
-                      isOff
-                        ? 'bg-[var(--danger-soft)] text-[var(--danger)] line-through'
-                        : 'bg-[var(--ok-soft)] text-[var(--ok)]'
-                    }`}
-                  >
-                    #{tNum}
-                  </button>
-                );
-              })}
-            </div>
+        {currentRoundMatches.length === 0 && allMatches.length === 0 && (
+          <WiseCard className="text-center text-xs text-[var(--muted)] py-8">
+            Матчи еще не запущены
           </WiseCard>
         )}
 
@@ -482,181 +564,6 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
             )
           );
         })()}
-
-        <div className="flex items-center justify-between pt-1">
-          <h3 className="text-sm font-bold text-[var(--text)]">
-            {tournament.status === 'PLAYOFF' || tournament.status === 'FINISHED'
-              ? 'Матчи плей-офф'
-              : 'Матчи раунда'}
-          </h3>
-          {tournament.currentRound > 0 && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => setConfirmDeleteRound(true)}
-              className="text-xs font-bold text-[var(--danger)] bg-[var(--danger-soft)] px-3 py-1.5 rounded-full inline-flex items-center gap-1 active:scale-95 disabled:opacity-40"
-            >
-              <Trash2 size={12} /> Удалить раунд
-            </button>
-          )}
-        </div>
-
-        {(currentRoundMatches.length > 0 || allMatches.length > 0) && (
-          <div className="space-y-2.5">
-            <WiseSearchInput
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Поиск по игроку или столу..."
-              ariaLabel="Поиск матчей"
-            />
-            <WiseSegmentedControl
-              value={statusFilter}
-              onChange={setStatusFilter}
-              options={[
-                {
-                  value: 'all',
-                  label:
-                    allMatches.length > currentRoundMatches.length
-                      ? `Все (${allMatches.length})`
-                      : 'Все',
-                },
-                { value: 'playing', label: 'В игре' },
-                { value: 'finished', label: 'Готово' },
-              ]}
-            />
-          </div>
-        )}
-
-        <div className="space-y-2.5">
-          {currentRoundMatches
-            .filter((match) => {
-              if (statusFilter === 'playing' && match.status === 'FINISHED') return false;
-              if (statusFilter === 'finished' && match.status !== 'FINISHED') return false;
-              const q = searchQuery.trim().toLowerCase();
-              if (!q) return true;
-              const hay = `${match.team1Label} ${match.team2Label} стол ${match.tableNumber}`.toLowerCase();
-              return hay.includes(q);
-            })
-            .map((match) => {
-              const isInlineOpen = inlineMatchId === match.id;
-              const maxBtn = getMaxButtonForMatch(match);
-              return (
-                <MatchCard
-                  key={match.id}
-                  match={match}
-                  myPlayerId={snapshot.myPlayerId}
-                  longMatchThresholdMin={tournament.longMatchAlertMin || 15}
-                  onClick={() => setEditingMatch(match)}
-                  inlineFooter={
-                    tournament.status !== 'FINISHED' ? (
-                      isInlineOpen ? (
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              {Array.isArray(match.team1Players) && match.team1Players.length > 0 && (
-                                <div className="flex -space-x-1.5 shrink-0">
-                                  {match.team1Players.map((p) => (
-                                    <PlayerAvatar
-                                      key={p.id}
-                                      name={p.name}
-                                      initials={p.initials}
-                                      avatarUrl={p.avatarUrl}
-                                      size="sm"
-                                      className="ring-1 ring-[var(--card)]"
-                                    />
-                                  ))}
-                                </div>
-                              )}
-                              <span className="text-[var(--text)] truncate">{match.team1Label}</span>
-                            </div>
-                            <span className="text-[var(--accent-text)] text-sm font-bold tabular-nums shrink-0">{inlineScore1}</span>
-                          </div>
-                          <ScorePickerRow
-                            score={inlineScore1}
-                            maxScore={maxBtn}
-                            onChange={setInlineScore1}
-                          />
-                          <div className="flex items-center justify-between gap-2 text-[11px] font-bold pt-1">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              {Array.isArray(match.team2Players) && match.team2Players.length > 0 && (
-                                <div className="flex -space-x-1.5 shrink-0">
-                                  {match.team2Players.map((p) => (
-                                    <PlayerAvatar
-                                      key={p.id}
-                                      name={p.name}
-                                      initials={p.initials}
-                                      avatarUrl={p.avatarUrl}
-                                      size="sm"
-                                      className="ring-1 ring-[var(--card)]"
-                                    />
-                                  ))}
-                                </div>
-                              )}
-                              <span className="text-[var(--text)] truncate">{match.team2Label}</span>
-                            </div>
-                            <span className="text-[var(--accent-text)] text-sm font-bold tabular-nums shrink-0">{inlineScore2}</span>
-                          </div>
-                          <ScorePickerRow
-                            score={inlineScore2}
-                            maxScore={maxBtn}
-                            onChange={setInlineScore2}
-                          />
-                          <div className="flex gap-2 pt-1">
-                            <button
-                              type="button"
-                              onClick={() => setInlineMatchId(null)}
-                              className="px-3.5 py-2 rounded-full bg-[var(--bg)] text-xs font-semibold text-[var(--muted)] inline-flex items-center gap-1"
-                            >
-                              <X size={13} /> Закрыть
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={async () => {
-                                await onAdminSaveMatch(match.id, inlineScore1, inlineScore2);
-                                setInlineMatchId(null);
-                              }}
-                              className="flex-1 py-2 px-3 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-xs font-bold inline-flex items-center justify-center gap-1 disabled:opacity-50"
-                            >
-                              <Check size={13} /> Сохранить {inlineScore1}:{inlineScore2}
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              haptic('light');
-                              setInlineMatchId(match.id);
-                              setInlineScore1(match.score1 || 0);
-                              setInlineScore2(match.score2 || 0);
-                            }}
-                            className="text-xs font-bold text-[var(--accent-text)] bg-[var(--accent-soft)] px-3 py-1.5 rounded-full inline-flex items-center gap-1.5"
-                          >
-                            <Edit3 size={12} /> Быстрый счёт
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingMatch(match)}
-                            className="text-[11px] font-medium text-[var(--muted)] px-2 py-1"
-                          >
-                            Стол / сброс →
-                          </button>
-                        </div>
-                      )
-                    ) : undefined
-                  }
-                />
-              );
-            })}
-        </div>
-
-        {currentRoundMatches.length === 0 && allMatches.length === 0 && (
-          <WiseCard className="text-center text-xs text-[var(--muted)] py-8">
-            Матчи еще не запущены
-          </WiseCard>
-        )}
 
         {(() => {
           const currentIds = new Set(currentRoundMatches.map((m) => m.id));

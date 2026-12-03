@@ -96,20 +96,30 @@ export const MatchCard: React.FC<Props> = ({
       }
     : {};
 
+  const isActiveMatch = match.status === 'PLAYING' || match.status === 'WAITING_CONFIRM';
+
   return (
     <div
-      className={`p-3.5 rounded-[22px] relative overflow-hidden bg-[var(--card)] ${
+      className={`p-3.5 rounded-[22px] relative overflow-hidden bg-[var(--card)] border shadow-sm ${
         match.status === 'CANCELLED'
-          ? 'opacity-60'
+          ? 'opacity-60 border-[var(--border)]'
           : isMyMatch
-            ? 'ring-1 ring-[var(--accent-text)]/35'
-            : ''
+            ? 'border-[var(--accent-text)]/60 ring-1 ring-[var(--accent-text)]/30'
+            : isActiveMatch
+              ? 'border-[var(--border-strong)]'
+              : 'border-[var(--border)]'
       } ${onClick ? 'transition-transform active:scale-[0.98]' : ''}`}
     >
       <div {...interactiveProps} className={onClick ? 'cursor-pointer' : undefined}>
         <div className="flex justify-between items-center gap-2 mb-2.5">
         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-          <span className="font-bold text-[11px] bg-[var(--bg)] px-2.5 py-1 rounded-full text-[var(--text)]">
+          <span
+            className={`font-bold text-xs px-3 py-1 rounded-full tracking-tight ${
+              isActiveMatch
+                ? 'bg-[var(--accent)] text-[var(--on-accent)]'
+                : 'bg-[var(--bg-3)] text-[var(--text)] border border-[var(--border-strong)]'
+            }`}
+          >
             Стол {match.tableNumber}
           </span>
           {slotLabel && (

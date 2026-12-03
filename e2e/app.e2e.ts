@@ -172,7 +172,7 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     await expect(page.getByText('Активных:')).toBeVisible();
 
     // 3. Запуск раунда 1 и сохранение счёта
-    await page.getByRole('button', { name: /Дашборд/i }).click();
+    await page.getByRole('button', { name: /Матчи/i }).click();
     await page.getByRole('button', { name: /Запустить 1-й раунд/i }).click();
     await expect(page.getByText('Раунд 1', { exact: false })).toBeVisible();
 
@@ -324,9 +324,9 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     // Включён канареечный флаг Wise v2
     await expect(page.locator('html')).toHaveAttribute('data-wise-v2', 'true');
 
-    // 1. Админ: Дашборд
+    // 1. Админ: Матчи
     await expect(page.getByText('Wise Кубок')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Публичная Live-ссылка', exact: true })).toBeVisible();
+    await expect(page.getByText('Матчи раунда')).toBeVisible();
 
     // 2. Админ: Участники
     const nav = page.getByRole('navigation', { name: 'Навигация' });

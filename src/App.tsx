@@ -7,7 +7,6 @@ import {
   Home,
   Share2,
   CheckCircle2,
-  LayoutGrid,
   ArrowLeft,
   Radio,
   Sun,
@@ -315,8 +314,8 @@ export default function App() {
           },
           {
             id: 'dashboard',
-            label: 'Дашборд',
-            icon: <LayoutGrid size={20} />,
+            label: 'Матчи',
+            icon: <Gamepad2 size={20} />,
             active: !showHome && adminTab === 'dashboard',
             onClick: () => {
               haptic('light');
