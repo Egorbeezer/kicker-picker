@@ -290,17 +290,17 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
               </span>
             )}
           </div>
-          <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+          <p className="text-xs text-[var(--muted)] leading-relaxed">
             База постоянных игроков и составов сохраняется отдельно для каждого места.
           </p>
         </div>
 
         <div className="bg-[var(--bg-2)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5">
-          <label className="block text-xs font-semibold text-[var(--text-muted)]">Город</label>
+          <label className="block text-xs font-semibold text-[var(--muted)]">Город</label>
           <div className="relative">
             <Search
               size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] pointer-events-none"
             />
             <input
               type="text"
@@ -310,7 +310,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
                 setSelectedCity(e.target.value);
               }}
               placeholder="Введите или выберите город"
-              className="w-full h-10 pl-9 pr-8 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
+              className="w-full h-10 pl-9 pr-8 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)]"
             />
             {cityQuery && (
               <button
@@ -320,7 +320,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
                   setCityQuery('');
                   setSelectedCity('');
                 }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)]"
                 aria-label="Очистить город"
               >
                 <X size={15} />
@@ -342,7 +342,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
                   }}
                   className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
                     isSelected
-                      ? 'bg-[var(--accent)] text-[var(--accent-fg)] border-[var(--accent)]'
+                      ? 'bg-[var(--accent)] text-[var(--on-accent)] border-[var(--accent)]'
                       : 'bg-[var(--bg-3)] text-[var(--text)] border-[var(--border)]'
                   }`}
                 >
@@ -356,13 +356,13 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
         {activeCity && (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[var(--text-muted)]">
+              <span className="text-xs font-semibold text-[var(--muted)]">
                 Места в г. {activeCity}
               </span>
               <button
                 type="button"
                 onClick={openAddModal}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold active:scale-95 transition-transform"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--accent)] text-[var(--on-accent)] text-xs font-bold active:scale-95 transition-transform"
               >
                 <Plus size={14} />
                 Добавить место
@@ -394,12 +394,12 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
                             {venue.name}
                           </div>
                           {venue.address && (
-                            <div className="text-xs text-[var(--text-muted)] truncate mt-0.5">
+                            <div className="text-xs text-[var(--muted)] line-clamp-2 leading-snug mt-0.5">
                               {venue.address}
                             </div>
                           )}
                           {(venue.tablesCount || (venue.tableBrands && venue.tableBrands.length > 0)) && (
-                            <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+                            <div className="text-[11px] text-[var(--muted)] truncate mt-0.5">
                               {[
                                 venue.tablesCount
                                   ? `${venue.tablesCount} ${getTablesWord(venue.tablesCount)}`
@@ -414,14 +414,14 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
                           )}
                         </div>
                       </div>
-                      <ChevronRight size={18} className="text-[var(--text-muted)] shrink-0" />
+                      <ChevronRight size={18} className="text-[var(--muted)] shrink-0" />
                     </button>
                   );
                 })}
               </div>
             ) : (
               <div className="bg-[var(--bg-2)] border border-[var(--border)] rounded-2xl p-4 text-center">
-                <p className="text-xs text-[var(--text-muted)]">
+                <p className="text-xs text-[var(--muted)]">
                   В этом городе пока нет сохранённых мест.
                 </p>
               </div>
@@ -452,7 +452,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
         >
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-[var(--text-muted)]">
+            <label className="block text-xs font-semibold text-[var(--muted)]">
               Название места
             </label>
             <div className="relative">
@@ -465,7 +465,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
                 }}
                 placeholder="Например: Бар Дружба"
                 maxLength={80}
-                className="w-full h-10 px-3 pr-8 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
+                className="w-full h-10 px-3 pr-8 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)]"
               />
               {searchingYandex && (
                 <Loader2
@@ -488,7 +488,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
                       {item.title}
                     </div>
                     {item.address && (
-                      <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+                      <div className="text-[11px] text-[var(--muted)] truncate mt-0.5">
                         {item.address}
                       </div>
                     )}
@@ -498,32 +498,32 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
             )}
 
             {yandexStatus === 'limit_reached' && (
-              <p className="text-[11px] text-[var(--text-muted)]">
+              <p className="text-[11px] text-[var(--muted)]">
                 Дневной лимит подсказок Яндекс Карт исчерпан — заполните название и адрес вручную.
               </p>
             )}
 
             {yandexStatus === 'not_found' && (
-              <p className="text-[11px] text-[var(--text-muted)]">
+              <p className="text-[11px] text-[var(--muted)]">
                 На Яндекс Картах не найдено — можно сохранить с введённым названием и адресом.
               </p>
             )}
 
             {yandexStatus === 'rate_limited' && (
-              <p className="text-[11px] text-[var(--text-muted)]">
+              <p className="text-[11px] text-[var(--muted)]">
                 Слишком частые запросы. Подождите пару секунд или введите адрес вручную.
               </p>
             )}
 
             {yandexStatus === 'error' && (
-              <p className="text-[11px] text-[var(--text-muted)]">
+              <p className="text-[11px] text-[var(--muted)]">
                 Подсказки Яндекс Карт временно недоступны — введите данные вручную.
               </p>
             )}
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-[var(--text-muted)]">
+            <label className="block text-xs font-semibold text-[var(--muted)]">
               Адрес (необязательно)
             </label>
             <div className="relative">
@@ -536,7 +536,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
                 }}
                 placeholder="Улица, дом"
                 maxLength={160}
-                className="w-full h-10 px-3 pr-8 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
+                className="w-full h-10 px-3 pr-8 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)]"
               />
               {searchingAddress && (
                 <Loader2
@@ -565,7 +565,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <label className="block text-xs font-semibold text-[var(--text-muted)]">
+              <label className="block text-xs font-semibold text-[var(--muted)]">
                 Количество столов
               </label>
               <div className="inline-flex items-center gap-2">
@@ -601,7 +601,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-[var(--text-muted)]">
+            <label className="block text-xs font-semibold text-[var(--muted)]">
               Столы для кикера (можно несколько)
             </label>
             <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto py-0.5">
@@ -615,7 +615,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
                     aria-pressed={active}
                     className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
                       active
-                        ? 'bg-[var(--accent)] text-[var(--accent-fg)] border-[var(--accent)]'
+                        ? 'bg-[var(--accent)] text-[var(--on-accent)] border-[var(--accent)]'
                         : 'bg-[var(--bg-3)] text-[var(--text)] border-[var(--border)]'
                     }`}
                   >
@@ -634,7 +634,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
             type="button"
             disabled={savingPlace || !placeName.trim()}
             onClick={handleSavePlace}
-            className="w-full h-11 rounded-2xl bg-[var(--accent)] text-[var(--accent-fg)] text-sm font-bold disabled:opacity-50 inline-flex items-center justify-center gap-2 active:scale-[0.99] transition-transform"
+            className="w-full h-11 rounded-2xl bg-[var(--accent)] text-[var(--on-accent)] text-sm font-bold disabled:opacity-50 inline-flex items-center justify-center gap-2 active:scale-[0.99] transition-transform"
           >
             {savingPlace && <Loader2 size={16} className="animate-spin" />}
             Сохранить и выбрать

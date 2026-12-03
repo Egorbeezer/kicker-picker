@@ -543,6 +543,8 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
 
     await expect(page.getByText('Город и место')).toBeVisible();
     await page.getByRole('button', { name: 'Москва', exact: true }).click();
+    await expect(page.getByText("HARAT'S PUB (Сухаревская)")).toBeVisible();
+    await expect(page.getByText('м. Сухаревская')).toBeVisible();
     await page.getByRole('button', { name: 'Добавить место', exact: true }).click();
 
     const dialog = page.getByRole('dialog');
