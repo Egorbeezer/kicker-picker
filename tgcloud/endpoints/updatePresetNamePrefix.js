@@ -1,8 +1,12 @@
-import { db } from 'sdk';
+import { db, EndpointError } from 'sdk';
 import { eq } from 'sdk/db';
 import { tournamentPresets } from '../schema.js';
 
-export default async function (input) {
+export default async function (input, ctx) {
+  if (ctx?.initData) {
+    throw new EndpointError('CLI only', { code: 'FORBIDDEN' });
+  }
+
   const targetPresetName = String(input?.presetName || 'Дружба DYP').trim();
   const nextPrefix = String(input?.namePrefix || 'Дружба DYP').trim();
   const dryRun = Boolean(input?.dryRun);
