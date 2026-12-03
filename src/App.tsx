@@ -78,6 +78,7 @@ export default function App() {
     runAction,
     handleCreateTournament,
     handleManageClubPlayer,
+    handleSaveTournamentPreset,
     handleSelectTournament,
   } = useAppController();
 
@@ -213,6 +214,7 @@ export default function App() {
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           {isPresetsScreen ? (
             <CreateTournamentPresetsView
+              savedPresets={appState?.tournamentPresets}
               onSelectPreset={(preset) => {
                 setCreatePreset({
                   id: preset.id,
@@ -234,6 +236,7 @@ export default function App() {
               initialStepIndex={createPreset?.stepIndex}
               busy={busy}
               onSubmit={handleCreateTournament}
+              onSavePreset={handleSaveTournamentPreset}
               onCancel={() => setCreateStep('presets')}
             />
           )}

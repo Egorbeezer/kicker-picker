@@ -1,8 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, Radio } from 'lucide-react';
+import { BookmarkPlus, ChevronLeft, ChevronRight, Loader2, Radio } from 'lucide-react';
 import type { CreateTournamentForm, PlayoffFormat } from '../types';
 import { haptic } from '../utils/telegram';
 import { TOURNAMENT_MODE_CATALOG } from './InfoTooltip';
+import { Modal } from './Modal';
+import { Toggle } from './Toggle';
 import {
   BooleanToggleRow,
   TournamentFormatCard,
@@ -18,6 +20,11 @@ interface Props {
   initialSettings?: Partial<TournamentSettingsState>;
   initialStepIndex?: number;
   onSubmit: (form: CreateTournamentForm) => Promise<void>;
+  onSavePreset?: (payload: {
+    name: string;
+    isPublic: boolean;
+    settings: Partial<TournamentSettingsState>;
+  }) => Promise<void>;
   onCancel?: () => void;
   busy: boolean;
 }
@@ -42,16 +49,49 @@ function getTablesWord(count: number): string {
   return 'столов';
 }
 
+const PRESET_SETTING_KEYS: Array<keyof TournamentSettingsState> = [
+  'dypMode',
+  'teamFormat',
+  'tablesCount',
+  'targetScore',
+  'winByTwo',
+  'maxScore',
+  'autoRounds',
+  'rollingTables',
+  'roundRobinLoops',
+  'losLives',
+  'useBuckets',
+  'useRank',
+  'usePosition',
+  'playoffSize',
+  'thirdPlaceMatch',
+  'playoffFormat',
+  'playoffTargetScore',
+  'playoffWinByTwo',
+  'playoffMaxScore',
+  'longMatchAlertMin',
+  'scoreReminderMin',
+];
+
+function extractPresetSettings(s: TournamentSettingsState): Partial<TournamentSettingsState> {
+  const out: Partial<TournamentSettingsState> = {};
+  for (const key of PRESET_SETTING_KEYS) {
+    (out as Record<string, unknown>)[key] = s[key];
+  }
+  return out;
+}
+
 /** Постраничный мастер создания нового турнира. */
 export const CreateTournamentView: React.FC<Props> = ({
   defaultName,
   initialSettings,
   initialStepIndex = 0,
   onSubmit,
+  onSavePreset,
   onCancel,
   busy,
 }) => {
-  const [settings, setSettings] = useState<TournamentSettingsState>({
+  const buildInitialState = (): TournamentSettingsState => ({
     name: defaultName,
     tablesCount: 2,
     disabledTables: [],
@@ -77,11 +117,25 @@ export const CreateTournamentView: React.FC<Props> = ({
     scoreReminderMin: 3,
     ...initialSettings,
   });
+
+  const [settings, setSettings] = useState<TournamentSettingsState>(buildInitialState);
+  const [baselineSettings, setBaselineSettings] = useState<Partial<TournamentSettingsState>>(() =>
+    extractPresetSettings(buildInitialState())
+  );
   const [liveEnabled, setLiveEnabled] = useState(true);
   const [stepIndex, setStepIndex] = useState(initialStepIndex);
   const [submitting, setSubmitting] = useState(false);
+  const [saveModalOpen, setSaveModalOpen] = useState(false);
+  const [presetName, setPresetName] = useState('');
+  const [presetIsPublic, setPresetIsPublic] = useState(false);
+  const [savingPreset, setSavingPreset] = useState(false);
   const submitLockRef = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const hasSettingsChanged = useMemo(
+    () => PRESET_SETTING_KEYS.some((key) => settings[key] !== baselineSettings[key]),
+    [settings, baselineSettings]
+  );
 
   const isLocked = busy || submitting;
   const selectedModeMeta =
@@ -347,12 +401,30 @@ export const CreateTournamentView: React.FC<Props> = ({
               disabled={isLocked}
               defaultExpanded={false}
             />
+
+            {hasSettingsChanged && onSavePreset && (
+              <button
+                type="button"
+                data-testid="save-preset-btn"
+                disabled={isLocked}
+                onClick={() => {
+                  haptic('light');
+                  setPresetName('');
+                  setPresetIsPublic(false);
+                  setSaveModalOpen(true);
+                }}
+                className="w-full py-3 px-4 rounded-full bg-[var(--bg-3)] border border-[var(--border-strong)] text-sm font-semibold text-[var(--text)] inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-50"
+              >
+                <BookmarkPlus size={16} />
+                <span>Сохранить настройки</span>
+              </button>
+            )}
           </>
         )}
       </div>
 
       {/* Нижняя панель навигации по шагам */}
-      <div className="shrink-0 bg-[var(--bg)] border-t border-[var(--border)] px-3.5 py-3 pb-[calc(12px+var(--tg-inset-bottom,0px))] flex items-center gap-2.5">
+      <div className="shrink-0 bg-[var(--bg)] border-t border-[var(--border)] px-3.5 pt-3 pb-[calc(28px+max(env(safe-area-inset-bottom,0px),var(--tg-inset-bottom,0px)))] flex items-center gap-2.5">
         {(!isFirstStep || onCancel) && (
           <button
             type="button"
@@ -395,6 +467,86 @@ export const CreateTournamentView: React.FC<Props> = ({
           </button>
         )}
       </div>
+
+      {saveModalOpen && (
+        <Modal
+          title="Сохранить пресет"
+          onClose={() => {
+            if (!savingPreset) setSaveModalOpen(false);
+          }}
+          hideClose
+          footer={
+            <>
+              <button
+                type="button"
+                disabled={savingPreset}
+                onClick={() => setSaveModalOpen(false)}
+                className="btn modal-close"
+              >
+                Отмена
+              </button>
+              <button
+                type="button"
+                data-testid="confirm-save-preset-btn"
+                disabled={savingPreset || !presetName.trim()}
+                onClick={async () => {
+                  const trimmed = presetName.trim();
+                  if (!trimmed || !onSavePreset || savingPreset) return;
+                  setSavingPreset(true);
+                  try {
+                    await onSavePreset({
+                      name: trimmed,
+                      isPublic: presetIsPublic,
+                      settings: extractPresetSettings(settings),
+                    });
+                    setBaselineSettings(extractPresetSettings(settings));
+                    setSaveModalOpen(false);
+                  } finally {
+                    setSavingPreset(false);
+                  }
+                }}
+                className="btn btn-primary"
+              >
+                {savingPreset ? 'Сохраняем...' : 'Сохранить'}
+              </button>
+            </>
+          }
+        >
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="preset-name-input"
+                className="block text-xs font-semibold text-[var(--muted)]"
+              >
+                Название пресета
+              </label>
+              <input
+                id="preset-name-input"
+                type="text"
+                maxLength={60}
+                value={presetName}
+                disabled={savingPreset}
+                onChange={(e) => setPresetName(e.target.value)}
+                placeholder="Например: Вечерний DYP"
+                className="w-full px-3.5 py-2.5 rounded-2xl bg-[var(--bg)] border border-[var(--border-strong)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--accent-text)]"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 py-1">
+              <span className="text-sm font-medium text-[var(--text)]">Доступна всем</span>
+              <Toggle
+                checked={presetIsPublic}
+                disabled={savingPreset}
+                ariaLabel="Доступна всем"
+                onChange={(next) => {
+                  haptic('light');
+                  setPresetIsPublic(next);
+                }}
+              />
+            </div>
+          </div>
+        </Modal>
+      )}
     </form>
   );
 };

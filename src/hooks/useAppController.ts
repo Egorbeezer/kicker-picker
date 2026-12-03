@@ -505,6 +505,21 @@ export function useAppController() {
     [runLocked]
   );
 
+  const handleSaveTournamentPreset = useCallback(
+    (params: { name: string; isPublic: boolean; settings: Record<string, unknown> }) =>
+      runLocked('Сохраняем пресет...', async () => {
+        const res = await apiClient.manageTournamentPreset({
+          action: 'save',
+          name: params.name,
+          isPublic: params.isPublic,
+          settings: params.settings,
+        });
+        setAppState((prev) => (prev ? { ...prev, tournamentPresets: res.presets } : prev));
+        notify('Пресет сохранён');
+      }),
+    [runLocked]
+  );
+
   const changeTheme = useCallback((nextTheme: Theme) => {
     setTheme(nextTheme);
     applyTheme(nextTheme);
@@ -625,6 +640,7 @@ export function useAppController() {
     runAction,
     handleCreateTournament,
     handleManageClubPlayer,
+    handleSaveTournamentPreset,
     handleSelectTournament,
   };
 }

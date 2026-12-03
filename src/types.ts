@@ -279,6 +279,37 @@ export interface PlayerGlobalProfile {
   badges: PlayerBadgeItem[];
 }
 
+export interface SavedTournamentPreset {
+  id: number;
+  ownerTgId: number;
+  isMine: boolean;
+  name: string;
+  isPublic: boolean;
+  settings: Partial<{
+    dypMode: DypMode;
+    teamFormat: TeamFormat;
+    tablesCount: number;
+    targetScore: number;
+    winByTwo: boolean;
+    maxScore: number;
+    autoRounds: boolean;
+    rollingTables: boolean;
+    roundRobinLoops: number;
+    losLives: number;
+    useBuckets: boolean;
+    useRank: boolean;
+    usePosition: boolean;
+    playoffSize: number;
+    thirdPlaceMatch: boolean;
+    playoffFormat: PlayoffFormat;
+    playoffTargetScore: number;
+    playoffWinByTwo: boolean;
+    playoffMaxScore: number;
+    longMatchAlertMin: number;
+    scoreReminderMin: number;
+  }>;
+}
+
 export interface AppStateResponse {
   user: {
     id: number;
@@ -293,6 +324,7 @@ export interface AppStateResponse {
   tournamentHistory?: TournamentHistoryItem[];
   activeTournament?: TournamentSnapshot | null;
   clubPlayers?: ClubPlayer[];
+  tournamentPresets?: SavedTournamentPreset[];
   playerProfile?: PlayerGlobalProfile | null;
   light?: boolean;
   unchanged?: boolean;

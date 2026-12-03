@@ -120,6 +120,14 @@ function initSqliteSchema(conn) {
       stack TEXT,
       created_at INTEGER DEFAULT (unixepoch())
     );
+    CREATE TABLE tournament_presets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      owner_tg_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      is_public INTEGER NOT NULL DEFAULT 0,
+      settings TEXT NOT NULL,
+      created_at INTEGER DEFAULT (unixepoch())
+    );
   `);
 }
 

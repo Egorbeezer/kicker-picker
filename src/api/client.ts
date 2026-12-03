@@ -1,4 +1,4 @@
-import type { AppStateResponse, ClubPlayer, DypRole, PublicLiveData, TournamentSnapshot } from '../types';
+import type { AppStateResponse, ClubPlayer, DypRole, PublicLiveData, SavedTournamentPreset, TournamentSnapshot } from '../types';
 import { hydrateSnapshotAvatars } from '../utils/snapshotHydrate';
 
 declare global {
@@ -343,6 +343,16 @@ export const apiClient = {
     params.action === 'list'
       ? callEndpoint<{ clubPlayers: ClubPlayer[] }>('manageClubPlayer', params)
       : callMutatingEndpoint<{ clubPlayers: ClubPlayer[] }>('manageClubPlayer', params),
+  manageTournamentPreset: (params: {
+    action: 'list' | 'save' | 'delete';
+    id?: number;
+    name?: string;
+    isPublic?: boolean;
+    settings?: Record<string, unknown>;
+  }) =>
+    params.action === 'list'
+      ? callEndpoint<{ presets: SavedTournamentPreset[] }>('manageTournamentPreset', params)
+      : callMutatingEndpoint<{ presets: SavedTournamentPreset[] }>('manageTournamentPreset', params),
   togglePlayerActive: (tournamentId: number, playerId: number) =>
     callMutatingEndpoint<TournamentSnapshot>('togglePlayerActive', { tournamentId, playerId }),
   startRound: (tournamentId: number, opts: { preserveOrder?: boolean; regenerateFirst?: boolean } = {}) =>

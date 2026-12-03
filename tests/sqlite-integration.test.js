@@ -124,12 +124,22 @@ function initSqliteSchema(conn) {
       stack TEXT,
       created_at INTEGER DEFAULT (unixepoch())
     );
+    CREATE TABLE tournament_presets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      owner_tg_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      is_public INTEGER NOT NULL DEFAULT 0,
+      settings TEXT NOT NULL,
+      created_at INTEGER DEFAULT (unixepoch())
+    );
     CREATE INDEX IF NOT EXISTS idx_tournaments_creator ON tournaments (creator_tg_id);
     CREATE INDEX IF NOT EXISTS idx_tournaments_status ON tournaments (status);
     CREATE INDEX IF NOT EXISTS idx_tp_tournament ON tournament_players (tournament_id);
     CREATE INDEX IF NOT EXISTS idx_tp_tg_id ON tournament_players (tg_id);
     CREATE INDEX IF NOT EXISTS idx_matches_tournament_round ON matches (tournament_id, stage, round_number);
     CREATE INDEX IF NOT EXISTS idx_ta_tg_id ON tournament_admins (tg_id);
+    CREATE INDEX IF NOT EXISTS idx_tp_presets_owner ON tournament_presets (owner_tg_id);
+    CREATE INDEX IF NOT EXISTS idx_tp_presets_public ON tournament_presets (is_public);
   `);
 }
 
@@ -488,6 +498,7 @@ const remindConfirm = (await import('../tgcloud/endpoints/remindConfirm.js')).de
 const updateTournament = (await import('../tgcloud/endpoints/updateTournament.js')).default;
 const adminManageMatch = (await import('../tgcloud/endpoints/adminManageMatch.js')).default;
 const manageClubPlayer = (await import('../tgcloud/endpoints/manageClubPlayer.js')).default;
+const manageTournamentPreset = (await import('../tgcloud/endpoints/manageTournamentPreset.js')).default;
 const publishLive = (await import('../tgcloud/endpoints/publishLive.js')).default;
 const updateProfile = (await import('../tgcloud/endpoints/updateProfile.js')).default;
 const { publishPublicLivePage } = await import('../tgcloud/lib/publicLive.js');
@@ -1697,5 +1708,49 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
       .get(9961, 9962);
     expect(clubRow.player_rank).toBe('pro');
     expect(clubRow.player_position).toBe('forward');
+  });
+
+  it('manageTournamentPreset saves private and public presets and filters visibility per user in getState', async () => {
+    const userACtx = { initData: { user: { id: 9971, first_name: 'Алиса' } } };
+    const userBCtx = { initData: { user: { id: 9972, first_name: 'Борис' } } };
+
+    const resPrivate = await manageTournamentPreset(
+      {
+        action: 'save',
+        name: 'Личный DYP',
+        isPublic: false,
+        settings: { dypMode: 'swiss', tablesCount: 3, targetScore: 5 },
+      },
+      userACtx
+    );
+    expect(resPrivate.presets).toHaveLength(1);
+    expect(resPrivate.presets[0]).toMatchObject({
+      name: 'Личный DYP',
+      isPublic: false,
+      isMine: true,
+    });
+
+    const resPublic = await manageTournamentPreset(
+      {
+        action: 'save',
+        name: 'Общий клубный',
+        isPublic: true,
+        settings: { dypMode: 'monster', tablesCount: 4, targetScore: 7 },
+      },
+      userACtx
+    );
+    expect(resPublic.presets).toHaveLength(2);
+
+    const stateA = await getState({}, userACtx);
+    expect(stateA.tournamentPresets).toHaveLength(2);
+    expect(stateA.tournamentPresets.map((p) => p.name)).toEqual(['Общий клубный', 'Личный DYP']);
+
+    const stateB = await getState({}, userBCtx);
+    expect(stateB.tournamentPresets).toHaveLength(1);
+    expect(stateB.tournamentPresets[0]).toMatchObject({
+      name: 'Общий клубный',
+      isPublic: true,
+      isMine: false,
+    });
   });
 });

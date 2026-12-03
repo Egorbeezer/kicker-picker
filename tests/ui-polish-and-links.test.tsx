@@ -1,10 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import React, { act } from 'react';
-import { createRoot } from 'react-dom/client';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { installTestDom } from './helpers/dom';
 import type { TournamentSnapshot } from '../src/types';
+
+const bootDom = installTestDom();
+const { createRoot } = await import('react-dom/client');
+bootDom.cleanup();
 
 function makePlayoffSnapshot(opts: { publicPath?: string | null; isAdmin?: boolean } = {}): TournamentSnapshot {
   return {
@@ -1218,6 +1221,131 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
         playoffMaxScore: 10,
       })
     );
+
+    await act(async () => {
+      r.unmount();
+    });
+  });
+
+  it('shows Сохранить настройки on last wizard step only when settings changed, opens bottom sheet with Доступна всем off by default, and renders всем/мои labels on presets', async () => {
+    const env = installTestDom();
+    cleanupDom = env.cleanup;
+    const { CreateTournamentPresetsView } = await import(
+      '../src/components/CreateTournamentPresetsView'
+    );
+    const { CreateTournamentView } = await import('../src/components/CreateTournamentView');
+
+    const c = document.createElement('div');
+    document.body.appendChild(c);
+    const r = createRoot(c);
+    const onSavePreset = vi.fn().mockResolvedValue(undefined);
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+
+    await act(async () => {
+      r.render(
+        <CreateTournamentView
+          defaultName="Тест"
+          initialStepIndex={3}
+          busy={false}
+          onSubmit={onSubmit}
+          onSavePreset={onSavePreset}
+        />
+      );
+    });
+
+    // Настройки не менялись — кнопки «Сохранить настройки» нет
+    expect(c.querySelector('[data-testid="save-preset-btn"]')).toBeNull();
+
+    // Меняем настройку на шаге 2 (столы: 2 -> 4)
+    const step2Btn = Array.from(c.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('2. Отбор')
+    ) as HTMLButtonElement;
+    await act(async () => {
+      step2Btn.click();
+    });
+    const tables4Btn = Array.from(c.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === '4'
+    ) as HTMLButtonElement;
+    await act(async () => {
+      tables4Btn.click();
+    });
+
+    const step4Btn = Array.from(c.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('4. Запуск')
+    ) as HTMLButtonElement;
+    await act(async () => {
+      step4Btn.click();
+    });
+
+    const savePresetBtn = c.querySelector('[data-testid="save-preset-btn"]') as HTMLButtonElement;
+    expect(savePresetBtn).not.toBeNull();
+    expect(savePresetBtn.textContent).toContain('Сохранить настройки');
+
+    await act(async () => {
+      savePresetBtn.click();
+    });
+
+    const nameInput = c.querySelector('#preset-name-input') as HTMLInputElement;
+    expect(nameInput).not.toBeNull();
+    const publicSwitch = c.querySelector('button[role="switch"][aria-label="Доступна всем"]') as HTMLButtonElement;
+    expect(publicSwitch).not.toBeNull();
+    expect(publicSwitch.getAttribute('aria-checked')).toBe('false');
+
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(nameInput), 'value')?.set;
+      setter?.call(nameInput, 'Мой 4-столовый');
+      const tracker = (nameInput as unknown as { _valueTracker?: { setValue: (v: string) => void } })._valueTracker;
+      tracker?.setValue('');
+      nameInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+      nameInput.dispatchEvent(new window.Event('change', { bubbles: true }));
+    });
+
+    const confirmBtn = c.querySelector('[data-testid="confirm-save-preset-btn"]') as HTMLButtonElement;
+    expect(confirmBtn).not.toBeNull();
+    expect(confirmBtn.disabled).toBe(false);
+    await act(async () => {
+      confirmBtn.click();
+    });
+
+    expect(onSavePreset).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Мой 4-столовый',
+        isPublic: false,
+        settings: expect.objectContaining({ tablesCount: 4 }),
+      })
+    );
+
+    // Проверяем отображение пресетов с лейблами «мои» и «всем»
+    await act(async () => {
+      r.render(
+        <CreateTournamentPresetsView
+          savedPresets={[
+            {
+              id: 101,
+              ownerTgId: 1,
+              isMine: true,
+              name: 'Мой 4-столовый',
+              isPublic: false,
+              settings: { dypMode: 'monster', tablesCount: 4, targetScore: 7 },
+            },
+            {
+              id: 102,
+              ownerTgId: 2,
+              isMine: false,
+              name: 'Клубный общий',
+              isPublic: true,
+              settings: { dypMode: 'swiss', tablesCount: 3, targetScore: 5 },
+            },
+          ]}
+          onSelectPreset={vi.fn()}
+          onCustomCreate={vi.fn()}
+        />
+      );
+    });
+
+    expect(c.querySelector('[data-testid="preset-scope-saved-101"]')?.textContent).toBe('мои');
+    expect(c.querySelector('[data-testid="preset-scope-saved-102"]')?.textContent).toBe('всем');
+    expect(c.querySelector('[data-testid="preset-scope-druzhba-dyp"]')?.textContent).toBe('всем');
 
     await act(async () => {
       r.unmount();

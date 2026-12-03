@@ -141,3 +141,15 @@ export const clientErrors = table('client_errors', {
   fpIdx: index('idx_client_errors_fp').on(t.fingerprint, t.createdAt),
   tgCreatedIdx: index('idx_client_errors_tg_created').on(t.tgId, t.createdAt),
 }));
+
+export const tournamentPresets = table('tournament_presets', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  ownerTgId: integer('owner_tg_id').notNull(),
+  name: text('name').notNull(),
+  isPublic: boolean('is_public').notNull().default(false),
+  settings: json('settings').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp' }).default(sql`(unixepoch())`),
+}, (t) => ({
+  ownerIdx: index('idx_tp_presets_owner').on(t.ownerTgId),
+  publicIdx: index('idx_tp_presets_public').on(t.isPublic),
+}));

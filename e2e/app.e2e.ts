@@ -406,4 +406,50 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     expect(bridge.consoleErrors).toEqual([]);
     expect(bridge.pageErrors).toEqual([]);
   });
+
+  test('Сохранение пресета при изменении настроек в мастере и отображение с лейблом «мои» на экране пресетов', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    const bridge = await attachTelegramBridge(page, backend);
+    await page.goto('/');
+
+    await page.getByRole('button', { name: /Создать турнир/i }).click();
+    await page.getByRole('button', { name: /Настроить вручную/i }).click();
+
+    // Шаг 1 -> Шаг 2
+    await page.getByRole('button', { name: 'Далее', exact: true }).click();
+    // Меняем количество столов на 4
+    await page
+      .getByRole('radiogroup', { name: 'Количество столов' })
+      .getByRole('radio', { name: '4', exact: true })
+      .click();
+    // Шаг 2 -> Шаг 3 -> Шаг 4
+    await page.getByRole('button', { name: 'Далее', exact: true }).click();
+    await page.getByRole('button', { name: 'Далее', exact: true }).click();
+
+    await expect(page.getByText('Шаг 4 из 4')).toBeVisible();
+    const savePresetBtn = page.getByTestId('save-preset-btn');
+    await expect(savePresetBtn).toBeVisible();
+    await savePresetBtn.click();
+
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('Сохранить пресет')).toBeVisible();
+    const publicSwitch = dialog.getByRole('switch', { name: 'Доступна всем' });
+    await expect(publicSwitch).toHaveAttribute('aria-checked', 'false');
+
+    await dialog.locator('#preset-name-input').fill('Пятница 4 стола');
+    await dialog.getByTestId('confirm-save-preset-btn').click();
+    await expect(dialog).toBeHidden();
+
+    // Возвращаемся на экран пресетов и проверяем новый блок с лейблом «мои»
+    await page.getByRole('button', { name: 'Назад', exact: true }).first().click();
+    await expect(page.getByText('Пятница 4 стола')).toBeVisible();
+    await expect(page.getByTestId('preset-scope-druzhba-dyp')).toHaveText('всем');
+    const savedScope = page.locator('[data-testid^="preset-scope-saved-"]').first();
+    await expect(savedScope).toHaveText('мои');
+
+    expect(bridge.consoleErrors).toEqual([]);
+    expect(bridge.pageErrors).toEqual([]);
+  });
 });

@@ -1,6 +1,6 @@
 import { db } from 'sdk';
-import { eq, desc, inArray } from 'sdk/db';
-import { tournaments, tournamentPlayers, tournamentAdmins, matches, clubPlayers } from '../schema.js';
+import { eq, desc, inArray, or } from 'sdk/db';
+import { tournaments, tournamentPlayers, tournamentAdmins, matches, clubPlayers, tournamentPresets } from '../schema.js';
 import { computeLeaderboard } from '../lib/dyp.js';
 import {
   upsertUser,
@@ -44,6 +44,7 @@ export default async function (input, ctx) {
       tournamentHistory: [],
       activeTournament: null,
       clubPlayers: [],
+      tournamentPresets: [],
       playerProfile: null,
     };
   }
@@ -266,12 +267,20 @@ export default async function (input, ctx) {
     ? await getTournamentSnapshot(targetTournamentId, tgUser.id, { compactAvatars: true })
     : null;
 
-  const savedRoster = await db
-    .select()
-    .from(clubPlayers)
-    .where(eq(clubPlayers.ownerTgId, tgUser.id))
-    .orderBy(desc(clubPlayers.id))
-    .all();
+  const [savedRoster, savedPresets] = await Promise.all([
+    db
+      .select()
+      .from(clubPlayers)
+      .where(eq(clubPlayers.ownerTgId, tgUser.id))
+      .orderBy(desc(clubPlayers.id))
+      .all(),
+    db
+      .select()
+      .from(tournamentPresets)
+      .where(or(eq(tournamentPresets.ownerTgId, tgUser.id), eq(tournamentPresets.isPublic, true)))
+      .orderBy(desc(tournamentPresets.id))
+      .all(),
+  ]);
 
   const playerProfile = buildGlobalPlayerProfile({
     callerTgId: tgUser.id,
@@ -287,6 +296,14 @@ export default async function (input, ctx) {
     tournamentHistory,
     activeTournament,
     clubPlayers: savedRoster,
+    tournamentPresets: savedPresets.map((row) => ({
+      id: row.id,
+      ownerTgId: row.ownerTgId,
+      isMine: Number(row.ownerTgId) === Number(tgUser.id),
+      name: row.name,
+      isPublic: Boolean(row.isPublic),
+      settings: row.settings || {},
+    })),
     playerProfile,
   };
 }
