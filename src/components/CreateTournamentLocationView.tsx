@@ -38,13 +38,13 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
   const [selectedCity, setSelectedCity] = useState(selectedVenue?.city || '');
 
   const [addOpen, setAddOpen] = useState(false);
-  const [yandexQuery, setYandexQuery] = useState('');
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [searchingYandex, setSearchingYandex] = useState(false);
   const [yandexStatus, setYandexStatus] = useState<
     'idle' | 'not_found' | 'limit_reached' | 'rate_limited' | 'error'
   >('idle');
   const [placeName, setPlaceName] = useState('');
+  const [nameEditedManually, setNameEditedManually] = useState(false);
   const [placeAddress, setPlaceAddress] = useState('');
   const [addressEditedManually, setAddressEditedManually] = useState(false);
   const [addressSuggestions, setAddressSuggestions] = useState<PlaceSuggestion[]>([]);
@@ -56,7 +56,6 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const clientCacheRef = useRef<Map<string, PlaceSuggestion[]>>(new Map());
-  const placeNameInputRef = useRef<HTMLInputElement>(null);
 
   const cityOptions = useMemo(() => {
     const cityStats = new Map<string, { label: string; score: number }>();
@@ -106,8 +105,8 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
   }, [venues, activeCity]);
 
   useEffect(() => {
-    if (!addOpen || yandexStatus === 'limit_reached') return;
-    const q = yandexQuery.trim();
+    if (!addOpen || !nameEditedManually || yandexStatus === 'limit_reached') return;
+    const q = placeName.trim();
     if (q.length < 3) {
       setSuggestions([]);
       setSearchingYandex(false);
@@ -160,7 +159,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [addOpen, yandexQuery, activeCity, yandexStatus]);
+  }, [addOpen, nameEditedManually, placeName, activeCity, yandexStatus]);
 
   useEffect(() => {
     if (!addOpen || !addressEditedManually || yandexStatus === 'limit_reached') return;
@@ -208,10 +207,10 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
 
   const openAddModal = () => {
     haptic('light');
-    setYandexQuery('');
     setSuggestions([]);
     setYandexStatus('idle');
     setPlaceName('');
+    setNameEditedManually(false);
     setPlaceAddress('');
     setAddressEditedManually(false);
     setAddressSuggestions([]);
@@ -229,26 +228,15 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
     );
   };
 
-  const handleManualFill = () => {
-    haptic('light');
-    if (!placeName.trim() && yandexQuery.trim()) {
-      setPlaceName(yandexQuery.trim().slice(0, 80));
-    }
-    setSuggestions([]);
-    window.setTimeout(() => {
-      placeNameInputRef.current?.focus();
-    }, 50);
-  };
-
   const handleSelectSuggestion = (item: PlaceSuggestion) => {
     haptic('light');
     setPlaceName(item.title);
+    setNameEditedManually(false);
     setPlaceAddress(item.address);
     setAddressEditedManually(false);
     setAddressSuggestions([]);
     setPlaceUri(item.uri);
     setSuggestions([]);
-    setYandexQuery('');
     setYandexStatus('idle');
   };
 
@@ -463,84 +451,29 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
           title={`Новое место · ${activeCity}`}
         >
         <div className="space-y-3">
-          <div className="space-y-2">
-            {yandexStatus !== 'limit_reached' && (
-              <>
-                <label className="block text-xs font-semibold text-[var(--text-muted)]">
-                  Поиск на Яндекс Картах
-                </label>
-                <div className="relative">
-                  <Search
-                    size={15}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
-                  />
-                  <input
-                    type="text"
-                    value={yandexQuery}
-                    onChange={(e) => setYandexQuery(e.target.value)}
-                    placeholder="Название бара или адрес (от 3 букв)"
-                    className="w-full h-10 pl-9 pr-8 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
-                  />
-                  {searchingYandex && (
-                    <Loader2
-                      size={15}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-[var(--accent)]"
-                    />
-                  )}
-                </div>
-              </>
-            )}
-
-            {yandexStatus === 'limit_reached' && (
-              <div className="rounded-xl bg-[var(--bg-3)] border border-[var(--border)] p-3 space-y-2">
-                <p className="text-xs text-[var(--text)] font-medium">
-                  Дневной лимит поиска на Яндекс Картах исчерпан. Заполните название и адрес вручную.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleManualFill}
-                  className="text-xs font-bold text-[var(--accent-text)]"
-                >
-                  Ввести вручную имя и адрес
-                </button>
-              </div>
-            )}
-
-            {yandexStatus === 'not_found' && (
-              <div className="rounded-xl bg-[var(--bg-3)] border border-[var(--border)] p-3 space-y-2">
-                <p className="text-xs text-[var(--text)] font-medium">
-                  Место «{yandexQuery.trim()}» не найдено на Яндекс Картах.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleManualFill}
-                  className="text-xs font-bold text-[var(--accent-text)]"
-                >
-                  Ввести вручную имя и адрес
-                </button>
-              </div>
-            )}
-
-            {yandexStatus === 'rate_limited' && (
-              <p className="text-[11px] text-[var(--text-muted)]">
-                Слишком частые запросы. Подождите пару секунд или введите данные вручную ниже.
-              </p>
-            )}
-
-            {yandexStatus === 'error' && (
-              <div className="rounded-xl bg-[var(--bg-3)] border border-[var(--border)] p-3 space-y-2">
-                <p className="text-xs text-[var(--text)] font-medium">
-                  Поиск на Яндекс Картах временно недоступен.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleManualFill}
-                  className="text-xs font-bold text-[var(--accent-text)]"
-                >
-                  Ввести вручную имя и адрес
-                </button>
-              </div>
-            )}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-[var(--text-muted)]">
+              Название места
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                value={placeName}
+                onChange={(e) => {
+                  setPlaceName(e.target.value);
+                  setNameEditedManually(true);
+                }}
+                placeholder="Например: Бар Дружба"
+                maxLength={80}
+                className="w-full h-10 px-3 pr-8 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
+              />
+              {searchingYandex && (
+                <Loader2
+                  size={15}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-[var(--accent)]"
+                />
+              )}
+            </div>
 
             {suggestions.length > 0 && (
               <div className="bg-[var(--bg-3)] border border-[var(--border)] rounded-xl divide-y divide-[var(--border)] max-h-48 overflow-y-auto">
@@ -563,21 +496,30 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
                 ))}
               </div>
             )}
-          </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-[var(--text-muted)]">
-              Название места
-            </label>
-            <input
-              ref={placeNameInputRef}
-              type="text"
-              value={placeName}
-              onChange={(e) => setPlaceName(e.target.value)}
-              placeholder="Например: Бар Дружба"
-              maxLength={80}
-              className="w-full h-10 px-3 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
-            />
+            {yandexStatus === 'limit_reached' && (
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Дневной лимит подсказок Яндекс Карт исчерпан — заполните название и адрес вручную.
+              </p>
+            )}
+
+            {yandexStatus === 'not_found' && (
+              <p className="text-[11px] text-[var(--text-muted)]">
+                На Яндекс Картах не найдено — можно сохранить с введённым названием и адресом.
+              </p>
+            )}
+
+            {yandexStatus === 'rate_limited' && (
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Слишком частые запросы. Подождите пару секунд или введите адрес вручную.
+              </p>
+            )}
+
+            {yandexStatus === 'error' && (
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Подсказки Яндекс Карт временно недоступны — введите данные вручную.
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
