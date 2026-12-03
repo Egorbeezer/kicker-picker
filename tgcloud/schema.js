@@ -129,6 +129,8 @@ export const venues = table('venues', {
   name: text('name').notNull(),
   address: text('address'),
   yandexUri: text('yandex_uri'),
+  tablesCount: integer('tables_count'),
+  tableBrands: json('table_brands'),
   creatorTgId: integer('creator_tg_id').notNull(),
   createdAt: integer('created_at', { mode: 'timestamp' }).default(sql`(unixepoch())`),
 }, (t) => ({

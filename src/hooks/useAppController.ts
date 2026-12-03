@@ -512,6 +512,8 @@ export function useAppController() {
       name: string;
       address?: string | null;
       yandexUri?: string | null;
+      tablesCount?: number | null;
+      tableBrands?: string[] | null;
     }) => {
       const res = await apiClient.createVenue(params);
       setAppState((prev) => (prev ? { ...prev, venues: res.venues } : prev));

@@ -224,6 +224,8 @@ export interface Venue {
   city: string;
   name: string;
   address: string | null;
+  tablesCount?: number | null;
+  tableBrands?: string[] | null;
   tournamentsCount?: number;
 }
 

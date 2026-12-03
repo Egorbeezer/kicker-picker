@@ -1,0 +1,23 @@
+/** Популярные бренды столов для кикера (ITSF и барные/клубные модели). */
+export const KICKER_TABLE_BRANDS: string[] = [
+  'Desperado',
+  'Leonhart',
+  'Garlando',
+  'Bonzini',
+  'Tornado',
+  'Roberto Sport',
+  'Fireball',
+  'Ullrich',
+  'Weekend',
+  'DFC',
+  'Fortuna',
+  'Wik',
+  'Lettner',
+  'Warrior',
+  'Rosengart',
+  'Sulpie',
+  'Stella',
+  'JX Sports',
+  'Flix',
+  'Jupiter',
+];

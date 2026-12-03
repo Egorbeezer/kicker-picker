@@ -297,6 +297,8 @@ export default async function (input, ctx) {
         city: venues.city,
         name: venues.name,
         address: venues.address,
+        tablesCount: venues.tablesCount,
+        tableBrands: venues.tableBrands,
       })
       .from(venues)
       .orderBy(asc(venues.city), asc(venues.name))

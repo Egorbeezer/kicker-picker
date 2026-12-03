@@ -120,7 +120,7 @@ export const CreateTournamentView: React.FC<Props> = ({
         ? buildTournamentNameWithDate(initialSettings.namePrefix)
         : defaultName);
     return {
-      tablesCount: 2,
+      tablesCount: initialSettings?.tablesCount ?? selectedVenue?.tablesCount ?? 2,
       disabledTables: [],
       autoRounds: true,
       rollingTables: false,

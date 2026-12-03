@@ -2,6 +2,22 @@ import { db, EndpointError } from 'sdk';
 import { asc, eq } from 'sdk/db';
 import { venues } from '../schema.js';
 
+function sanitizeTableBrands(raw) {
+  if (!Array.isArray(raw)) return null;
+  const seen = new Set();
+  const list = [];
+  for (const item of raw) {
+    const clean = String(item || '').trim().slice(0, 40);
+    const key = clean.toLowerCase();
+    if (clean && !seen.has(key)) {
+      seen.add(key);
+      list.push(clean);
+      if (list.length >= 15) break;
+    }
+  }
+  return list.length > 0 ? list : null;
+}
+
 export default async function (input, ctx) {
   const tgUser = ctx.initData?.user;
   if (!tgUser?.id) throw new EndpointError('Необходима авторизация', { code: 'UNAUTHORIZED' });
@@ -10,6 +26,13 @@ export default async function (input, ctx) {
   const name = String(input?.name || '').trim().slice(0, 80);
   const address = String(input?.address || '').trim().slice(0, 160) || null;
   const yandexUri = String(input?.yandexUri || '').trim().slice(0, 240) || null;
+  const rawTablesCount =
+    input?.tablesCount !== undefined && input?.tablesCount !== null ? Number(input.tablesCount) : null;
+  const tablesCount =
+    rawTablesCount !== null && Number.isInteger(rawTablesCount) && rawTablesCount >= 1 && rawTablesCount <= 20
+      ? rawTablesCount
+      : null;
+  const tableBrands = sanitizeTableBrands(input?.tableBrands);
 
   if (!city) {
     throw new EndpointError('Укажите город', { code: 'INVALID_CITY' });
@@ -38,6 +61,8 @@ export default async function (input, ctx) {
         name,
         address,
         yandexUri,
+        tablesCount,
+        tableBrands,
         creatorTgId: tgUser.id,
       })
       .returning();
@@ -50,6 +75,8 @@ export default async function (input, ctx) {
       city: venues.city,
       name: venues.name,
       address: venues.address,
+      tablesCount: venues.tablesCount,
+      tableBrands: venues.tableBrands,
     })
     .from(venues)
     .orderBy(asc(venues.city), asc(venues.name))
@@ -62,6 +89,8 @@ export default async function (input, ctx) {
           city: venue.city,
           name: venue.name,
           address: venue.address || null,
+          tablesCount: venue.tablesCount ?? null,
+          tableBrands: Array.isArray(venue.tableBrands) ? venue.tableBrands : null,
         }
       : null,
     venues: allVenues,

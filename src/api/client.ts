@@ -358,6 +358,8 @@ export const apiClient = {
     name: string;
     address?: string | null;
     yandexUri?: string | null;
+    tablesCount?: number | null;
+    tableBrands?: string[] | null;
   }) =>
     callMutatingEndpoint<{
       venue: Venue | null;

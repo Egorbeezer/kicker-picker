@@ -2,9 +2,16 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight, Loader2, MapPin, Plus, Search, X } from 'lucide-react';
 import { apiClient } from '../api/client';
 import { RUSSIAN_CITIES } from '../data/russianCities';
+import { KICKER_TABLE_BRANDS } from '../data/tableBrands';
 import type { PlaceSuggestion, Venue } from '../types';
 import { haptic } from '../utils/telegram';
 import { Modal } from './Modal';
+
+function getTablesWord(count: number): string {
+  if (count === 1) return 'стол';
+  if (count >= 2 && count <= 4) return 'стола';
+  return 'столов';
+}
 
 interface Props {
   venues: Venue[];
@@ -15,6 +22,8 @@ interface Props {
     name: string;
     address?: string | null;
     yandexUri?: string | null;
+    tablesCount?: number | null;
+    tableBrands?: string[] | null;
   }) => Promise<Venue | null>;
 }
 
@@ -41,6 +50,8 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
   const [addressSuggestions, setAddressSuggestions] = useState<PlaceSuggestion[]>([]);
   const [searchingAddress, setSearchingAddress] = useState(false);
   const [placeUri, setPlaceUri] = useState<string | null>(null);
+  const [tablesCount, setTablesCount] = useState<number>(2);
+  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [savingPlace, setSavingPlace] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -205,8 +216,17 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
     setAddressEditedManually(false);
     setAddressSuggestions([]);
     setPlaceUri(null);
+    setTablesCount(2);
+    setSelectedBrands([]);
     setSaveError(null);
     setAddOpen(true);
+  };
+
+  const toggleBrand = (brand: string) => {
+    haptic('light');
+    setSelectedBrands((prev) =>
+      prev.includes(brand) ? prev.filter((b) => b !== brand) : [...prev, brand]
+    );
   };
 
   const handleManualFill = () => {
@@ -256,6 +276,8 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
         name,
         address: placeAddress.trim() || null,
         yandexUri: placeUri,
+        tablesCount,
+        tableBrands: selectedBrands.length > 0 ? selectedBrands : null,
       });
       if (created) {
         setAddOpen(false);
@@ -386,6 +408,20 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
                           {venue.address && (
                             <div className="text-xs text-[var(--text-muted)] truncate mt-0.5">
                               {venue.address}
+                            </div>
+                          )}
+                          {(venue.tablesCount || (venue.tableBrands && venue.tableBrands.length > 0)) && (
+                            <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+                              {[
+                                venue.tablesCount
+                                  ? `${venue.tablesCount} ${getTablesWord(venue.tablesCount)}`
+                                  : null,
+                                venue.tableBrands && venue.tableBrands.length > 0
+                                  ? venue.tableBrands.join(', ')
+                                  : null,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
                             </div>
                           )}
                         </div>
@@ -591,6 +627,69 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
                 ))}
               </div>
             )}
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label className="block text-xs font-semibold text-[var(--text-muted)]">
+                Количество столов
+              </label>
+              <div className="inline-flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptic('light');
+                    setTablesCount((c) => Math.max(1, c - 1));
+                  }}
+                  disabled={tablesCount <= 1}
+                  className="w-8 h-8 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] text-sm font-bold text-[var(--text)] disabled:opacity-40"
+                  aria-label="Уменьшить количество столов"
+                >
+                  −
+                </button>
+                <span className="min-w-[24px] text-center text-sm font-bold text-[var(--text)]">
+                  {tablesCount}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptic('light');
+                    setTablesCount((c) => Math.min(20, c + 1));
+                  }}
+                  disabled={tablesCount >= 20}
+                  className="w-8 h-8 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] text-sm font-bold text-[var(--text)] disabled:opacity-40"
+                  aria-label="Увеличить количество столов"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-[var(--text-muted)]">
+              Столы для кикера (можно несколько)
+            </label>
+            <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto py-0.5">
+              {KICKER_TABLE_BRANDS.map((brand) => {
+                const active = selectedBrands.includes(brand);
+                return (
+                  <button
+                    key={brand}
+                    type="button"
+                    onClick={() => toggleBrand(brand)}
+                    aria-pressed={active}
+                    className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                      active
+                        ? 'bg-[var(--accent)] text-[var(--accent-fg)] border-[var(--accent)]'
+                        : 'bg-[var(--bg-3)] text-[var(--text)] border-[var(--border)]'
+                    }`}
+                  >
+                    {brand}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {saveError && (
