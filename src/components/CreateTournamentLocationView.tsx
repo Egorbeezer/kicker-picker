@@ -1,25 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight, Loader2, MapPin, Plus, Search, X } from 'lucide-react';
 import { apiClient } from '../api/client';
+import { RUSSIAN_CITIES } from '../data/russianCities';
 import type { PlaceSuggestion, Venue } from '../types';
 import { haptic } from '../utils/telegram';
 import { Modal } from './Modal';
-
-const POPULAR_CITIES = [
-  'Москва',
-  'Санкт-Петербург',
-  'Казань',
-  'Екатеринбург',
-  'Новосибирск',
-  'Нижний Новгород',
-  'Краснодар',
-  'Сочи',
-  'Ростов-на-Дону',
-  'Самара',
-  'Уфа',
-  'Воронеж',
-  'Минск',
-];
 
 interface Props {
   venues: Venue[];
@@ -52,6 +37,9 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
   >('idle');
   const [placeName, setPlaceName] = useState('');
   const [placeAddress, setPlaceAddress] = useState('');
+  const [addressEditedManually, setAddressEditedManually] = useState(false);
+  const [addressSuggestions, setAddressSuggestions] = useState<PlaceSuggestion[]>([]);
+  const [searchingAddress, setSearchingAddress] = useState(false);
   const [placeUri, setPlaceUri] = useState<string | null>(null);
   const [savingPlace, setSavingPlace] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -60,17 +48,27 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
   const placeNameInputRef = useRef<HTMLInputElement>(null);
 
   const cityOptions = useMemo(() => {
-    const seen = new Set<string>();
-    const list: string[] = [];
+    const cityStats = new Map<string, { label: string; score: number }>();
     for (const v of venues) {
       const c = String(v.city || '').trim();
       const key = c.toLowerCase();
-      if (c && !seen.has(key)) {
-        seen.add(key);
-        list.push(c);
+      if (!c) continue;
+      const prev = cityStats.get(key);
+      const weight = (v.tournamentsCount || 0) + 1;
+      if (prev) {
+        prev.score += weight;
+      } else {
+        cityStats.set(key, { label: c, score: weight });
       }
     }
-    for (const c of POPULAR_CITIES) {
+
+    const sortedSavedCities = Array.from(cityStats.values())
+      .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label, 'ru'))
+      .map((x) => x.label);
+
+    const seen = new Set<string>(sortedSavedCities.map((c) => c.toLowerCase()));
+    const list = [...sortedSavedCities];
+    for (const c of RUSSIAN_CITIES) {
       const key = c.toLowerCase();
       if (!seen.has(key)) {
         seen.add(key);
@@ -87,7 +85,13 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
   const venuesInCity = useMemo(() => {
     if (!activeCity) return [];
     const key = activeCity.toLowerCase();
-    return venues.filter((v) => String(v.city || '').trim().toLowerCase() === key);
+    return venues
+      .filter((v) => String(v.city || '').trim().toLowerCase() === key)
+      .sort(
+        (a, b) =>
+          (b.tournamentsCount || 0) - (a.tournamentsCount || 0) ||
+          String(a.name || '').localeCompare(String(b.name || ''), 'ru')
+      );
   }, [venues, activeCity]);
 
   useEffect(() => {
@@ -100,7 +104,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
       return;
     }
 
-    const cacheKey = `${activeCity.toLowerCase()}::${q.toLowerCase()}`;
+    const cacheKey = `biz::${activeCity.toLowerCase()}::${q.toLowerCase()}`;
     const cached = clientCacheRef.current.get(cacheKey);
     if (cached) {
       setSuggestions(cached);
@@ -114,7 +118,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
       setSearchingYandex(true);
       setYandexStatus('idle');
       try {
-        const res = await apiClient.searchVenues({ city: activeCity, query: q });
+        const res = await apiClient.searchVenues({ city: activeCity, query: q, mode: 'biz' });
         if (cancelled) return;
         const items = Array.isArray(res?.results) ? res.results : [];
         if (res?.limitReached) {
@@ -147,6 +151,50 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
     };
   }, [addOpen, yandexQuery, activeCity, yandexStatus]);
 
+  useEffect(() => {
+    if (!addOpen || !addressEditedManually || yandexStatus === 'limit_reached') return;
+    const q = placeAddress.trim();
+    if (q.length < 4) {
+      setAddressSuggestions([]);
+      setSearchingAddress(false);
+      return;
+    }
+
+    const cacheKey = `address::${activeCity.toLowerCase()}::${q.toLowerCase()}`;
+    const cached = clientCacheRef.current.get(cacheKey);
+    if (cached) {
+      setAddressSuggestions(cached);
+      setSearchingAddress(false);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setSearchingAddress(true);
+      try {
+        const res = await apiClient.searchVenues({ city: activeCity, query: q, mode: 'address' });
+        if (cancelled) return;
+        if (res?.limitReached) {
+          setAddressSuggestions([]);
+          setYandexStatus('limit_reached');
+        } else if (!res?.unavailable && !res?.rateLimited) {
+          const items = Array.isArray(res?.results) ? res.results : [];
+          clientCacheRef.current.set(cacheKey, items);
+          setAddressSuggestions(items);
+        }
+      } catch {
+        if (!cancelled) setAddressSuggestions([]);
+      } finally {
+        if (!cancelled) setSearchingAddress(false);
+      }
+    }, 600);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [addOpen, addressEditedManually, placeAddress, activeCity, yandexStatus]);
+
   const openAddModal = () => {
     haptic('light');
     setYandexQuery('');
@@ -154,6 +202,8 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
     setYandexStatus('idle');
     setPlaceName('');
     setPlaceAddress('');
+    setAddressEditedManually(false);
+    setAddressSuggestions([]);
     setPlaceUri(null);
     setSaveError(null);
     setAddOpen(true);
@@ -174,10 +224,20 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
     haptic('light');
     setPlaceName(item.title);
     setPlaceAddress(item.address);
+    setAddressEditedManually(false);
+    setAddressSuggestions([]);
     setPlaceUri(item.uri);
     setSuggestions([]);
     setYandexQuery('');
     setYandexStatus('idle');
+  };
+
+  const handleSelectAddressSuggestion = (item: PlaceSuggestion) => {
+    haptic('light');
+    setPlaceAddress(item.address || item.title);
+    setAddressEditedManually(false);
+    setAddressSuggestions([]);
+    if (!placeUri && item.uri) setPlaceUri(item.uri);
   };
 
   const handleSavePlace = async () => {
@@ -496,14 +556,41 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
             <label className="block text-xs font-semibold text-[var(--text-muted)]">
               Адрес (необязательно)
             </label>
-            <input
-              type="text"
-              value={placeAddress}
-              onChange={(e) => setPlaceAddress(e.target.value)}
-              placeholder="Улица, дом"
-              maxLength={160}
-              className="w-full h-10 px-3 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
-            />
+            <div className="relative">
+              <input
+                type="text"
+                value={placeAddress}
+                onChange={(e) => {
+                  setPlaceAddress(e.target.value);
+                  setAddressEditedManually(true);
+                }}
+                placeholder="Улица, дом"
+                maxLength={160}
+                className="w-full h-10 px-3 pr-8 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
+              />
+              {searchingAddress && (
+                <Loader2
+                  size={15}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-[var(--accent)]"
+                />
+              )}
+            </div>
+            {addressSuggestions.length > 0 && (
+              <div className="bg-[var(--bg-3)] border border-[var(--border)] rounded-xl divide-y divide-[var(--border)] max-h-36 overflow-y-auto">
+                {addressSuggestions.map((item, idx) => (
+                  <button
+                    key={`addr-${item.title}-${idx}`}
+                    type="button"
+                    onClick={() => handleSelectAddressSuggestion(item)}
+                    className="w-full text-left px-3 py-2 hover:bg-[var(--bg-2)] transition-colors"
+                  >
+                    <div className="text-xs font-medium text-[var(--text)] truncate">
+                      {item.address || item.title}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {saveError && (

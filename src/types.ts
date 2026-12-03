@@ -224,6 +224,7 @@ export interface Venue {
   city: string;
   name: string;
   address: string | null;
+  tournamentsCount?: number;
 }
 
 export interface PlaceSuggestion {

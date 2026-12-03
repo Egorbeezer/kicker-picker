@@ -1,5 +1,5 @@
 import { db } from 'sdk';
-import { eq, asc, desc, inArray, or, and, isNull } from 'sdk/db';
+import { eq, asc, desc, inArray, or, and, isNull, isNotNull } from 'sdk/db';
 import { tournaments, tournamentPlayers, tournamentAdmins, matches, clubPlayers, tournamentPresets, venues } from '../schema.js';
 import { computeLeaderboard } from '../lib/dyp.js';
 import {
@@ -271,7 +271,7 @@ export default async function (input, ctx) {
     ? Number(activeTournament.tournament.venueId)
     : null;
 
-  const [savedRoster, savedPresets, allVenues] = await Promise.all([
+  const [savedRoster, savedPresets, allVenues, venueTournamentRows] = await Promise.all([
     activeVenueId
       ? db
           .select()
@@ -301,7 +301,31 @@ export default async function (input, ctx) {
       .from(venues)
       .orderBy(asc(venues.city), asc(venues.name))
       .all(),
+    db
+      .select({ venueId: tournaments.venueId })
+      .from(tournaments)
+      .where(isNotNull(tournaments.venueId))
+      .all(),
   ]);
+
+  const venueCounts = new Map();
+  for (const row of venueTournamentRows) {
+    const vid = Number(row.venueId);
+    if (Number.isInteger(vid) && vid > 0) {
+      venueCounts.set(vid, (venueCounts.get(vid) || 0) + 1);
+    }
+  }
+  const sortedVenues = allVenues
+    .map((v) => ({
+      ...v,
+      tournamentsCount: venueCounts.get(v.id) || 0,
+    }))
+    .sort(
+      (a, b) =>
+        b.tournamentsCount - a.tournamentsCount ||
+        String(a.city || '').localeCompare(String(b.city || ''), 'ru') ||
+        String(a.name || '').localeCompare(String(b.name || ''), 'ru')
+    );
 
   const playerProfile = buildGlobalPlayerProfile({
     callerTgId: tgUser.id,
@@ -317,7 +341,7 @@ export default async function (input, ctx) {
     tournamentHistory,
     activeTournament,
     clubPlayers: savedRoster,
-    venues: allVenues,
+    venues: sortedVenues,
     tournamentPresets: savedPresets.map((row) => ({
       id: row.id,
       ownerTgId: row.ownerTgId,

@@ -364,7 +364,7 @@ export const apiClient = {
       venues: Venue[];
       alreadyExists?: boolean;
     }>('createVenue', params),
-  searchVenues: (params: { city?: string; query: string }) =>
+  searchVenues: (params: { city?: string; query: string; mode?: 'biz' | 'address' }) =>
     callEndpoint<{
       results: PlaceSuggestion[];
       cached?: boolean;

@@ -1838,9 +1838,30 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
     const stateSpbAfter = await getState({ tournamentId: tSpb.tournament.id }, orgSpbCtx);
     expect(stateSpbAfter.clubPlayers.map((p) => p.name)).not.toContain('Гость Мск');
 
+    // Сортировка мест по популярности (числу турниров): создаём ещё 1 турнир в vSpb -> он становится первым
+    await createTournament(
+      { name: 'Питер Вечер 2', venueId: vSpb.venue.id, tables: 2, dypMode: 'monster' },
+      orgSpbCtx
+    );
+    const statePopular = await getState({}, orgMskCtx);
+    expect(statePopular.venues[0]).toMatchObject({
+      id: vSpb.venue.id,
+      tournamentsCount: 2,
+    });
+    expect(statePopular.venues[1]).toMatchObject({
+      id: vMsk.venue.id,
+      tournamentsCount: 1,
+    });
+
     // searchVenues returns NO_KEY fallback when placeholder key is present and respects short queries
     const shortRes = await searchVenues({ city: 'Москва', query: 'Ба' }, orgMskCtx);
     expect(shortRes.results).toEqual([]);
+
+    const shortAddrRes = await searchVenues(
+      { city: 'Москва', query: 'Пок', mode: 'address' },
+      orgMskCtx
+    );
+    expect(shortAddrRes.results).toEqual([]);
 
     const noKeyRes = await searchVenues({ city: 'Москва', query: 'Дружба' }, orgMskCtx);
     expect(noKeyRes.unavailable).toBe(true);

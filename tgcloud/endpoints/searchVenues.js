@@ -44,8 +44,10 @@ export default async function (input, ctx) {
 
   const city = String(input?.city || '').trim().slice(0, 60);
   const query = String(input?.query || '').trim().slice(0, 80);
+  const mode = input?.mode === 'address' ? 'address' : 'biz';
+  const minLen = mode === 'address' ? 4 : 3;
 
-  if (query.length < 3) {
+  if (query.length < minLen) {
     return { results: [] };
   }
 
@@ -53,7 +55,7 @@ export default async function (input, ctx) {
     return { results: [], unavailable: true, reason: 'NO_KEY' };
   }
 
-  const cacheKey = `${city.toLowerCase()}::${query.toLowerCase()}`;
+  const cacheKey = `${mode}::${city.toLowerCase()}::${query.toLowerCase()}`;
   const cached = searchCache.get(cacheKey);
   if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
     return { results: cached.items, cached: true };
@@ -105,9 +107,9 @@ export default async function (input, ctx) {
   const queryString = [
     `apikey=${encodeURIComponent(YANDEX_GEOSUGGEST_KEY)}`,
     `text=${encodeURIComponent(searchText)}`,
-    'types=biz',
+    `types=${mode === 'address' ? 'geo' : 'biz'}`,
     'lang=ru_RU',
-    'results=7',
+    `results=${mode === 'address' ? '5' : '7'}`,
     'print_address=1',
     'attrs=uri',
   ].join('&');
@@ -124,7 +126,10 @@ export default async function (input, ctx) {
     const items = (Array.isArray(data?.results) ? data.results : [])
       .map((r) => {
         const title = String(r?.title?.text || '').trim();
-        const address = String(r?.address?.formatted_address || r?.subtitle?.text || '').trim();
+        const formattedAddress = String(
+          r?.address?.formatted_address || r?.subtitle?.text || ''
+        ).trim();
+        const address = mode === 'address' ? formattedAddress || title : formattedAddress;
         const uri = typeof r?.uri === 'string' ? r.uri : null;
         return { title, address, uri };
       })
