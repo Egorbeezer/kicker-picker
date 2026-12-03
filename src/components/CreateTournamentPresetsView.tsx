@@ -63,6 +63,7 @@ export const TOURNAMENT_PRESETS: TournamentPreset[] = [
     name: 'Дружба DYP',
     isPublic: true,
     settings: {
+      namePrefix: 'Дружба DYP',
       dypMode: 'monster',
       teamFormat: 'pairs',
       tablesCount: 2,
