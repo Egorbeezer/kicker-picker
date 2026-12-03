@@ -551,9 +551,9 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     await expect(dialog.getByText('Новое место · Москва')).toBeVisible();
     await dialog.getByPlaceholder('Например: Бар Дружба').fill('Бар Ровесник');
     await dialog.getByPlaceholder('Улица, дом').fill('Малый Гнездниковский пер., 9');
-    await dialog.getByRole('button', { name: 'Увеличить количество столов', exact: true }).click();
     await dialog.getByRole('button', { name: 'Desperado', exact: true }).click();
     await dialog.getByRole('button', { name: 'Leonhart', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Увеличить количество столов Desperado', exact: true }).click();
     await dialog.getByRole('button', { name: 'Сохранить и выбрать', exact: true }).click();
 
     await page.getByRole('button', { name: 'Далее', exact: true }).click();
@@ -602,6 +602,7 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     expect(venueRow.address).toBe('Малый Гнездниковский пер., 9');
     expect(venueRow.tables_count).toBe(3);
     expect(JSON.parse(String(venueRow.table_brands))).toEqual(['Desperado', 'Leonhart']);
+    expect(JSON.parse(String(venueRow.table_brand_counts))).toEqual({ Desperado: 2, Leonhart: 1 });
 
     const tournamentRow = backend
       .getSqlite()

@@ -360,6 +360,7 @@ export const apiClient = {
     yandexUri?: string | null;
     tablesCount?: number | null;
     tableBrands?: string[] | null;
+    tableBrandCounts?: Record<string, number> | null;
   }) =>
     callMutatingEndpoint<{
       venue: Venue | null;

@@ -226,6 +226,7 @@ export interface Venue {
   address: string | null;
   tablesCount?: number | null;
   tableBrands?: string[] | null;
+  tableBrandCounts?: Record<string, number> | null;
   tournamentsCount?: number;
 }
 

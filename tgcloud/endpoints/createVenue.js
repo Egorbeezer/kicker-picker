@@ -24,6 +24,21 @@ function sanitizeTableBrands(raw) {
   return list.length > 0 ? list : null;
 }
 
+function sanitizeTableBrandCounts(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = {};
+  let entriesCount = 0;
+  for (const [rawBrand, rawCount] of Object.entries(raw)) {
+    const brand = String(rawBrand || '').trim().slice(0, 40);
+    const count = Number(rawCount);
+    if (!brand || !Number.isInteger(count) || count < 1 || count > 20) continue;
+    out[brand] = count;
+    entriesCount += 1;
+    if (entriesCount >= 15) break;
+  }
+  return entriesCount > 0 ? out : null;
+}
+
 export default async function (input, ctx) {
   const tgUser = ctx.initData?.user;
   if (!tgUser?.id) throw new EndpointError('Необходима авторизация', { code: 'UNAUTHORIZED' });
@@ -32,13 +47,23 @@ export default async function (input, ctx) {
   const name = String(input?.name || '').trim().slice(0, 80);
   const address = String(input?.address || '').trim().slice(0, 160) || null;
   const yandexUri = String(input?.yandexUri || '').trim().slice(0, 240) || null;
+  const tableBrandCounts = sanitizeTableBrandCounts(input?.tableBrandCounts);
+  const brandCountSum = tableBrandCounts
+    ? Object.values(tableBrandCounts).reduce((sum, n) => sum + n, 0)
+    : null;
   const rawTablesCount =
-    input?.tablesCount !== undefined && input?.tablesCount !== null ? Number(input.tablesCount) : null;
+    brandCountSum !== null
+      ? Math.min(20, brandCountSum)
+      : input?.tablesCount !== undefined && input?.tablesCount !== null
+        ? Number(input.tablesCount)
+        : null;
   const tablesCount =
     rawTablesCount !== null && Number.isInteger(rawTablesCount) && rawTablesCount >= 1 && rawTablesCount <= 20
       ? rawTablesCount
       : null;
-  const tableBrands = sanitizeTableBrands(input?.tableBrands);
+  const tableBrands = tableBrandCounts
+    ? Object.keys(tableBrandCounts)
+    : sanitizeTableBrands(input?.tableBrands);
 
   if (!city) {
     throw new EndpointError('Укажите город', { code: 'INVALID_CITY' });
@@ -93,6 +118,7 @@ export default async function (input, ctx) {
         yandexUri,
         tablesCount,
         tableBrands,
+        tableBrandCounts,
         creatorTgId: tgUser.id,
       })
       .returning();
@@ -107,6 +133,7 @@ export default async function (input, ctx) {
       address: venues.address,
       tablesCount: venues.tablesCount,
       tableBrands: venues.tableBrands,
+      tableBrandCounts: venues.tableBrandCounts,
     })
     .from(venues)
     .orderBy(asc(venues.city), asc(venues.name))
@@ -121,6 +148,10 @@ export default async function (input, ctx) {
           address: venue.address || null,
           tablesCount: venue.tablesCount ?? null,
           tableBrands: Array.isArray(venue.tableBrands) ? venue.tableBrands : null,
+          tableBrandCounts:
+            venue.tableBrandCounts && typeof venue.tableBrandCounts === 'object'
+              ? venue.tableBrandCounts
+              : null,
         }
       : null,
     venues: allVenues,

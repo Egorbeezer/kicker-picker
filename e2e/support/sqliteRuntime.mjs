@@ -114,6 +114,7 @@ function initSqliteSchema(conn) {
       yandex_uri TEXT,
       tables_count INTEGER,
       table_brands TEXT,
+      table_brand_counts TEXT,
       creator_tg_id INTEGER NOT NULL,
       created_at INTEGER DEFAULT (unixepoch())
     );

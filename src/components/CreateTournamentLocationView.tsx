@@ -24,6 +24,7 @@ interface Props {
     yandexUri?: string | null;
     tablesCount?: number | null;
     tableBrands?: string[] | null;
+    tableBrandCounts?: Record<string, number> | null;
   }) => Promise<Venue | null>;
 }
 
@@ -50,8 +51,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
   const [addressSuggestions, setAddressSuggestions] = useState<PlaceSuggestion[]>([]);
   const [searchingAddress, setSearchingAddress] = useState(false);
   const [placeUri, setPlaceUri] = useState<string | null>(null);
-  const [tablesCount, setTablesCount] = useState<number>(2);
-  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [brandCounts, setBrandCounts] = useState<Record<string, number>>({});
   const [savingPlace, setSavingPlace] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -215,17 +215,30 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
     setAddressEditedManually(false);
     setAddressSuggestions([]);
     setPlaceUri(null);
-    setTablesCount(2);
-    setSelectedBrands([]);
+    setBrandCounts({});
     setSaveError(null);
     setAddOpen(true);
   };
 
   const toggleBrand = (brand: string) => {
     haptic('light');
-    setSelectedBrands((prev) =>
-      prev.includes(brand) ? prev.filter((b) => b !== brand) : [...prev, brand]
-    );
+    setBrandCounts((prev) => {
+      if (prev[brand]) {
+        const next = { ...prev };
+        delete next[brand];
+        return next;
+      }
+      return { ...prev, [brand]: 1 };
+    });
+  };
+
+  const changeBrandCount = (brand: string, delta: number) => {
+    haptic('light');
+    setBrandCounts((prev) => {
+      const current = prev[brand] || 1;
+      const nextCount = Math.max(1, Math.min(20, current + delta));
+      return { ...prev, [brand]: nextCount };
+    });
   };
 
   const handleSelectSuggestion = (item: PlaceSuggestion) => {
@@ -258,14 +271,17 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
     haptic('light');
     setSavingPlace(true);
     setSaveError(null);
+    const brandEntries = Object.entries(brandCounts).filter(([, c]) => c > 0);
+    const totalTables = brandEntries.reduce((sum, [, c]) => sum + c, 0);
     try {
       const created = await onCreateVenue({
         city,
         name,
         address: placeAddress.trim() || null,
         yandexUri: placeUri,
-        tablesCount,
-        tableBrands: selectedBrands.length > 0 ? selectedBrands : null,
+        tablesCount: totalTables > 0 ? Math.min(20, totalTables) : null,
+        tableBrands: brandEntries.length > 0 ? brandEntries.map(([b]) => b) : null,
+        tableBrandCounts: brandEntries.length > 0 ? brandCounts : null,
       });
       if (created) {
         setAddOpen(false);
@@ -398,18 +414,26 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
                               {venue.address}
                             </div>
                           )}
-                          {(venue.tablesCount || (venue.tableBrands && venue.tableBrands.length > 0)) && (
+                          {(venue.tablesCount ||
+                            (venue.tableBrands && venue.tableBrands.length > 0) ||
+                            (venue.tableBrandCounts &&
+                              Object.keys(venue.tableBrandCounts).length > 0)) && (
                             <div className="text-[11px] text-[var(--muted)] truncate mt-0.5">
-                              {[
-                                venue.tablesCount
-                                  ? `${venue.tablesCount} ${getTablesWord(venue.tablesCount)}`
-                                  : null,
-                                venue.tableBrands && venue.tableBrands.length > 0
-                                  ? venue.tableBrands.join(', ')
-                                  : null,
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')}
+                              {venue.tableBrandCounts &&
+                              Object.keys(venue.tableBrandCounts).length > 0
+                                ? Object.entries(venue.tableBrandCounts)
+                                    .map(([brand, count]) => `${count} ${brand}`)
+                                    .join(', ')
+                                : [
+                                    venue.tablesCount
+                                      ? `${venue.tablesCount} ${getTablesWord(venue.tablesCount)}`
+                                      : null,
+                                    venue.tableBrands && venue.tableBrands.length > 0
+                                      ? venue.tableBrands.join(', ')
+                                      : null,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
                             </div>
                           )}
                         </div>
@@ -564,50 +588,20 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
             )}
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <label className="block text-xs font-semibold text-[var(--muted)]">
-                Количество столов
+                Столы для кикера
               </label>
-              <div className="inline-flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptic('light');
-                    setTablesCount((c) => Math.max(1, c - 1));
-                  }}
-                  disabled={tablesCount <= 1}
-                  className="w-8 h-8 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] text-sm font-bold text-[var(--text)] disabled:opacity-40"
-                  aria-label="Уменьшить количество столов"
-                >
-                  −
-                </button>
-                <span className="min-w-[24px] text-center text-sm font-bold text-[var(--text)]">
-                  {tablesCount}
+              {Object.keys(brandCounts).length > 0 && (
+                <span className="text-[11px] font-semibold text-[var(--muted)]">
+                  Всего: {Object.values(brandCounts).reduce((sum, n) => sum + n, 0)}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptic('light');
-                    setTablesCount((c) => Math.min(20, c + 1));
-                  }}
-                  disabled={tablesCount >= 20}
-                  className="w-8 h-8 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] text-sm font-bold text-[var(--text)] disabled:opacity-40"
-                  aria-label="Увеличить количество столов"
-                >
-                  +
-                </button>
-              </div>
+              )}
             </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-[var(--muted)]">
-              Столы для кикера (можно несколько)
-            </label>
-            <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto py-0.5">
+            <div className="flex flex-wrap gap-1.5 py-0.5">
               {KICKER_TABLE_BRANDS.map((brand) => {
-                const active = selectedBrands.includes(brand);
+                const active = Boolean(brandCounts[brand]);
                 return (
                   <button
                     key={brand}
@@ -625,6 +619,44 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
                 );
               })}
             </div>
+
+            {Object.keys(brandCounts).length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                {Object.entries(brandCounts).map(([brand, count]) => (
+                  <div
+                    key={`count-${brand}`}
+                    className="flex items-center justify-between gap-2 bg-[var(--bg-3)] border border-[var(--border)] rounded-xl px-3 py-1.5"
+                  >
+                    <span className="text-xs font-semibold text-[var(--text)] truncate">
+                      {brand}
+                    </span>
+                    <div className="inline-flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => changeBrandCount(brand, -1)}
+                        disabled={count <= 1}
+                        className="w-7 h-7 rounded-lg bg-[var(--bg-2)] border border-[var(--border)] text-sm font-bold text-[var(--text)] disabled:opacity-40"
+                        aria-label={`Уменьшить количество столов ${brand}`}
+                      >
+                        −
+                      </button>
+                      <span className="min-w-[20px] text-center text-sm font-bold text-[var(--text)]">
+                        {count}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => changeBrandCount(brand, 1)}
+                        disabled={count >= 20}
+                        className="w-7 h-7 rounded-lg bg-[var(--bg-2)] border border-[var(--border)] text-sm font-bold text-[var(--text)] disabled:opacity-40"
+                        aria-label={`Увеличить количество столов ${brand}`}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {saveError && (
