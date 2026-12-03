@@ -452,4 +452,74 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     expect(bridge.consoleErrors).toEqual([]);
     expect(bridge.pageErrors).toEqual([]);
   });
+
+  test('Закрытие модалки/bottom sheet вертикальным свайпом вниз', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const bridge = await attachTelegramBridge(page, backend);
+    await page.goto('/');
+
+    await page.getByRole('button', { name: /Создать турнир/i }).click();
+    await page.getByRole('button', { name: /Настроить вручную/i }).click();
+
+    // Открываем модалку справки по режиму турнира (использует Modal)
+    await page.getByRole('button', { name: 'Подробнее про Monster DYP', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+
+    const modalCard = dialog.locator('.modal');
+    const box = await modalCard.boundingBox();
+    expect(box).not.toBeNull();
+    const startX = box!.x + box!.width / 2;
+    const startY = box!.y + 20;
+
+    // Эмулируем вертикальный свайп вниз по шапке/grabber
+    await page.evaluate(
+      ({ x, y }) => {
+        const target = document.querySelector('.modal-grabber') || document.querySelector('.modal');
+        if (!target) throw new Error('Modal target not found');
+        const makeTouch = (cy: number) =>
+          new Touch({
+            identifier: 1,
+            target,
+            clientX: x,
+            clientY: cy,
+            screenX: x,
+            screenY: cy,
+            pageX: x,
+            pageY: cy,
+          });
+        target.dispatchEvent(
+          new TouchEvent('touchstart', {
+            bubbles: true,
+            cancelable: true,
+            touches: [makeTouch(y)],
+            changedTouches: [makeTouch(y)],
+          })
+        );
+        for (const offset of [40, 100, 180]) {
+          target.dispatchEvent(
+            new TouchEvent('touchmove', {
+              bubbles: true,
+              cancelable: true,
+              touches: [makeTouch(y + offset)],
+              changedTouches: [makeTouch(y + offset)],
+            })
+          );
+        }
+        target.dispatchEvent(
+          new TouchEvent('touchend', {
+            bubbles: true,
+            cancelable: true,
+            touches: [],
+            changedTouches: [makeTouch(y + 180)],
+          })
+        );
+      },
+      { x: startX, y: startY }
+    );
+
+    await expect(dialog).toBeHidden();
+    expect(bridge.consoleErrors).toEqual([]);
+    expect(bridge.pageErrors).toEqual([]);
+  });
 });

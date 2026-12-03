@@ -132,6 +132,7 @@ export const ProfileSetupModal: React.FC<Props> = ({
       title={isOnboarding ? 'Настройка профиля' : 'Настройки игрока'}
       onClose={isOnboarding ? () => {} : (onClose || (() => {}))}
       hideClose={isOnboarding}
+      swipeToClose={!isOnboarding}
       footer={
         <div className="btn-row">
           {!isOnboarding && onClose && (

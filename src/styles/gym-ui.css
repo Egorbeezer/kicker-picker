@@ -704,6 +704,28 @@ body.field-focus .modal {
   gap: 10px;
 }
 
+.modal-grabber {
+  display: flex;
+  justify-content: center;
+  padding: 2px 0 4px;
+  margin-top: -6px;
+  margin-bottom: -6px;
+  flex: 0 0 auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.modal-grabber:active {
+  cursor: grabbing;
+}
+
+.modal-grabber-pill {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border-strong);
+}
+
 .modal-header {
   display: flex;
   align-items: center;
