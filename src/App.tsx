@@ -34,8 +34,10 @@ import { ToastHost } from './components/ToastHost';
 import { SupportHeaderButton } from './components/SupportHeaderButton';
 import { HomeView } from './components/HomeView';
 import { CreateTournamentPresetsView } from './components/CreateTournamentPresetsView';
+import { CreateTournamentLocationView } from './components/CreateTournamentLocationView';
 import { CreateTournamentView } from './components/CreateTournamentView';
 import type { TournamentSettingsState } from './components/TournamentSettingsFields';
+import type { Venue } from './types';
 import { PublicLiveView } from './components/PublicLiveView';
 import { ProfileSetupModal } from './components/ProfileSetupModal';
 import { needsProfileOnboarding } from './utils/playerMeta';
@@ -78,11 +80,13 @@ export default function App() {
     runAction,
     handleCreateTournament,
     handleManageClubPlayer,
+    handleCreateVenue,
     handleSaveTournamentPreset,
     handleSelectTournament,
   } = useAppController();
 
-  const [createStep, setCreateStep] = useState<'presets' | 'wizard'>('presets');
+  const [createStep, setCreateStep] = useState<'presets' | 'location' | 'wizard'>('presets');
+  const [selectedVenue, setSelectedVenue] = useState<Venue | null>(null);
   const [createPreset, setCreatePreset] = useState<{
     id: string;
     settings: Partial<TournamentSettingsState> & { namePrefix?: string };
@@ -91,6 +95,7 @@ export default function App() {
 
   const openCreateFlow = () => {
     setCreatePreset(null);
+    setSelectedVenue(null);
     setCreateStep('presets');
     setIsCreating(true);
   };
@@ -187,6 +192,8 @@ export default function App() {
   if (isCreating) {
     const defaultTournamentName = `Турнир ${formatDateRu(new Date())}`;
     const isPresetsScreen = createStep === 'presets';
+    const isLocationScreen = createStep === 'location';
+
     return (
       <div className="w-full max-w-md mx-auto h-[100dvh] bg-[var(--bg)] text-[var(--text)] flex flex-col relative overflow-hidden">
         <ToastHost />
@@ -198,8 +205,10 @@ export default function App() {
               haptic('light');
               if (isPresetsScreen) {
                 setIsCreating(false);
-              } else {
+              } else if (isLocationScreen) {
                 setCreateStep('presets');
+              } else {
+                setCreateStep('location');
               }
             }}
             className="w-10 h-10 rounded-full bg-[var(--bg-3)] border border-[var(--border-strong)] inline-flex items-center justify-center text-[var(--text)] active:scale-95 transition-transform shrink-0"
@@ -221,23 +230,34 @@ export default function App() {
                   settings: preset.settings,
                   stepIndex: 3,
                 });
-                setCreateStep('wizard');
+                setCreateStep('location');
               }}
               onCustomCreate={() => {
                 setCreatePreset(null);
+                setCreateStep('location');
+              }}
+            />
+          ) : isLocationScreen ? (
+            <CreateTournamentLocationView
+              venues={appState?.venues || []}
+              selectedVenue={selectedVenue}
+              onSelectVenue={(venue) => {
+                setSelectedVenue(venue);
                 setCreateStep('wizard');
               }}
+              onCreateVenue={handleCreateVenue}
             />
           ) : (
             <CreateTournamentView
               key={createPreset ? `preset-${createPreset.id}` : 'custom'}
               defaultName={defaultTournamentName}
+              selectedVenue={selectedVenue}
               initialSettings={createPreset?.settings}
               initialStepIndex={createPreset?.stepIndex}
               busy={busy}
               onSubmit={handleCreateTournament}
               onSavePreset={handleSaveTournamentPreset}
-              onCancel={() => setCreateStep('presets')}
+              onCancel={() => setCreateStep('location')}
             />
           )}
         </div>

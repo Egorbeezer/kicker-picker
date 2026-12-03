@@ -1,5 +1,5 @@
 import { db, EndpointError } from 'sdk';
-import { eq, inArray } from 'sdk/db';
+import { and, eq, inArray, isNull } from 'sdk/db';
 import { tournaments, tournamentPlayers, clubPlayers } from '../schema.js';
 import { normalizePlayerRank, normalizePlayerPosition } from '../lib/dyp.js';
 import { makeInitials, getTournamentSnapshot, isTournamentAdmin } from '../lib/helpers.js';
@@ -34,6 +34,8 @@ export default async function (input, ctx) {
     ? input.clubPlayerIds.map(Number).filter((n) => Number.isInteger(n) && n > 0)
     : [];
 
+  const tournamentVenueId = tournament.venueId ? Number(tournament.venueId) : null;
+
   let entries = [];
   if (clubPlayerIds.length > 0) {
     const selectedClub = await db
@@ -42,7 +44,10 @@ export default async function (input, ctx) {
       .where(inArray(clubPlayers.id, clubPlayerIds.slice(0, 64)))
       .all();
     for (const cp of selectedClub) {
-      if (cp.ownerTgId === tgUser.id) {
+      const canUse = tournamentVenueId
+        ? Number(cp.venueId) === tournamentVenueId || (cp.ownerTgId === tgUser.id && !cp.venueId)
+        : cp.ownerTgId === tgUser.id && !cp.venueId;
+      if (canUse) {
         entries.push({
           name: String(cp.name || '').trim().slice(0, 60),
           tgId: cp.tgId ?? null,
@@ -114,11 +119,17 @@ export default async function (input, ctx) {
   }
 
   if (saveToClub && tgUser?.id) {
-    const existingClub = await db
-      .select()
-      .from(clubPlayers)
-      .where(eq(clubPlayers.ownerTgId, tgUser.id))
-      .all();
+    const existingClub = tournamentVenueId
+      ? await db
+          .select()
+          .from(clubPlayers)
+          .where(eq(clubPlayers.venueId, tournamentVenueId))
+          .all()
+      : await db
+          .select()
+          .from(clubPlayers)
+          .where(and(eq(clubPlayers.ownerTgId, tgUser.id), isNull(clubPlayers.venueId)))
+          .all();
     const existingNames = new Set(existingClub.map((c) => c.name.trim().toLowerCase()));
     for (const item of entries) {
       const key = item.name.trim().toLowerCase();
@@ -126,6 +137,7 @@ export default async function (input, ctx) {
         existingNames.add(key);
         await db.insert(clubPlayers).values({
           ownerTgId: tgUser.id,
+          venueId: tournamentVenueId,
           name: item.name,
           tgId: item.tgId ?? null,
           dypRole: item.dypRole ?? null,

@@ -55,10 +55,20 @@ jobs:
       - name: Deploy main bot & Mini App
         env:
           TGCLOUD_B64: ${{ secrets.TGCLOUD_B64 }}
+          YANDEX_GEOSUGGEST_KEY: ${{ secrets.YANDEX_GEOSUGGEST_KEY }}
         run: |
           if [ -z "$TGCLOUD_B64" ]; then
             echo "TGCLOUD_B64 secret is not set" >&2
             exit 1
+          fi
+          if [ -n "$YANDEX_GEOSUGGEST_KEY" ]; then
+            node -e '
+              const fs = require("fs");
+              const p = "tgcloud/lib/config.js";
+              const key = process.env.YANDEX_GEOSUGGEST_KEY || "";
+              const src = fs.readFileSync(p, "utf8").replace("__YANDEX_GEOSUGGEST_KEY__", key);
+              fs.writeFileSync(p, src, "utf8");
+            '
           fi
           echo "$TGCLOUD_B64" | base64 -d | tar -xzf -
           chmod 600 .tgcloud/credentials

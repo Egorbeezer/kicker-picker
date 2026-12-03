@@ -49,12 +49,14 @@ export const tournaments = table('tournaments', {
   tableConfig: json('table_config'),
   publicToken: text('public_token'),
   publicPath: text('public_path'),
+  venueId: integer('venue_id'),
   startedAt: integer('started_at', { mode: 'timestamp' }),
   finishedAt: integer('finished_at', { mode: 'timestamp' }),
   createdAt: integer('created_at', { mode: 'timestamp' }).default(sql`(unixepoch())`),
 }, (t) => ({
   creatorIdx: index('idx_tournaments_creator').on(t.creatorTgId),
   statusIdx: index('idx_tournaments_status').on(t.status),
+  venueIdx: index('idx_tournaments_venue').on(t.venueId),
 }));
 
 export const tournamentPlayers = table('tournament_players', {
@@ -109,6 +111,7 @@ export const matches = table('matches', {
 export const clubPlayers = table('club_players', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   ownerTgId: integer('owner_tg_id').notNull(),
+  venueId: integer('venue_id'),
   name: text('name').notNull(),
   tgId: integer('tg_id'),
   dypRole: text('dyp_role'),
@@ -117,6 +120,29 @@ export const clubPlayers = table('club_players', {
   createdAt: integer('created_at', { mode: 'timestamp' }).default(sql`(unixepoch())`),
 }, (t) => ({
   ownerIdx: index('idx_club_players_owner').on(t.ownerTgId),
+  venueIdx: index('idx_club_players_venue').on(t.venueId),
+}));
+
+export const venues = table('venues', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  city: text('city').notNull(),
+  name: text('name').notNull(),
+  address: text('address'),
+  yandexUri: text('yandex_uri'),
+  creatorTgId: integer('creator_tg_id').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp' }).default(sql`(unixepoch())`),
+}, (t) => ({
+  cityIdx: index('idx_venues_city').on(t.city),
+}));
+
+export const apiUsage = table('api_usage', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  service: text('service').notNull(),
+  dayKey: text('day_key').notNull(),
+  count: integer('count').notNull().default(0),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).default(sql`(unixepoch())`),
+}, (t) => ({
+  serviceDayUniq: uniqueIndex('uniq_api_usage_service_day').on(t.service, t.dayKey),
 }));
 
 export const tournamentAdmins = table('tournament_admins', {

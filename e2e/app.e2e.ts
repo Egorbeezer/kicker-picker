@@ -139,6 +139,7 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     await page.getByRole('button', { name: /Создать турнир/i }).click();
     await expect(page.getByText('Дружба DYP')).toBeVisible();
     await page.getByRole('button', { name: 'Настроить вручную', exact: true }).click();
+    await page.getByRole('button', { name: 'Пропустить (без места)', exact: true }).click();
     await expect(page.getByText('Шаг 1 из 4')).toBeVisible();
     await page.getByRole('button', { name: 'Далее', exact: true }).click();
 
@@ -376,8 +377,9 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     await expect(presetCard).toContainText('До 5 очков');
     await expect(presetCard).toContainText('в последнем сете баланс (+2 мяча) до 10 очков');
 
-    // По клику на блок сразу переходим на последний экран перед запуском турнира (Шаг 4 из 4)
+    // По клику на блок переходим к выбору города/места, затем на последний экран перед запуском турнира (Шаг 4 из 4)
     await presetCard.click();
+    await page.getByRole('button', { name: 'Пропустить (без места)', exact: true }).click();
     await expect(page.getByText('Шаг 4 из 4')).toBeVisible();
     await expect(page.getByText('Monster DYP (2×2)')).toBeVisible();
     await expect(page.getByText('2 стола, до 7 голов, авто-раунды, потоковый запуск')).toBeVisible();
@@ -416,6 +418,7 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
 
     await page.getByRole('button', { name: /Создать турнир/i }).click();
     await page.getByRole('button', { name: /Настроить вручную/i }).click();
+    await page.getByRole('button', { name: 'Пропустить (без места)', exact: true }).click();
 
     // Шаг 1 -> Шаг 2
     await page.getByRole('button', { name: 'Далее', exact: true }).click();
@@ -442,7 +445,8 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     await dialog.getByTestId('confirm-save-preset-btn').click();
     await expect(dialog).toBeHidden();
 
-    // Возвращаемся на экран пресетов и проверяем новый блок с лейблом «мои»
+    // Возвращаемся на экран пресетов (через экран локации) и проверяем новый блок с лейблом «мои»
+    await page.getByRole('button', { name: 'Назад', exact: true }).first().click();
     await page.getByRole('button', { name: 'Назад', exact: true }).first().click();
     await expect(page.getByText('Пятница 4 стола')).toBeVisible();
     await expect(page.getByTestId('preset-scope-druzhba-dyp')).toHaveText('всем');
@@ -460,6 +464,7 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
 
     await page.getByRole('button', { name: /Создать турнир/i }).click();
     await page.getByRole('button', { name: /Настроить вручную/i }).click();
+    await page.getByRole('button', { name: 'Пропустить (без места)', exact: true }).click();
 
     // Открываем модалку справки по режиму турнира (использует Modal)
     await page.getByRole('button', { name: 'Подробнее про Monster DYP', exact: true }).click();
@@ -519,6 +524,48 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     );
 
     await expect(dialog).toBeHidden();
+    expect(bridge.consoleErrors).toEqual([]);
+    expect(bridge.pageErrors).toEqual([]);
+  });
+
+  test('Выбор города и добавление нового места при создании турнира', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const bridge = await attachTelegramBridge(page, backend);
+    await page.goto('/');
+
+    await page.getByRole('button', { name: /Создать турнир/i }).click();
+    await page.getByTestId('preset-card-druzhba-dyp').click();
+
+    await expect(page.getByText('Город и место')).toBeVisible();
+    await page.getByRole('button', { name: 'Москва', exact: true }).click();
+    await page.getByRole('button', { name: 'Добавить место', exact: true }).click();
+
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('Новое место · Москва')).toBeVisible();
+    await dialog.getByPlaceholder('Например: Бар Дружба').fill('Бар Ровесник');
+    await dialog.getByPlaceholder('Улица, дом').fill('Малый Гнездниковский пер., 9');
+    await dialog.getByRole('button', { name: 'Сохранить и выбрать', exact: true }).click();
+
+    await expect(page.getByText('Шаг 4 из 4')).toBeVisible();
+    await expect(page.getByText('Бар Ровесник (Москва)')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Создать турнир', exact: true }).click();
+    await expect(page.getByRole('dialog').getByText('Турнир создан!')).toBeVisible();
+
+    const venueRow = backend
+      .getSqlite()
+      .prepare('SELECT * FROM venues WHERE name = ?')
+      .get('Бар Ровесник') as Record<string, unknown>;
+    expect(venueRow).toBeTruthy();
+    expect(venueRow.city).toBe('Москва');
+    expect(venueRow.address).toBe('Малый Гнездниковский пер., 9');
+
+    const tournamentRow = backend
+      .getSqlite()
+      .prepare('SELECT venue_id FROM tournaments ORDER BY id DESC LIMIT 1')
+      .get() as { venue_id: number | null };
+    expect(tournamentRow.venue_id).toBe(venueRow.id);
+
     expect(bridge.consoleErrors).toEqual([]);
     expect(bridge.pageErrors).toEqual([]);
   });

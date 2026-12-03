@@ -1,4 +1,13 @@
-import type { AppStateResponse, ClubPlayer, DypRole, PublicLiveData, SavedTournamentPreset, TournamentSnapshot } from '../types';
+import type {
+  AppStateResponse,
+  ClubPlayer,
+  DypRole,
+  PlaceSuggestion,
+  PublicLiveData,
+  SavedTournamentPreset,
+  TournamentSnapshot,
+  Venue,
+} from '../types';
 import { hydrateSnapshotAvatars } from '../utils/snapshotHydrate';
 
 declare global {
@@ -336,6 +345,7 @@ export const apiClient = {
   manageClubPlayer: (params: {
     action: 'list' | 'add' | 'delete';
     id?: number;
+    venueId?: number | null;
     name?: string;
     tgId?: number | null;
     dypRole?: DypRole;
@@ -343,6 +353,25 @@ export const apiClient = {
     params.action === 'list'
       ? callEndpoint<{ clubPlayers: ClubPlayer[] }>('manageClubPlayer', params)
       : callMutatingEndpoint<{ clubPlayers: ClubPlayer[] }>('manageClubPlayer', params),
+  createVenue: (params: {
+    city: string;
+    name: string;
+    address?: string | null;
+    yandexUri?: string | null;
+  }) =>
+    callMutatingEndpoint<{
+      venue: Venue | null;
+      venues: Venue[];
+      alreadyExists?: boolean;
+    }>('createVenue', params),
+  searchVenues: (params: { city?: string; query: string }) =>
+    callEndpoint<{
+      results: PlaceSuggestion[];
+      cached?: boolean;
+      unavailable?: boolean;
+      limitReached?: boolean;
+      rateLimited?: boolean;
+    }>('searchVenues', params, { timeoutMs: 6000, retries: 1 }),
   manageTournamentPreset: (params: {
     action: 'list' | 'save' | 'delete';
     id?: number;

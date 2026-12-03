@@ -76,6 +76,7 @@ export interface Tournament {
   playoffMaxScore: number;
   tableConfig?: TableColumnConfig[] | null;
   publicPath?: string | null;
+  venueId?: number | null;
   startedAt?: string | number | null;
   finishedAt?: string | number | null;
   createdAt?: string | number | null;
@@ -218,9 +219,23 @@ export interface TournamentHistoryItem extends Tournament {
   } | null;
 }
 
+export interface Venue {
+  id: number;
+  city: string;
+  name: string;
+  address: string | null;
+}
+
+export interface PlaceSuggestion {
+  title: string;
+  address: string;
+  uri: string | null;
+}
+
 export interface ClubPlayer {
   id: number;
   ownerTgId: number;
+  venueId?: number | null;
   name: string;
   tgId: number | null;
   dypRole: DypRole;
@@ -325,6 +340,7 @@ export interface AppStateResponse {
   tournamentHistory?: TournamentHistoryItem[];
   activeTournament?: TournamentSnapshot | null;
   clubPlayers?: ClubPlayer[];
+  venues?: Venue[];
   tournamentPresets?: SavedTournamentPreset[];
   playerProfile?: PlayerGlobalProfile | null;
   light?: boolean;
@@ -334,6 +350,7 @@ export interface AppStateResponse {
 
 export interface CreateTournamentForm {
   name: string;
+  venueId?: number | null;
   tables: number;
   autoRounds: boolean;
   rollingTables?: boolean;

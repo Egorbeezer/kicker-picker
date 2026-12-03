@@ -14,5 +14,7 @@ export const and = (...args) => dbMod().and(...args);
 export const or = (...args) => dbMod().or(...args);
 export const inArray = (...args) => dbMod().inArray(...args);
 export const isNotNull = (...args) => dbMod().isNotNull(...args);
+export const isNull = (...args) => dbMod().isNull(...args);
+export const asc = (...args) => dbMod().asc(...args);
 export const desc = (...args) => dbMod().desc(...args);
 export const sql = (...args) => dbMod().sql(...args);

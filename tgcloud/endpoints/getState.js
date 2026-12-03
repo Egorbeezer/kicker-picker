@@ -1,6 +1,6 @@
 import { db } from 'sdk';
-import { eq, desc, inArray, or } from 'sdk/db';
-import { tournaments, tournamentPlayers, tournamentAdmins, matches, clubPlayers, tournamentPresets } from '../schema.js';
+import { eq, asc, desc, inArray, or, and, isNull } from 'sdk/db';
+import { tournaments, tournamentPlayers, tournamentAdmins, matches, clubPlayers, tournamentPresets, venues } from '../schema.js';
 import { computeLeaderboard } from '../lib/dyp.js';
 import {
   upsertUser,
@@ -267,18 +267,39 @@ export default async function (input, ctx) {
     ? await getTournamentSnapshot(targetTournamentId, tgUser.id, { compactAvatars: true })
     : null;
 
-  const [savedRoster, savedPresets] = await Promise.all([
-    db
-      .select()
-      .from(clubPlayers)
-      .where(eq(clubPlayers.ownerTgId, tgUser.id))
-      .orderBy(desc(clubPlayers.id))
-      .all(),
+  const activeVenueId = activeTournament?.tournament?.venueId
+    ? Number(activeTournament.tournament.venueId)
+    : null;
+
+  const [savedRoster, savedPresets, allVenues] = await Promise.all([
+    activeVenueId
+      ? db
+          .select()
+          .from(clubPlayers)
+          .where(eq(clubPlayers.venueId, activeVenueId))
+          .orderBy(desc(clubPlayers.id))
+          .all()
+      : db
+          .select()
+          .from(clubPlayers)
+          .where(and(eq(clubPlayers.ownerTgId, tgUser.id), isNull(clubPlayers.venueId)))
+          .orderBy(desc(clubPlayers.id))
+          .all(),
     db
       .select()
       .from(tournamentPresets)
       .where(or(eq(tournamentPresets.ownerTgId, tgUser.id), eq(tournamentPresets.isPublic, true)))
       .orderBy(desc(tournamentPresets.id))
+      .all(),
+    db
+      .select({
+        id: venues.id,
+        city: venues.city,
+        name: venues.name,
+        address: venues.address,
+      })
+      .from(venues)
+      .orderBy(asc(venues.city), asc(venues.name))
       .all(),
   ]);
 
@@ -296,6 +317,7 @@ export default async function (input, ctx) {
     tournamentHistory,
     activeTournament,
     clubPlayers: savedRoster,
+    venues: allVenues,
     tournamentPresets: savedPresets.map((row) => ({
       id: row.id,
       ownerTgId: row.ownerTgId,

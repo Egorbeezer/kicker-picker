@@ -48,6 +48,7 @@ function initSqliteSchema(conn) {
       table_config TEXT,
       public_token TEXT,
       public_path TEXT,
+      venue_id INTEGER,
       started_at INTEGER,
       finished_at INTEGER,
       created_at INTEGER DEFAULT (unixepoch())
@@ -97,6 +98,7 @@ function initSqliteSchema(conn) {
     CREATE TABLE club_players (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       owner_tg_id INTEGER NOT NULL,
+      venue_id INTEGER,
       name TEXT NOT NULL,
       tg_id INTEGER,
       dyp_role TEXT,
@@ -104,6 +106,23 @@ function initSqliteSchema(conn) {
       player_position TEXT,
       created_at INTEGER DEFAULT (unixepoch())
     );
+    CREATE TABLE venues (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      city TEXT NOT NULL,
+      name TEXT NOT NULL,
+      address TEXT,
+      yandex_uri TEXT,
+      creator_tg_id INTEGER NOT NULL,
+      created_at INTEGER DEFAULT (unixepoch())
+    );
+    CREATE TABLE api_usage (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      service TEXT NOT NULL,
+      day_key TEXT NOT NULL,
+      count INTEGER NOT NULL DEFAULT 0,
+      updated_at INTEGER DEFAULT (unixepoch())
+    );
+    CREATE UNIQUE INDEX uniq_api_usage_service_day ON api_usage (service, day_key);
     CREATE TABLE tournament_admins (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       tournament_id INTEGER NOT NULL,
@@ -179,6 +198,9 @@ function compileWhere(node, params) {
   }
   if (node.kind === 'isNotNull') {
     return `${node.col.colName} IS NOT NULL`;
+  }
+  if (node.kind === 'isNull') {
+    return `${node.col.colName} IS NULL`;
   }
   if (node.kind === 'inArray') {
     if (!node.vals.length) return '1=0';
@@ -451,6 +473,8 @@ export function createE2eSqliteRuntime() {
     or: (...conds) => ({ kind: 'or', conds }),
     inArray: (col, vals) => ({ kind: 'inArray', col, vals }),
     isNotNull: (col) => ({ kind: 'isNotNull', col }),
+    isNull: (col) => ({ kind: 'isNull', col }),
+    asc: (col) => ({ col, dir: 'ASC' }),
     desc: (col) => ({ col, dir: 'DESC' }),
     sql: (strings, ...values) => ({ kind: 'sql', strings, values }),
   };

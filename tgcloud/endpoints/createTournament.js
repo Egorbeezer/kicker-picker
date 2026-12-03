@@ -1,6 +1,6 @@
 import { db, EndpointError } from 'sdk';
 import { and, eq, gt } from 'sdk/db';
-import { tournaments, tournamentPlayers } from '../schema.js';
+import { tournaments, tournamentPlayers, venues } from '../schema.js';
 import {
   VALID_DYP_MODES,
   upsertUser,
@@ -100,6 +100,20 @@ export default async function (input, ctx) {
   const longMatchAlertMin = parseBoundedInt(input?.longMatchAlertMin, 15, 1, 180);
   const scoreReminderMin = parseBoundedInt(input?.scoreReminderMin, 3, 1, 60);
 
+  const rawVenueId = input?.venueId !== undefined && input?.venueId !== null ? Number(input.venueId) : null;
+  let venueId = null;
+  if (rawVenueId !== null && Number.isInteger(rawVenueId) && rawVenueId > 0) {
+    const venue = await db
+      .select({ id: venues.id })
+      .from(venues)
+      .where(eq(venues.id, rawVenueId))
+      .get();
+    if (!venue) {
+      throw new EndpointError('Выбранное место не найдено', { code: 'VENUE_NOT_FOUND' });
+    }
+    venueId = venue.id;
+  }
+
   const hydratedCreator = await upsertUser(tgUser);
 
   const [created] = await db
@@ -107,6 +121,7 @@ export default async function (input, ctx) {
     .values({
       name,
       creatorTgId: tgUser.id,
+      venueId,
       status: 'REGISTRATION',
       currentRound: 0,
       tablesCount,

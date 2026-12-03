@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { BookmarkPlus, ChevronLeft, ChevronRight, Loader2, Radio } from 'lucide-react';
-import type { CreateTournamentForm, PlayoffFormat } from '../types';
+import type { CreateTournamentForm, PlayoffFormat, Venue } from '../types';
 import { buildTournamentNameWithDate, extractTournamentNamePrefix } from '../utils/date';
 import { haptic } from '../utils/telegram';
 import { TOURNAMENT_MODE_CATALOG } from './InfoTooltip';
@@ -20,6 +20,7 @@ type PresetSettingsPayload = Partial<TournamentSettingsState> & { namePrefix?: s
 
 interface Props {
   defaultName: string;
+  selectedVenue?: Venue | null;
   initialSettings?: PresetSettingsPayload;
   initialStepIndex?: number;
   onSubmit: (form: CreateTournamentForm) => Promise<void>;
@@ -91,6 +92,7 @@ function extractPresetSettings(s: TournamentSettingsState): PresetSettingsPayloa
 /** Постраничный мастер создания нового турнира. */
 export const CreateTournamentView: React.FC<Props> = ({
   defaultName,
+  selectedVenue = null,
   initialSettings,
   initialStepIndex = 0,
   onSubmit,
@@ -206,6 +208,7 @@ export const CreateTournamentView: React.FC<Props> = ({
     try {
       await onSubmit({
         name: settings.name.trim() || defaultName,
+        venueId: selectedVenue?.id ?? null,
         tables: settings.tablesCount,
         autoRounds: isElimination ? false : settings.autoRounds,
         rollingTables:
@@ -271,6 +274,15 @@ export const CreateTournamentView: React.FC<Props> = ({
 
   const summaryRows = [
     { label: 'Название', value: settings.name.trim() || defaultName, jumpTo: 0 },
+    ...(selectedVenue
+      ? [
+          {
+            label: 'Место',
+            value: `${selectedVenue.name} (${selectedVenue.city})`,
+            jumpTo: 0,
+          },
+        ]
+      : []),
     {
       label: 'Формат',
       value: `${selectedModeMeta.emoji} ${selectedModeMeta.title} (${teamLabel}${formatExtra})`,

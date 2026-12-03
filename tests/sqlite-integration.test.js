@@ -52,6 +52,7 @@ function initSqliteSchema(conn) {
       table_config TEXT,
       public_token TEXT,
       public_path TEXT,
+      venue_id INTEGER,
       started_at INTEGER,
       finished_at INTEGER,
       created_at INTEGER DEFAULT (unixepoch())
@@ -101,6 +102,7 @@ function initSqliteSchema(conn) {
     CREATE TABLE club_players (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       owner_tg_id INTEGER NOT NULL,
+      venue_id INTEGER,
       name TEXT NOT NULL,
       tg_id INTEGER,
       dyp_role TEXT,
@@ -108,6 +110,23 @@ function initSqliteSchema(conn) {
       player_position TEXT,
       created_at INTEGER DEFAULT (unixepoch())
     );
+    CREATE TABLE venues (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      city TEXT NOT NULL,
+      name TEXT NOT NULL,
+      address TEXT,
+      yandex_uri TEXT,
+      creator_tg_id INTEGER NOT NULL,
+      created_at INTEGER DEFAULT (unixepoch())
+    );
+    CREATE TABLE api_usage (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      service TEXT NOT NULL,
+      day_key TEXT NOT NULL,
+      count INTEGER NOT NULL DEFAULT 0,
+      updated_at INTEGER DEFAULT (unixepoch())
+    );
+    CREATE UNIQUE INDEX uniq_api_usage_service_day ON api_usage (service, day_key);
     CREATE TABLE tournament_admins (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       tournament_id INTEGER NOT NULL,
@@ -134,6 +153,9 @@ function initSqliteSchema(conn) {
     );
     CREATE INDEX IF NOT EXISTS idx_tournaments_creator ON tournaments (creator_tg_id);
     CREATE INDEX IF NOT EXISTS idx_tournaments_status ON tournaments (status);
+    CREATE INDEX IF NOT EXISTS idx_tournaments_venue ON tournaments (venue_id);
+    CREATE INDEX IF NOT EXISTS idx_club_players_venue ON club_players (venue_id);
+    CREATE INDEX IF NOT EXISTS idx_venues_city ON venues (city);
     CREATE INDEX IF NOT EXISTS idx_tp_tournament ON tournament_players (tournament_id);
     CREATE INDEX IF NOT EXISTS idx_tp_tg_id ON tournament_players (tg_id);
     CREATE INDEX IF NOT EXISTS idx_matches_tournament_round ON matches (tournament_id, stage, round_number);
@@ -202,6 +224,9 @@ function compileWhere(node, params) {
   }
   if (node.kind === 'isNotNull') {
     return `${node.col.colName} IS NOT NULL`;
+  }
+  if (node.kind === 'isNull') {
+    return `${node.col.colName} IS NULL`;
   }
   if (node.kind === 'inArray') {
     if (!node.vals.length) return '1=0';
@@ -472,6 +497,8 @@ vi.mock('sdk/db', () => {
     or: (...conds) => ({ kind: 'or', conds }),
     inArray: (col, vals) => ({ kind: 'inArray', col, vals }),
     isNotNull: (col) => ({ kind: 'isNotNull', col }),
+    isNull: (col) => ({ kind: 'isNull', col }),
+    asc: (col) => ({ col, dir: 'ASC' }),
     desc: (col) => ({ col, dir: 'DESC' }),
     sql: (strings, ...values) => ({ kind: 'sql', strings, values }),
   };
@@ -1752,5 +1779,71 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
       isPublic: true,
       isMine: false,
     });
+  });
+
+  it('isolates clubPlayers roster per venue and enforces daily quota on searchVenues', async () => {
+    const { default: createVenue } = await import('../tgcloud/endpoints/createVenue.js');
+    const { default: searchVenues } = await import('../tgcloud/endpoints/searchVenues.js');
+    const { default: createTournament } = await import('../tgcloud/endpoints/createTournament.js');
+    const { default: joinTournament } = await import('../tgcloud/endpoints/joinTournament.js');
+    const { default: manageClubPlayer } = await import('../tgcloud/endpoints/manageClubPlayer.js');
+    const { default: getState } = await import('../tgcloud/endpoints/getState.js');
+
+    const orgMskCtx = { initData: { user: { id: 9101, first_name: 'Олег', username: 'oleg' } } };
+    const orgSpbCtx = { initData: { user: { id: 9102, first_name: 'Игорь', username: 'igor' } } };
+    const playerMskCtx = { initData: { user: { id: 9103, first_name: 'Антон', username: 'anton_msk' } } };
+    const playerSpbCtx = { initData: { user: { id: 9104, first_name: 'Денис', username: 'denis_spb' } } };
+
+    const vMsk = await createVenue(
+      { city: 'Москва', name: 'Бар Дружба', address: 'Покровка, 14' },
+      orgMskCtx
+    );
+    const vMskDup = await createVenue(
+      { city: 'Москва', name: 'бар дружба', address: 'Покровка, 14' },
+      orgSpbCtx
+    );
+    expect(vMskDup.alreadyExists).toBe(true);
+    expect(vMskDup.venue.id).toBe(vMsk.venue.id);
+
+    const vSpb = await createVenue(
+      { city: 'Санкт-Петербург', name: 'Клуб Кикер', address: 'Невский, 10' },
+      orgSpbCtx
+    );
+
+    const tMsk = await createTournament(
+      { name: 'Москва Вечер', venueId: vMsk.venue.id, tables: 2, dypMode: 'monster' },
+      orgMskCtx
+    );
+    const tSpb = await createTournament(
+      { name: 'Питер Вечер', venueId: vSpb.venue.id, tables: 2, dypMode: 'monster' },
+      orgSpbCtx
+    );
+
+    await joinTournament({ tournamentId: tMsk.tournament.id }, playerMskCtx);
+    await joinTournament({ tournamentId: tSpb.tournament.id }, playerSpbCtx);
+
+    const stateMsk = await getState({ tournamentId: tMsk.tournament.id }, orgMskCtx);
+    const stateSpb = await getState({ tournamentId: tSpb.tournament.id }, orgSpbCtx);
+
+    expect(stateMsk.clubPlayers.map((p) => p.name)).toEqual(['Антон']);
+    expect(stateSpb.clubPlayers.map((p) => p.name)).toEqual(['Денис']);
+
+    // manageClubPlayer with venueId adds to that venue only
+    const afterAddMsk = await manageClubPlayer(
+      { action: 'add', venueId: vMsk.venue.id, name: 'Гость Мск' },
+      orgMskCtx
+    );
+    expect(afterAddMsk.clubPlayers.map((p) => p.name)).toContain('Гость Мск');
+
+    const stateSpbAfter = await getState({ tournamentId: tSpb.tournament.id }, orgSpbCtx);
+    expect(stateSpbAfter.clubPlayers.map((p) => p.name)).not.toContain('Гость Мск');
+
+    // searchVenues returns NO_KEY fallback when placeholder key is present and respects short queries
+    const shortRes = await searchVenues({ city: 'Москва', query: 'Ба' }, orgMskCtx);
+    expect(shortRes.results).toEqual([]);
+
+    const noKeyRes = await searchVenues({ city: 'Москва', query: 'Дружба' }, orgMskCtx);
+    expect(noKeyRes.unavailable).toBe(true);
+    expect(noKeyRes.results).toEqual([]);
   });
 });

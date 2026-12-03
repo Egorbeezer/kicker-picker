@@ -497,12 +497,28 @@ export function useAppController() {
   const handleManageClubPlayer = useCallback(
     (params: { action: 'list' | 'add' | 'delete'; id?: number; name?: string }) =>
       runLocked('Обновляем список игроков...', async () => {
-        const res = await apiClient.manageClubPlayer(params);
+        const venueId = appState?.activeTournament?.tournament?.venueId ?? null;
+        const res = await apiClient.manageClubPlayer({ ...params, venueId });
         setAppState((prev) => (prev ? { ...prev, clubPlayers: res.clubPlayers } : prev));
         if (params.action === 'add') notify('Игрок добавлен в клуб');
         else if (params.action === 'delete') notify('Игрок удалён из клуба');
       }),
-    [runLocked]
+    [runLocked, appState?.activeTournament?.tournament?.venueId]
+  );
+
+  const handleCreateVenue = useCallback(
+    async (params: {
+      city: string;
+      name: string;
+      address?: string | null;
+      yandexUri?: string | null;
+    }) => {
+      const res = await apiClient.createVenue(params);
+      setAppState((prev) => (prev ? { ...prev, venues: res.venues } : prev));
+      notify(res.alreadyExists ? 'Место уже есть в базе — выбрали его' : 'Место добавлено');
+      return res.venue;
+    },
+    []
   );
 
   const handleSaveTournamentPreset = useCallback(
@@ -640,6 +656,7 @@ export function useAppController() {
     runAction,
     handleCreateTournament,
     handleManageClubPlayer,
+    handleCreateVenue,
     handleSaveTournamentPreset,
     handleSelectTournament,
   };

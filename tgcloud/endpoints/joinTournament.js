@@ -1,5 +1,5 @@
 import { db, EndpointError } from 'sdk';
-import { eq, and } from 'sdk/db';
+import { eq, and, isNull } from 'sdk/db';
 import { tournaments, tournamentPlayers, clubPlayers } from '../schema.js';
 import {
   upsertUser,
@@ -9,6 +9,45 @@ import {
 } from '../lib/helpers.js';
 
 async function saveJoinedPlayerToClubRoster(tournament, tgUser, displayName, hydratedUser) {
+  const normalizedName = displayName.trim().toLowerCase();
+  const tournamentVenueId = tournament.venueId ? Number(tournament.venueId) : null;
+
+  if (tournamentVenueId) {
+    const existingVenueRoster = await db
+      .select()
+      .from(clubPlayers)
+      .where(eq(clubPlayers.venueId, tournamentVenueId))
+      .all();
+
+    const byTgId = existingVenueRoster.find((c) => Number(c.tgId) === Number(tgUser.id));
+    if (byTgId) return;
+
+    const byNameWithoutTg = existingVenueRoster.find(
+      (c) => !c.tgId && String(c.name || '').trim().toLowerCase() === normalizedName
+    );
+    if (byNameWithoutTg) {
+      await db
+        .update(clubPlayers)
+        .set({
+          tgId: tgUser.id,
+          playerRank: hydratedUser?.playerRank ?? byNameWithoutTg.playerRank ?? null,
+          playerPosition: hydratedUser?.playerPosition ?? byNameWithoutTg.playerPosition ?? null,
+        })
+        .where(eq(clubPlayers.id, byNameWithoutTg.id));
+    } else {
+      await db.insert(clubPlayers).values({
+        ownerTgId: Number(tournament.creatorTgId) || tgUser.id,
+        venueId: tournamentVenueId,
+        name: displayName,
+        tgId: tgUser.id,
+        dypRole: null,
+        playerRank: hydratedUser?.playerRank ?? null,
+        playerPosition: hydratedUser?.playerPosition ?? null,
+      });
+    }
+    return;
+  }
+
   const ownerIds = [
     ...new Set(
       [
@@ -19,12 +58,11 @@ async function saveJoinedPlayerToClubRoster(tournament, tgUser, displayName, hyd
   ];
   if (ownerIds.length === 0) return;
 
-  const normalizedName = displayName.trim().toLowerCase();
   for (const ownerTgId of ownerIds) {
     const existingClub = await db
       .select()
       .from(clubPlayers)
-      .where(eq(clubPlayers.ownerTgId, ownerTgId))
+      .where(and(eq(clubPlayers.ownerTgId, ownerTgId), isNull(clubPlayers.venueId)))
       .all();
 
     const byTgId = existingClub.find((c) => Number(c.tgId) === Number(tgUser.id));
@@ -45,6 +83,7 @@ async function saveJoinedPlayerToClubRoster(tournament, tgUser, displayName, hyd
     } else {
       await db.insert(clubPlayers).values({
         ownerTgId,
+        venueId: null,
         name: displayName,
         tgId: tgUser.id,
         dypRole: null,

@@ -86,6 +86,7 @@ export function sanitizeTournament(t) {
     useRank: Boolean(t.useRank),
     usePosition: Boolean(t.usePosition),
     publicPath: t.publicPath || null,
+    venueId: t.venueId ?? null,
   };
 }
 
