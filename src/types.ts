@@ -286,6 +286,7 @@ export interface SavedTournamentPreset {
   name: string;
   isPublic: boolean;
   settings: Partial<{
+    namePrefix: string;
     dypMode: DypMode;
     teamFormat: TeamFormat;
     tablesCount: number;

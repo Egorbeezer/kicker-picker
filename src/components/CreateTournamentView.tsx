@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { BookmarkPlus, ChevronLeft, ChevronRight, Loader2, Radio } from 'lucide-react';
 import type { CreateTournamentForm, PlayoffFormat } from '../types';
+import { buildTournamentNameWithDate, extractTournamentNamePrefix } from '../utils/date';
 import { haptic } from '../utils/telegram';
 import { TOURNAMENT_MODE_CATALOG } from './InfoTooltip';
 import { Modal } from './Modal';
@@ -15,15 +16,17 @@ import {
   type TournamentSettingsState,
 } from './TournamentSettingsFields';
 
+type PresetSettingsPayload = Partial<TournamentSettingsState> & { namePrefix?: string };
+
 interface Props {
   defaultName: string;
-  initialSettings?: Partial<TournamentSettingsState>;
+  initialSettings?: PresetSettingsPayload;
   initialStepIndex?: number;
   onSubmit: (form: CreateTournamentForm) => Promise<void>;
   onSavePreset?: (payload: {
     name: string;
     isPublic: boolean;
-    settings: Partial<TournamentSettingsState>;
+    settings: PresetSettingsPayload;
   }) => Promise<void>;
   onCancel?: () => void;
   busy: boolean;
@@ -73,10 +76,14 @@ const PRESET_SETTING_KEYS: Array<keyof TournamentSettingsState> = [
   'scoreReminderMin',
 ];
 
-function extractPresetSettings(s: TournamentSettingsState): Partial<TournamentSettingsState> {
-  const out: Partial<TournamentSettingsState> = {};
+function extractPresetSettings(s: TournamentSettingsState): PresetSettingsPayload {
+  const out: PresetSettingsPayload = {};
   for (const key of PRESET_SETTING_KEYS) {
     (out as Record<string, unknown>)[key] = s[key];
+  }
+  const namePrefix = extractTournamentNamePrefix(s.name);
+  if (namePrefix) {
+    out.namePrefix = namePrefix;
   }
   return out;
 }
@@ -91,35 +98,42 @@ export const CreateTournamentView: React.FC<Props> = ({
   onCancel,
   busy,
 }) => {
-  const buildInitialState = (): TournamentSettingsState => ({
-    name: defaultName,
-    tablesCount: 2,
-    disabledTables: [],
-    autoRounds: true,
-    rollingTables: false,
-    dypMode: 'monster',
-    teamFormat: 'pairs',
-    roundRobinLoops: 1,
-    losLives: 3,
-    useBuckets: false,
-    useRank: false,
-    usePosition: false,
-    targetScore: 7,
-    winByTwo: false,
-    maxScore: 9,
-    playoffSize: 8,
-    thirdPlaceMatch: true,
-    playoffFormat: 'best_of_3',
-    playoffTargetScore: 5,
-    playoffWinByTwo: false,
-    playoffMaxScore: 7,
-    longMatchAlertMin: 15,
-    scoreReminderMin: 3,
-    ...initialSettings,
-  });
+  const buildInitialState = (): TournamentSettingsState => {
+    const resolvedName =
+      initialSettings?.name ??
+      (initialSettings?.namePrefix?.trim()
+        ? buildTournamentNameWithDate(initialSettings.namePrefix)
+        : defaultName);
+    return {
+      tablesCount: 2,
+      disabledTables: [],
+      autoRounds: true,
+      rollingTables: false,
+      dypMode: 'monster',
+      teamFormat: 'pairs',
+      roundRobinLoops: 1,
+      losLives: 3,
+      useBuckets: false,
+      useRank: false,
+      usePosition: false,
+      targetScore: 7,
+      winByTwo: false,
+      maxScore: 9,
+      playoffSize: 8,
+      thirdPlaceMatch: true,
+      playoffFormat: 'best_of_3',
+      playoffTargetScore: 5,
+      playoffWinByTwo: false,
+      playoffMaxScore: 7,
+      longMatchAlertMin: 15,
+      scoreReminderMin: 3,
+      ...initialSettings,
+      name: resolvedName,
+    };
+  };
 
   const [settings, setSettings] = useState<TournamentSettingsState>(buildInitialState);
-  const [baselineSettings, setBaselineSettings] = useState<Partial<TournamentSettingsState>>(() =>
+  const [baselineSettings, setBaselineSettings] = useState<PresetSettingsPayload>(() =>
     extractPresetSettings(buildInitialState())
   );
   const [liveEnabled, setLiveEnabled] = useState(true);
@@ -132,10 +146,12 @@ export const CreateTournamentView: React.FC<Props> = ({
   const submitLockRef = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const hasSettingsChanged = useMemo(
-    () => PRESET_SETTING_KEYS.some((key) => settings[key] !== baselineSettings[key]),
-    [settings, baselineSettings]
-  );
+  const hasSettingsChanged = useMemo(() => {
+    const currentPrefix = extractTournamentNamePrefix(settings.name);
+    const basePrefix = baselineSettings.namePrefix || '';
+    if (currentPrefix !== basePrefix) return true;
+    return PRESET_SETTING_KEYS.some((key) => settings[key] !== baselineSettings[key]);
+  }, [settings, baselineSettings]);
 
   const isLocked = busy || submitting;
   const selectedModeMeta =

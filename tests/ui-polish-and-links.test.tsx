@@ -1351,4 +1351,107 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
       r.unmount();
     });
   });
+
+  it('extracts tournament name prefix before date when saving preset and substitutes current date when applying preset', async () => {
+    const { extractTournamentNamePrefix, buildTournamentNameWithDate, formatDateRu } = await import(
+      '../src/utils/date'
+    );
+    expect(extractTournamentNamePrefix('Дружба DYP 03.12.2026')).toBe('Дружба DYP');
+    expect(extractTournamentNamePrefix('Пятничный кикер 03.12')).toBe('Пятничный кикер');
+    expect(extractTournamentNamePrefix('Кубок 2026-12-03')).toBe('Кубок');
+    expect(extractTournamentNamePrefix('Без даты')).toBe('Без даты');
+    expect(buildTournamentNameWithDate('Дружба DYP', new Date(2026, 11, 5))).toBe('Дружба DYP 05.12.2026');
+
+    const env = installTestDom();
+    cleanupDom = env.cleanup;
+    const { CreateTournamentView } = await import('../src/components/CreateTournamentView');
+
+    const c = document.createElement('div');
+    document.body.appendChild(c);
+    const r = createRoot(c);
+    const onSavePreset = vi.fn().mockResolvedValue(undefined);
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const todayStr = formatDateRu(new Date());
+
+    // Открываем мастер с датой в названии и меняем префикс названия
+    await act(async () => {
+      r.render(
+        <CreateTournamentView
+          defaultName={`Турнир ${todayStr}`}
+          busy={false}
+          onSubmit={onSubmit}
+          onSavePreset={onSavePreset}
+        />
+      );
+    });
+
+    const titleInput = c.querySelector('input[type="text"]') as HTMLInputElement;
+    expect(titleInput).not.toBeNull();
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(titleInput), 'value')?.set;
+      setter?.call(titleInput, 'Клубный DYP 01.01.2025');
+      const tracker = (titleInput as unknown as { _valueTracker?: { setValue: (v: string) => void } })._valueTracker;
+      tracker?.setValue('');
+      titleInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+      titleInput.dispatchEvent(new window.Event('change', { bubbles: true }));
+    });
+
+    const step4Btn = Array.from(c.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('4. Запуск')
+    ) as HTMLButtonElement;
+    await act(async () => {
+      step4Btn.click();
+    });
+
+    const savePresetBtn = c.querySelector('[data-testid="save-preset-btn"]') as HTMLButtonElement;
+    expect(savePresetBtn).not.toBeNull();
+    await act(async () => {
+      savePresetBtn.click();
+    });
+
+    const presetInput = c.querySelector('#preset-name-input') as HTMLInputElement;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(presetInput), 'value')?.set;
+      setter?.call(presetInput, 'Клубный пресет');
+      const tracker = (presetInput as unknown as { _valueTracker?: { setValue: (v: string) => void } })._valueTracker;
+      tracker?.setValue('');
+      presetInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+      presetInput.dispatchEvent(new window.Event('change', { bubbles: true }));
+    });
+
+    const confirmBtn = c.querySelector('[data-testid="confirm-save-preset-btn"]') as HTMLButtonElement;
+    await act(async () => {
+      confirmBtn.click();
+    });
+
+    expect(onSavePreset).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Клубный пресет',
+        settings: expect.objectContaining({
+          namePrefix: 'Клубный DYP',
+        }),
+      })
+    );
+
+    // При применении пресета с namePrefix подставляется текущая дата
+    await act(async () => {
+      r.render(
+        <CreateTournamentView
+          key="applied-preset"
+          defaultName={`Турнир ${todayStr}`}
+          initialSettings={{ namePrefix: 'Клубный DYP', tablesCount: 3 }}
+          initialStepIndex={3}
+          busy={false}
+          onSubmit={onSubmit}
+          onSavePreset={onSavePreset}
+        />
+      );
+    });
+
+    expect(c.textContent).toContain(`Клубный DYP ${todayStr}`);
+
+    await act(async () => {
+      r.unmount();
+    });
+  });
 });

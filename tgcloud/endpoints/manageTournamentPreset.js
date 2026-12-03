@@ -3,6 +3,7 @@ import { eq, or, desc } from 'sdk/db';
 import { tournamentPresets } from '../schema.js';
 
 const PRESET_SETTING_KEYS = [
+  'namePrefix',
   'dypMode',
   'teamFormat',
   'tablesCount',
@@ -31,7 +32,12 @@ function sanitizePresetSettings(raw) {
   const out = {};
   for (const key of PRESET_SETTING_KEYS) {
     if (raw[key] !== undefined) {
-      out[key] = raw[key];
+      if (key === 'namePrefix') {
+        const cleanPrefix = String(raw[key] ?? '').trim().slice(0, 80);
+        if (cleanPrefix) out.namePrefix = cleanPrefix;
+      } else {
+        out[key] = raw[key];
+      }
     }
   }
   return out;

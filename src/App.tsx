@@ -85,7 +85,7 @@ export default function App() {
   const [createStep, setCreateStep] = useState<'presets' | 'wizard'>('presets');
   const [createPreset, setCreatePreset] = useState<{
     id: string;
-    settings: Partial<TournamentSettingsState>;
+    settings: Partial<TournamentSettingsState> & { namePrefix?: string };
     stepIndex: number;
   } | null>(null);
 

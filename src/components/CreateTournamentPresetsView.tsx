@@ -10,7 +10,7 @@ export interface TournamentPreset {
   name: string;
   isPublic: boolean;
   isMine?: boolean;
-  settings: Partial<TournamentSettingsState>;
+  settings: Partial<TournamentSettingsState> & { namePrefix?: string };
   summaryItems: string[];
 }
 

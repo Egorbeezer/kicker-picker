@@ -28,6 +28,25 @@ export function formatDateRu(val?: string | number | Date | null): string {
   return `${dd}.${mm}.${yyyy}`;
 }
 
+/** Извлекает часть названия турнира до даты (DD.MM.YYYY, DD.MM, YYYY-MM-DD и т.п.). */
+export function extractTournamentNamePrefix(name: string): string {
+  const trimmed = String(name || '').trim();
+  if (!trimmed) return '';
+  const dateMatch = /(?:^|\s)(?:\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?|\d{4}[./-]\d{1,2}[./-]\d{1,2})(?=\s|$)/.exec(
+    trimmed
+  );
+  if (!dateMatch) return trimmed;
+  return trimmed.slice(0, dateMatch.index).trim();
+}
+
+/** Подставляет текущую дату после сохранённого префикса названия турнира. */
+export function buildTournamentNameWithDate(prefix: string, date: Date = new Date()): string {
+  const cleanPrefix = String(prefix || '').trim();
+  const dateStr = formatDateRu(date);
+  if (!cleanPrefix) return dateStr;
+  return dateStr ? `${cleanPrefix} ${dateStr}` : cleanPrefix;
+}
+
 export function formatTimeHm(val?: string | number | Date | null): string {
   const d = toValidDate(val);
   if (!d) return '';
