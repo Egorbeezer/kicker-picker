@@ -432,18 +432,10 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
                 })}
               </div>
             ) : (
-              <div className="bg-[var(--bg-2)] border border-[var(--border)] rounded-2xl p-4 text-center space-y-2">
+              <div className="bg-[var(--bg-2)] border border-[var(--border)] rounded-2xl p-4 text-center">
                 <p className="text-xs text-[var(--text-muted)]">
                   В этом городе пока нет сохранённых мест.
                 </p>
-                <button
-                  type="button"
-                  onClick={openAddModal}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--bg-3)] border border-[var(--border-strong)] text-xs font-bold text-[var(--text)] active:scale-95 transition-transform"
-                >
-                  <Plus size={14} />
-                  Добавить первое место
-                </button>
               </div>
             )}
           </div>
