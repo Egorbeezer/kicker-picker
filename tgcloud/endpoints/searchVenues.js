@@ -115,6 +115,9 @@ export default async function (input, ctx) {
   try {
     const res = await fetch(`https://suggest-maps.yandex.ru/v1/suggest?${queryString}`);
     if (!res.ok) {
+      if (res.status === 429 || res.status === 403) {
+        return { results: [], limitReached: true, reason: `HTTP_${res.status}` };
+      }
       return { results: [], unavailable: true, reason: `HTTP_${res.status}` };
     }
     const data = await res.json();

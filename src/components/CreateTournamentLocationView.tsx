@@ -47,7 +47,9 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
   const [yandexQuery, setYandexQuery] = useState('');
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [searchingYandex, setSearchingYandex] = useState(false);
-  const [yandexHint, setYandexHint] = useState<string | null>(null);
+  const [yandexStatus, setYandexStatus] = useState<
+    'idle' | 'not_found' | 'limit_reached' | 'rate_limited' | 'error'
+  >('idle');
   const [placeName, setPlaceName] = useState('');
   const [placeAddress, setPlaceAddress] = useState('');
   const [placeUri, setPlaceUri] = useState<string | null>(null);
@@ -55,6 +57,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const clientCacheRef = useRef<Map<string, PlaceSuggestion[]>>(new Map());
+  const placeNameInputRef = useRef<HTMLInputElement>(null);
 
   const cityOptions = useMemo(() => {
     const seen = new Set<string>();
@@ -88,12 +91,12 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
   }, [venues, activeCity]);
 
   useEffect(() => {
-    if (!addOpen) return;
+    if (!addOpen || yandexStatus === 'limit_reached') return;
     const q = yandexQuery.trim();
     if (q.length < 3) {
       setSuggestions([]);
       setSearchingYandex(false);
-      setYandexHint(null);
+      setYandexStatus('idle');
       return;
     }
 
@@ -102,32 +105,36 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
     if (cached) {
       setSuggestions(cached);
       setSearchingYandex(false);
-      setYandexHint(cached.length === 0 ? 'Ничего не найдено. Введите название и адрес вручную' : null);
+      setYandexStatus(cached.length === 0 ? 'not_found' : 'idle');
       return;
     }
 
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       setSearchingYandex(true);
-      setYandexHint(null);
+      setYandexStatus('idle');
       try {
         const res = await apiClient.searchVenues({ city: activeCity, query: q });
         if (cancelled) return;
         const items = Array.isArray(res?.results) ? res.results : [];
-        if (res?.limitReached || res?.unavailable) {
+        if (res?.limitReached) {
           setSuggestions([]);
-          setYandexHint('Поиск временно недоступен. Введите название и адрес вручную');
+          setYandexStatus('limit_reached');
+        } else if (res?.rateLimited) {
+          setSuggestions([]);
+          setYandexStatus('rate_limited');
+        } else if (res?.unavailable) {
+          setSuggestions([]);
+          setYandexStatus('error');
         } else {
           clientCacheRef.current.set(cacheKey, items);
           setSuggestions(items);
-          setYandexHint(
-            items.length === 0 ? 'Ничего не найдено. Введите название и адрес вручную' : null
-          );
+          setYandexStatus(items.length === 0 ? 'not_found' : 'idle');
         }
       } catch {
         if (!cancelled) {
           setSuggestions([]);
-          setYandexHint('Не удалось загрузить подсказки. Введите вручную');
+          setYandexStatus('error');
         }
       } finally {
         if (!cancelled) setSearchingYandex(false);
@@ -138,18 +145,29 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [addOpen, yandexQuery, activeCity]);
+  }, [addOpen, yandexQuery, activeCity, yandexStatus]);
 
   const openAddModal = () => {
     haptic('light');
     setYandexQuery('');
     setSuggestions([]);
-    setYandexHint(null);
+    setYandexStatus('idle');
     setPlaceName('');
     setPlaceAddress('');
     setPlaceUri(null);
     setSaveError(null);
     setAddOpen(true);
+  };
+
+  const handleManualFill = () => {
+    haptic('light');
+    if (!placeName.trim() && yandexQuery.trim()) {
+      setPlaceName(yandexQuery.trim().slice(0, 80));
+    }
+    setSuggestions([]);
+    window.setTimeout(() => {
+      placeNameInputRef.current?.focus();
+    }, 50);
   };
 
   const handleSelectSuggestion = (item: PlaceSuggestion) => {
@@ -159,7 +177,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
     setPlaceUri(item.uri);
     setSuggestions([]);
     setYandexQuery('');
-    setYandexHint(null);
+    setYandexStatus('idle');
   };
 
   const handleSavePlace = async () => {
@@ -357,32 +375,83 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
           title={`Новое место · ${activeCity}`}
         >
         <div className="space-y-3">
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-[var(--text-muted)]">
-              Поиск на Яндекс Картах
-            </label>
-            <div className="relative">
-              <Search
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
-              />
-              <input
-                type="text"
-                value={yandexQuery}
-                onChange={(e) => setYandexQuery(e.target.value)}
-                placeholder="Название бара или адрес (от 3 букв)"
-                className="w-full h-10 pl-9 pr-8 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
-              />
-              {searchingYandex && (
-                <Loader2
-                  size={15}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-[var(--accent)]"
-                />
-              )}
-            </div>
+          <div className="space-y-2">
+            {yandexStatus !== 'limit_reached' && (
+              <>
+                <label className="block text-xs font-semibold text-[var(--text-muted)]">
+                  Поиск на Яндекс Картах
+                </label>
+                <div className="relative">
+                  <Search
+                    size={15}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
+                  />
+                  <input
+                    type="text"
+                    value={yandexQuery}
+                    onChange={(e) => setYandexQuery(e.target.value)}
+                    placeholder="Название бара или адрес (от 3 букв)"
+                    className="w-full h-10 pl-9 pr-8 rounded-xl bg-[var(--bg-3)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
+                  />
+                  {searchingYandex && (
+                    <Loader2
+                      size={15}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-[var(--accent)]"
+                    />
+                  )}
+                </div>
+              </>
+            )}
 
-            {yandexHint && (
-              <p className="text-[11px] text-[var(--text-muted)]">{yandexHint}</p>
+            {yandexStatus === 'limit_reached' && (
+              <div className="rounded-xl bg-[var(--bg-3)] border border-[var(--border)] p-3 space-y-2">
+                <p className="text-xs text-[var(--text)] font-medium">
+                  Дневной лимит поиска на Яндекс Картах исчерпан. Заполните название и адрес вручную.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleManualFill}
+                  className="text-xs font-bold text-[var(--accent-text)]"
+                >
+                  Ввести вручную имя и адрес
+                </button>
+              </div>
+            )}
+
+            {yandexStatus === 'not_found' && (
+              <div className="rounded-xl bg-[var(--bg-3)] border border-[var(--border)] p-3 space-y-2">
+                <p className="text-xs text-[var(--text)] font-medium">
+                  Место «{yandexQuery.trim()}» не найдено на Яндекс Картах.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleManualFill}
+                  className="text-xs font-bold text-[var(--accent-text)]"
+                >
+                  Ввести вручную имя и адрес
+                </button>
+              </div>
+            )}
+
+            {yandexStatus === 'rate_limited' && (
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Слишком частые запросы. Подождите пару секунд или введите данные вручную ниже.
+              </p>
+            )}
+
+            {yandexStatus === 'error' && (
+              <div className="rounded-xl bg-[var(--bg-3)] border border-[var(--border)] p-3 space-y-2">
+                <p className="text-xs text-[var(--text)] font-medium">
+                  Поиск на Яндекс Картах временно недоступен.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleManualFill}
+                  className="text-xs font-bold text-[var(--accent-text)]"
+                >
+                  Ввести вручную имя и адрес
+                </button>
+              </div>
             )}
 
             {suggestions.length > 0 && (
@@ -413,6 +482,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
               Название места
             </label>
             <input
+              ref={placeNameInputRef}
               type="text"
               value={placeName}
               onChange={(e) => setPlaceName(e.target.value)}
