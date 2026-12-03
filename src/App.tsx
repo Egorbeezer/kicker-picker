@@ -487,6 +487,7 @@ export default function App() {
             <HomeView
               tournaments={homeTournaments}
               currentTournamentId={null}
+              currentUserId={appState?.user?.id ?? null}
               playerProfile={appState?.playerProfile ?? null}
               playerRank={appState?.user?.playerRank ?? null}
               playerPosition={appState?.user?.playerPosition ?? null}
@@ -502,6 +503,7 @@ export default function App() {
             <HomeView
               tournaments={homeTournaments}
               currentTournamentId={snapshot.tournament.id}
+              currentUserId={appState?.user?.id ?? null}
               playerProfile={appState?.playerProfile ?? null}
               playerRank={appState?.user?.playerRank ?? null}
               playerPosition={appState?.user?.playerPosition ?? null}

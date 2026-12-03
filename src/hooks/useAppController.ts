@@ -4,6 +4,7 @@ import { installFullscreenInsets, installKeyboardInset, notify } from '../utils/
 import { detectSnapshotNotifications, type UnreadDots } from '../utils/snapshotNotifications';
 import { installSingleInstanceSync, type SingleInstanceController } from '../utils/singleInstance';
 import { applyTheme, currentTheme, hydrateSavedTheme, type Theme } from '../utils/theme';
+import { getUnfinishedPastTournamentInfo } from '../utils/date';
 import type {
   AppStateResponse,
   CreateTournamentForm,
@@ -67,6 +68,7 @@ export function useAppController() {
   snapshotVersionRef.current = appState?.activeTournament?.snapshotVersion ?? null;
   const consecutivePollErrorsRef = useRef(0);
   const pollToastShownRef = useRef(false);
+  const staleToastShownRef = useRef(false);
 
   const processIncomingSnapshot = useCallback(
     (nextSnap: TournamentSnapshot | null, isBackground: boolean, currentUserId?: number | null) => {
@@ -616,6 +618,45 @@ export function useAppController() {
     },
     [runLocked]
   );
+
+  useEffect(() => {
+    if (!appState || staleToastShownRef.current) return;
+    const uid = appState.user?.id;
+    if (!uid) return;
+    const list =
+      appState.tournamentHistory && appState.tournamentHistory.length > 0
+        ? appState.tournamentHistory
+        : appState.tournaments || [];
+    const staleAdmin = list.filter((t) => {
+      if (!getUnfinishedPastTournamentInfo(t).isPastUnfinished) return false;
+      return (
+        Number(t.creatorTgId) === Number(uid) ||
+        (Array.isArray(t.coAdminTgIds) && t.coAdminTgIds.map(Number).includes(Number(uid)))
+      );
+    });
+    if (staleAdmin.length === 0) return;
+    staleToastShownRef.current = true;
+    const target = staleAdmin[0];
+    const info = getUnfinishedPastTournamentInfo(target);
+    const message =
+      staleAdmin.length === 1
+        ? info.isYesterday
+          ? `Вчерашний турнир «${target.name}» не завершён`
+          : `Турнир «${target.name}» от ${info.dateLabel} не завершён`
+        : `Не завершено прошлых турниров: ${staleAdmin.length}`;
+    notify(message, {
+      variant: 'default',
+      haptic: 'warning',
+      onClick: () => {
+        selectedTournamentIdRef.current = target.id;
+        setSelectedTournamentId(target.id);
+        setShowHome(false);
+        setMode('ADMIN');
+        setAdminTab('dashboard');
+        void fetchState(target.id);
+      },
+    });
+  }, [appState, fetchState]);
 
   const snapshot = appState?.activeTournament ?? null;
   const hideBottomNav = !snapshot;

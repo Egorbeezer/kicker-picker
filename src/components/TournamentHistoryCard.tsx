@@ -1,7 +1,7 @@
 import React from 'react';
-import { Calendar, ChevronRight, Loader2, Radio, Trophy, Users } from 'lucide-react';
+import { AlertTriangle, Calendar, ChevronRight, Loader2, Radio, Trophy, Users } from 'lucide-react';
 import type { TournamentHistoryItem } from '../types';
-import { formatDateRu } from '../utils/date';
+import { formatDateRu, getUnfinishedPastTournamentInfo } from '../utils/date';
 import { haptic } from '../utils/telegram';
 
 const STATUS_META: Record<string, { label: string; badgeCls: string }> = {
@@ -43,6 +43,7 @@ function formatTournamentDate(item: TournamentHistoryItem): string {
 interface Props {
   item: TournamentHistoryItem;
   isCurrent?: boolean;
+  isAdmin?: boolean;
   loading?: boolean;
   variant?: 'card' | 'row';
   onClick: () => void;
@@ -54,6 +55,7 @@ interface Props {
 export const TournamentHistoryCard: React.FC<Props> = ({
   item,
   isCurrent = false,
+  isAdmin = false,
   loading = false,
   variant = 'card',
   onClick,
@@ -61,6 +63,7 @@ export const TournamentHistoryCard: React.FC<Props> = ({
   const meta = STATUS_META[item.status] || STATUS_META.REGISTRATION;
   const dateLabel = formatTournamentDate(item);
   const modeTitle = MODE_LABELS[item.dypMode || 'monster'] || 'DYP';
+  const pastInfo = getUnfinishedPastTournamentInfo(item);
 
   if (variant === 'row') {
     return (
@@ -116,8 +119,13 @@ export const TournamentHistoryCard: React.FC<Props> = ({
         haptic('light');
         onClick();
       }}
+      data-past-unfinished={pastInfo.isPastUnfinished ? 'true' : undefined}
       className={`w-full text-left bg-[var(--card)] rounded-[24px] p-4 transition-colors duration-150 ease-out active:scale-[0.985] space-y-3 disabled:opacity-75 ${
-        isCurrent ? 'ring-1 ring-[var(--accent-text)]/40' : ''
+        pastInfo.isPastUnfinished
+          ? 'ring-1 ring-[var(--warn)]/75'
+          : isCurrent
+            ? 'ring-1 ring-[var(--accent-text)]/40'
+            : ''
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -153,6 +161,19 @@ export const TournamentHistoryCard: React.FC<Props> = ({
           </span>
         </div>
       </div>
+
+      {pastInfo.isPastUnfinished && (
+        <div
+          data-testid="past-unfinished-badge"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--warn-soft)] text-[var(--warn)] text-[11px] font-bold"
+        >
+          <AlertTriangle size={13} className="shrink-0" />
+          <span>
+            {pastInfo.isYesterday ? 'Вчерашний турнир' : `Турнир от ${pastInfo.dateLabel}`}
+            {isAdmin ? ' · нужно завершить' : ' · ещё не завершён'}
+          </span>
+        </div>
+      )}
 
       <div className="flex items-center justify-between text-xs">
         {item.myStats ? (

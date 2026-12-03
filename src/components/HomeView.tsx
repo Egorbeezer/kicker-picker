@@ -19,6 +19,7 @@ import { TournamentHistoryCard } from './TournamentHistoryCard';
 interface Props {
   tournaments: TournamentHistoryItem[];
   currentTournamentId: number | null;
+  currentUserId?: number | null;
   playerProfile?: PlayerGlobalProfile | null;
   playerRank?: PlayerRank | null;
   playerPosition?: PlayerPosition | null;
@@ -120,6 +121,7 @@ const AvgPointsSparkline: React.FC<{
 export const HomeView: React.FC<Props> = ({
   tournaments,
   currentTournamentId,
+  currentUserId = null,
   playerProfile,
   playerRank,
   playerPosition,
@@ -135,14 +137,23 @@ export const HomeView: React.FC<Props> = ({
   const activeTournaments = tournaments.filter((t) => t.status !== 'FINISHED');
   const finishedTournaments = tournaments.filter((t) => t.status === 'FINISHED');
 
-  const renderCard = (t: TournamentHistoryItem) => (
-    <TournamentHistoryCard
-      key={t.id}
-      item={t}
-      isCurrent={t.id === currentTournamentId}
-      onClick={() => onSelectTournament(t.id)}
-    />
-  );
+  const renderCard = (t: TournamentHistoryItem) => {
+    const isAdmin = Boolean(
+      currentUserId &&
+        (Number(t.creatorTgId) === Number(currentUserId) ||
+          (Array.isArray(t.coAdminTgIds) &&
+            t.coAdminTgIds.map(Number).includes(Number(currentUserId))))
+    );
+    return (
+      <TournamentHistoryCard
+        key={t.id}
+        item={t}
+        isCurrent={t.id === currentTournamentId}
+        isAdmin={isAdmin}
+        onClick={() => onSelectTournament(t.id)}
+      />
+    );
+  };
 
   return (
     <div className="space-y-5 pb-8">

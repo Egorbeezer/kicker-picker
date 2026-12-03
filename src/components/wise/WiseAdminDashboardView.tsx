@@ -10,9 +10,10 @@ import {
   Edit3,
   Check,
   X,
+  AlertTriangle,
 } from 'lucide-react';
 import type { MatchItem, TournamentSnapshot } from '../../types';
-import { getPlayoffPodium } from '../../utils/date';
+import { getPlayoffPodium, getUnfinishedPastTournamentInfo } from '../../utils/date';
 import { getMatchMaxPickerScore } from '../../utils/matchRules';
 import { haptic, notify } from '../../utils/telegram';
 import { shareImageFile } from '../../utils/share';
@@ -197,6 +198,53 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
         />
 
         {totalCount > 0 && <WiseProgressBar value={finishedCount} max={totalCount} />}
+
+        {(() => {
+          const pastInfo = getUnfinishedPastTournamentInfo(tournament);
+          if (!pastInfo.isPastUnfinished) return null;
+          const canQuickFinish =
+            (tournament.status === 'QUALIFICATION' &&
+              tournament.currentRound > 0 &&
+              allCurrentFinished) ||
+            (tournament.status === 'PLAYOFF' && playoffReadyToFinish);
+          return (
+            <div data-testid="past-unfinished-banner">
+              <WiseCard className="!bg-[var(--warn-soft)] border border-[var(--warn-border)] space-y-2.5">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle size={16} className="text-[var(--warn)] shrink-0 mt-0.5" />
+                  <div className="text-xs leading-snug text-[var(--text)]">
+                    <div className="font-bold text-[var(--warn)]">
+                      {pastInfo.isYesterday
+                        ? 'Турнир со вчерашнего дня не завершён'
+                        : `Турнир от ${pastInfo.dateLabel} не завершён`}
+                    </div>
+                    <div className="text-[var(--muted)] mt-0.5">
+                      {tournament.status === 'REGISTRATION'
+                        ? 'Матчи ещё не запускались: начните турнир или удалите его в настройках.'
+                        : tournament.status === 'PLAYOFF'
+                          ? playoffReadyToFinish
+                            ? 'Финал сыгран, можно завершить турнир.'
+                            : 'Завершите оставшиеся матчи плей-офф, чтобы закрыть турнир.'
+                          : allCurrentFinished && tournament.currentRound > 0
+                            ? 'Текущий раунд сыгран, можно завершить турнир.'
+                            : 'Закройте открытые матчи раунда, чтобы завершить турнир.'}
+                    </div>
+                  </div>
+                </div>
+                {canQuickFinish && (
+                  <WisePillButton
+                    variant="warn"
+                    disabled={busy}
+                    onClick={() => setConfirmFinish(true)}
+                    className="w-full py-2.5 text-xs"
+                  >
+                    <CheckCircle2 size={15} /> Завершить турнир
+                  </WisePillButton>
+                )}
+              </WiseCard>
+            </div>
+          );
+        })()}
 
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-[var(--text)]">

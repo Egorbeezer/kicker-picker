@@ -28,6 +28,46 @@ export function formatDateRu(val?: string | number | Date | null): string {
   return `${dd}.${mm}.${yyyy}`;
 }
 
+export interface UnfinishedPastTournamentInfo {
+  isPastUnfinished: boolean;
+  isYesterday: boolean;
+  dateLabel: string;
+}
+
+/**
+ * Проверяет, что турнир не завершён и был создан/запущен вчера или раньше (по локальной дате).
+ */
+export function getUnfinishedPastTournamentInfo(
+  tournament:
+    | {
+        status?: string | null;
+        startedAt?: string | number | Date | null;
+        createdAt?: string | number | Date | null;
+      }
+    | null
+    | undefined,
+  now: Date = new Date()
+): UnfinishedPastTournamentInfo {
+  if (!tournament || tournament.status === 'FINISHED') {
+    return { isPastUnfinished: false, isYesterday: false, dateLabel: '' };
+  }
+  const d = toValidDate(tournament.startedAt || tournament.createdAt);
+  if (!d) {
+    return { isPastUnfinished: false, isYesterday: false, dateLabel: '' };
+  }
+  const startOfItemDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  if (startOfItemDay >= startOfToday) {
+    return { isPastUnfinished: false, isYesterday: false, dateLabel: '' };
+  }
+  const diffDays = Math.round((startOfToday - startOfItemDay) / (24 * 60 * 60 * 1000));
+  return {
+    isPastUnfinished: true,
+    isYesterday: diffDays === 1,
+    dateLabel: formatDateRu(d),
+  };
+}
+
 /** Извлекает часть названия турнира до даты (DD.MM.YYYY, DD.MM, YYYY-MM-DD и т.п.). */
 export function extractTournamentNamePrefix(name: string): string {
   const trimmed = String(name || '').trim();

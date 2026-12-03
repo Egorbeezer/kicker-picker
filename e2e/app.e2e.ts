@@ -613,4 +613,58 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     expect(bridge.consoleErrors).toEqual([]);
     expect(bridge.pageErrors).toEqual([]);
   });
+
+  test('Вчерашний незавершённый турнир: показывает уведомление, баннер в админке и подсветку на Главной', async ({
+    page,
+  }) => {
+    const adminUser = {
+      id: 100,
+      first_name: 'Егор',
+      last_name: 'Админ',
+      username: 'egor_admin',
+      allows_write_to_pm: true,
+    };
+
+    const created = (await backend.callEndpoint(
+      'createTournament',
+      { name: 'Вчерашний кубок', tables: 1, dypMode: 'monster', targetScore: 5, autoRounds: false },
+      adminUser
+    )) as { tournament: { id: number } };
+    const tid = created.tournament.id;
+
+    for (const g of ['Игрок 1', 'Игрок 2', 'Игрок 3', 'Игрок 4']) {
+      await backend.callEndpoint('addGuestPlayer', { tournamentId: tid, name: g }, adminUser);
+    }
+    await backend.callEndpoint('startRound', { tournamentId: tid }, adminUser);
+
+    // Сдвигаем дату старта/создания на вчера 23:59 (всегда вчерашний день и <24ч до автозавершения)
+    const now = new Date();
+    const yesterdayLateSec = Math.floor(
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59, 0).getTime() / 1000
+    );
+    backend
+      .getSqlite()
+      .prepare('UPDATE tournaments SET started_at = ?, created_at = ? WHERE id = ?')
+      .run(yesterdayLateSec, yesterdayLateSec, tid);
+
+    const bridge = await attachTelegramBridge(page, backend, adminUser);
+    await page.goto('/');
+
+    // 1. Уведомление-тост при входе
+    await expect(page.getByText('Вчерашний турнир «Вчерашний кубок» не завершён')).toBeVisible();
+
+    // 2. Баннер в админке турнира
+    const banner = page.getByTestId('past-unfinished-banner');
+    await expect(banner).toBeVisible();
+    await expect(banner).toContainText('Турнир со вчерашнего дня не завершён');
+
+    // 3. Подсветка карточки на Главной
+    await page.getByRole('button', { name: 'Домой' }).click();
+    const badge = page.getByTestId('past-unfinished-badge');
+    await expect(badge).toBeVisible();
+    await expect(badge).toContainText('Вчерашний турнир · нужно завершить');
+
+    expect(bridge.consoleErrors).toEqual([]);
+    expect(bridge.pageErrors).toEqual([]);
+  });
 });
