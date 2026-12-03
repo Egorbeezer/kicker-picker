@@ -6,12 +6,4 @@ export const KICKER_TABLE_BRANDS: string[] = [
   'Tornado',
   'Desperado',
   'Roberto Sport',
-  'Ullrich',
-  'Fireball',
-  'Rosengart',
-  'Lettner',
-  'Weekend',
-  'DFC',
-  'Fortuna',
-  'Wik',
 ];

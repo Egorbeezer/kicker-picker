@@ -449,6 +449,7 @@ export const CreateTournamentLocationView: React.FC<Props> = ({
             if (!savingPlace) setAddOpen(false);
           }}
           title={`Новое место · ${activeCity}`}
+          swipeToClose={false}
         >
         <div className="space-y-3">
           <div className="space-y-1.5">
