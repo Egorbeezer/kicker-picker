@@ -1,0 +1,66 @@
+name: Run tgcloud DB task
+
+on:
+  workflow_dispatch:
+    inputs:
+      module:
+        description: 'Module inside tgcloud/ to run (e.g. lib/fixData or endpoints/setupBotMenu)'
+        required: true
+        type: string
+      args:
+        description: 'JSON argument passed to tgcloud run'
+        required: false
+        default: '{}'
+        type: string
+      ctx:
+        description: 'Optional JSON passed to --ctx'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run-task:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - run: npm ci
+
+      - name: Validate inputs
+        env:
+          TASK_MODULE: ${{ inputs.module }}
+        run: |
+          if [[ ! "$TASK_MODULE" =~ ^[A-Za-z0-9_./-]+$ ]] || [[ "$TASK_MODULE" == *".."* ]]; then
+            echo "Invalid module name: $TASK_MODULE" >&2
+            exit 1
+          fi
+
+      - name: Run tgcloud module
+        env:
+          TGCLOUD_B64: ${{ secrets.TGCLOUD_B64 }}
+          TASK_MODULE: ${{ inputs.module }}
+          TASK_ARGS: ${{ inputs.args }}
+          TASK_CTX: ${{ inputs.ctx }}
+        run: |
+          if [ -z "$TGCLOUD_B64" ]; then
+            echo "TGCLOUD_B64 secret is not set" >&2
+            exit 1
+          fi
+          echo "$TGCLOUD_B64" | base64 -d | tar -xzf -
+          chmod 600 .tgcloud/credentials
+          npx tgcloud fetch || true
+          if [ -n "$TASK_CTX" ]; then
+            npx tgcloud run "$TASK_MODULE" "$TASK_ARGS" --ctx "$TASK_CTX"
+          else
+            npx tgcloud run "$TASK_MODULE" "$TASK_ARGS"
+          fi
