@@ -72,6 +72,7 @@ export default function App() {
     setPlayerTab,
     adminTab,
     setAdminTab,
+    unreadDots,
     fetchState,
     applySnapshot,
     runLocked,
@@ -281,7 +282,7 @@ export default function App() {
             label: snapshot.tournament.status === 'FINISHED' ? 'Итоги' : 'Матч',
             icon: <Gamepad2 size={20} />,
             active: !showHome && playerTab === 'match',
-            dot: snapshot.myCurrentMatch?.status === 'WAITING_CONFIRM',
+            dot: snapshot.myCurrentMatch?.status === 'WAITING_CONFIRM' || unreadDots.match,
             onClick: () => {
               haptic('light');
               setShowHome(false);
@@ -293,6 +294,7 @@ export default function App() {
             label: 'Таблица',
             icon: <Trophy size={20} />,
             active: !showHome && playerTab === 'table',
+            dot: unreadDots.table,
             onClick: () => {
               haptic('light');
               setShowHome(false);
@@ -327,6 +329,7 @@ export default function App() {
             label: 'Участники',
             icon: <Users size={20} />,
             active: !showHome && adminTab === 'players',
+            dot: unreadDots.players,
             onClick: () => {
               haptic('light');
               setShowHome(false);
@@ -338,6 +341,7 @@ export default function App() {
             label: 'Таблица',
             icon: <Trophy size={20} />,
             active: !showHome && adminTab === 'table',
+            dot: unreadDots.table,
             onClick: () => {
               haptic('light');
               setShowHome(false);
@@ -396,11 +400,18 @@ export default function App() {
                   setMode('PLAYER');
                   setShowHome(false);
                 }}
-                className={`px-3 py-2 min-h-[38px] rounded-full transition-colors flex items-center justify-center ${
+                className={`relative px-3 py-2 min-h-[38px] rounded-full transition-colors flex items-center justify-center ${
                   mode === 'PLAYER' ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'text-[var(--muted)]'
                 }`}
               >
                 Игрок
+                {mode === 'ADMIN' &&
+                  (unreadDots.match || snapshot.myCurrentMatch?.status === 'WAITING_CONFIRM') && (
+                    <span
+                      data-testid="mode-player-dot"
+                      className="absolute top-1 right-1.5 w-2 h-2 rounded-full bg-[#ef4444]"
+                    />
+                  )}
               </button>
               <button
                 type="button"

@@ -759,7 +759,7 @@ export const PlayerMatchView: React.FC<Props> = ({
         </div>
       </div>
 
-      <div className="px-3.5 py-3 space-y-2.5">
+      <div key={myCurrentMatch.id} className="px-3.5 py-3 space-y-2.5 match-appear">
         <div className="space-y-2">
           {[
             {

@@ -28,7 +28,7 @@ export const BottomNav: React.FC<{ items: BottomNavItem[] }> = ({ items }) => {
           >
             <span className="dock-icon-wrapper">
               <span className="dock-icon flex items-center justify-center">{item.icon}</span>
-              {item.dot && <span className="tab-dot" />}
+              {item.dot && <span className="tab-dot" data-testid={`tab-dot-${item.id}`} aria-label="Новое уведомление" />}
             </span>
             <span className="dock-label">{item.label}</span>
           </button>

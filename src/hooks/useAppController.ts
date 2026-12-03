@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { apiClient, getLivePathFromUrl, getStartTournamentId, isTelegramEnv } from '../api/client';
-import { haptic, installFullscreenInsets, installKeyboardInset, notify } from '../utils/telegram';
+import { installFullscreenInsets, installKeyboardInset, notify } from '../utils/telegram';
+import { detectSnapshotNotifications, type UnreadDots } from '../utils/snapshotNotifications';
 import { installSingleInstanceSync, type SingleInstanceController } from '../utils/singleInstance';
 import { applyTheme, currentTheme, hydrateSavedTheme, type Theme } from '../utils/theme';
 import type {
@@ -36,6 +37,11 @@ export function useAppController() {
   const [mode, setMode] = useState<'PLAYER' | 'ADMIN'>('PLAYER');
   const [playerTab, setPlayerTab] = useState<'match' | 'table'>('match');
   const [adminTab, setAdminTab] = useState<'dashboard' | 'players' | 'table' | 'settings'>('dashboard');
+  const [unreadDots, setUnreadDots] = useState<UnreadDots>({
+    match: false,
+    players: false,
+    table: false,
+  });
 
   const startHandledRef = useRef(false);
   const actionLockRef = useRef(false);
@@ -45,6 +51,15 @@ export function useAppController() {
   selectedTournamentIdRef.current = selectedTournamentId;
   const appStateRef = useRef<AppStateResponse | null>(appState);
   appStateRef.current = appState;
+  const showHomeRef = useRef(showHome);
+  showHomeRef.current = showHome;
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const playerTabRef = useRef(playerTab);
+  playerTabRef.current = playerTab;
+  const adminTabRef = useRef(adminTab);
+  adminTabRef.current = adminTab;
+  const lastHandledSnapshotRef = useRef<TournamentSnapshot | null>(null);
   const requestSeqRef = useRef(0);
   const snapshotVersionRef = useRef<string | null>(
     appState?.activeTournament?.snapshotVersion ?? null
@@ -52,6 +67,38 @@ export function useAppController() {
   snapshotVersionRef.current = appState?.activeTournament?.snapshotVersion ?? null;
   const consecutivePollErrorsRef = useRef(0);
   const pollToastShownRef = useRef(false);
+
+  const processIncomingSnapshot = useCallback(
+    (nextSnap: TournamentSnapshot | null, isBackground: boolean, currentUserId?: number | null) => {
+      const prevSnap = lastHandledSnapshotRef.current;
+      lastHandledSnapshotRef.current = nextSnap;
+      if (!isBackground || !prevSnap || !nextSnap) return;
+      const diff = detectSnapshotNotifications(prevSnap, nextSnap, currentUserId);
+      for (const t of diff.toasts) {
+        notify(t.message, { variant: t.variant, haptic: t.haptic });
+      }
+      const viewingMatch =
+        !showHomeRef.current && modeRef.current === 'PLAYER' && playerTabRef.current === 'match';
+      const viewingPlayers =
+        !showHomeRef.current && modeRef.current === 'ADMIN' && adminTabRef.current === 'players';
+      const viewingTable =
+        !showHomeRef.current &&
+        ((modeRef.current === 'PLAYER' && playerTabRef.current === 'table') ||
+          (modeRef.current === 'ADMIN' && adminTabRef.current === 'table'));
+      if (
+        (diff.dots.match && !viewingMatch) ||
+        (diff.dots.players && !viewingPlayers) ||
+        (diff.dots.table && !viewingTable)
+      ) {
+        setUnreadDots((prev) => ({
+          match: prev.match || Boolean(diff.dots.match && !viewingMatch),
+          players: prev.players || Boolean(diff.dots.players && !viewingPlayers),
+          table: prev.table || Boolean(diff.dots.table && !viewingTable),
+        }));
+      }
+    },
+    []
+  );
 
   const showError = useCallback((err: unknown) => {
     const msg = err instanceof Error ? err.message : 'Произошла ошибка';
@@ -107,6 +154,9 @@ export function useAppController() {
         pollToastShownRef.current = false;
         setInitialLoadError(null);
 
+        const isBg = Boolean(opts?.background);
+        const uid = appStateRef.current?.user.id ?? null;
+
         if (res.light) {
           if (res.unchanged) {
             setLoading(false);
@@ -117,6 +167,7 @@ export function useAppController() {
             const full = await apiClient.getState(effectiveId ? { tournamentId: effectiveId } : {});
             if (reqId !== requestSeqRef.current) return true;
             setAppState(full);
+            processIncomingSnapshot(full.activeTournament ?? null, isBg, full.user?.id ?? uid);
           } else {
             const prevStatus = prevState.activeTournament?.tournament.status;
             const nextStatus = res.activeTournament?.tournament.status;
@@ -130,10 +181,14 @@ export function useAppController() {
               const full = await apiClient.getState(effectiveId ? { tournamentId: effectiveId } : {});
               if (reqId !== requestSeqRef.current) return true;
               setAppState(full);
+              processIncomingSnapshot(full.activeTournament ?? null, isBg, full.user?.id ?? uid);
+            } else {
+              processIncomingSnapshot(res.activeTournament ?? null, isBg, uid);
             }
           }
         } else {
           setAppState(res);
+          processIncomingSnapshot(res.activeTournament ?? null, isBg, res.user?.id ?? uid);
         }
 
         if (
@@ -293,9 +348,35 @@ export function useAppController() {
     };
   }, [fetchState, selectedTournamentId, isCreating, showHome, livePath]);
 
+  useEffect(() => {
+    setUnreadDots({ match: false, players: false, table: false });
+  }, [selectedTournamentId]);
+
+  useEffect(() => {
+    if (showHome) return;
+    setUnreadDots((prev) => {
+      let next = prev;
+      if (mode === 'PLAYER' && playerTab === 'match' && prev.match) {
+        next = { ...next, match: false };
+      }
+      if (mode === 'ADMIN' && adminTab === 'players' && prev.players) {
+        next = { ...next, players: false };
+      }
+      if (
+        ((mode === 'PLAYER' && playerTab === 'table') ||
+          (mode === 'ADMIN' && adminTab === 'table')) &&
+        prev.table
+      ) {
+        next = { ...next, table: false };
+      }
+      return next;
+    });
+  }, [showHome, mode, playerTab, adminTab]);
+
   const applySnapshot = useCallback((snap: TournamentSnapshot) => {
     requestSeqRef.current += 1;
     selectedTournamentIdRef.current = snap.tournament.id;
+    lastHandledSnapshotRef.current = snap;
     setInitialLoadError(null);
     setSelectedTournamentId(snap.tournament.id);
     setAppState((prev) => {
@@ -504,6 +585,7 @@ export function useAppController() {
     setPlayerTab,
     adminTab,
     setAdminTab,
+    unreadDots,
     fetchState,
     applySnapshot,
     runLocked,
