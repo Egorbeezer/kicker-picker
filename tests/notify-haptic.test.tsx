@@ -121,4 +121,46 @@ describe('notify default haptic and centered success toast', () => {
     expect(impactOccurred).not.toHaveBeenCalled();
     expect(container.textContent).toContain('Тихое сообщение');
   });
+
+  it('renders clickable toast as button, fires onClick + light haptic on tap, and dismisses', async () => {
+    const { cleanup } = installTestDom();
+    cleanups.push(cleanup);
+
+    const notificationOccurred = vi.fn();
+    const impactOccurred = vi.fn();
+    (window as { Telegram?: unknown }).Telegram = {
+      WebApp: {
+        HapticFeedback: {
+          notificationOccurred,
+          impactOccurred,
+        },
+      },
+    };
+
+    const onClick = vi.fn();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    cleanups.push(() => root.unmount());
+
+    await act(async () => {
+      root.render(<ToastHost />);
+    });
+
+    await act(async () => {
+      notify('Новый матч на столе 2!', { onClick });
+    });
+
+    const btn = container.querySelector('button.toast-clickable') as HTMLButtonElement | null;
+    expect(btn).not.toBeNull();
+    expect(btn?.textContent).toContain('Новый матч на столе 2!');
+
+    await act(async () => {
+      btn?.click();
+    });
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(impactOccurred).toHaveBeenCalledWith('light');
+    expect(btn?.className).toContain('is-leaving');
+  });
 });

@@ -137,6 +137,7 @@ export function haptic(type: 'success' | 'warning' | 'error' | 'light' = 'light'
 export interface NotifyOptions {
   variant?: 'default' | 'success';
   haptic?: boolean | 'success' | 'warning' | 'error' | 'light';
+  onClick?: () => void;
 }
 
 export function notify(message: string, opts?: NotifyOptions): void {
@@ -151,7 +152,7 @@ export function notify(message: string, opts?: NotifyOptions): void {
           : null;
   if (hapticType) haptic(hapticType);
   try {
-    showToast(message, { variant });
+    showToast(message, { variant, onClick: opts?.onClick });
   } catch {
     console.warn(message);
   }

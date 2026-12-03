@@ -75,7 +75,33 @@ export function useAppController() {
       if (!isBackground || !prevSnap || !nextSnap) return;
       const diff = detectSnapshotNotifications(prevSnap, nextSnap, currentUserId);
       for (const t of diff.toasts) {
-        notify(t.message, { variant: t.variant, haptic: t.haptic });
+        const onClick =
+          t.target === 'match'
+            ? () => {
+                setShowHome(false);
+                setMode('PLAYER');
+                setPlayerTab('match');
+              }
+            : t.target === 'players'
+              ? () => {
+                  setShowHome(false);
+                  if (nextSnap.isAdmin) {
+                    setMode('ADMIN');
+                    setAdminTab('players');
+                  } else {
+                    setMode('PLAYER');
+                    setPlayerTab('table');
+                  }
+                }
+              : () => {
+                  setShowHome(false);
+                  if (modeRef.current === 'ADMIN') {
+                    setAdminTab('table');
+                  } else {
+                    setPlayerTab('table');
+                  }
+                };
+        notify(t.message, { variant: t.variant, haptic: t.haptic, onClick });
       }
       const viewingMatch =
         !showHomeRef.current && modeRef.current === 'PLAYER' && playerTabRef.current === 'match';
@@ -225,7 +251,7 @@ export function useAppController() {
         }
       }
     },
-    [showError, livePath]
+    [showError, livePath, processIncomingSnapshot]
   );
 
   useEffect(() => {

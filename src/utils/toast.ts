@@ -11,6 +11,7 @@ export type ToastItem = {
   text: string;
   variant: ToastVariant;
   leaving: boolean;
+  onClick?: () => void;
 };
 
 let items: ToastItem[] = [];
@@ -44,7 +45,15 @@ function leave(id: number): void {
   timers.set(id, [drop]);
 }
 
-export function showToast(text: string, opts?: { variant?: ToastVariant }): void {
+export function dismissToast(id: number): void {
+  stopTimers(id);
+  leave(id);
+}
+
+export function showToast(
+  text: string,
+  opts?: { variant?: ToastVariant; onClick?: () => void }
+): void {
   const message = text.trim();
   if (!message) return;
   const item: ToastItem = {
@@ -52,6 +61,7 @@ export function showToast(text: string, opts?: { variant?: ToastVariant }): void
     text: message,
     variant: opts?.variant || 'default',
     leaving: false,
+    onClick: opts?.onClick,
   };
   const next = [...items, item];
   while (next.length > MAX_TOASTS) {

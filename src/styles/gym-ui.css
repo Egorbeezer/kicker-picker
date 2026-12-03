@@ -611,6 +611,16 @@ body.field-focus .footer-sign {
   pointer-events: none;
 }
 
+.toast-center > .toast-clickable {
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 0.14s ease-out, border-color 0.14s ease-out;
+}
+
+.toast-center > .toast-clickable:active {
+  transform: scale(0.97);
+}
+
 body.modal-open .app-toast {
   z-index: 200;
 }

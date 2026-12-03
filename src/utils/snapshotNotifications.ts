@@ -4,6 +4,7 @@ export interface SnapshotToast {
   message: string;
   variant: 'default' | 'success';
   haptic: 'success' | 'light' | 'warning';
+  target: 'match' | 'players' | 'table';
 }
 
 export interface UnreadDots {
@@ -48,6 +49,7 @@ export function detectSnapshotNotifications(
         message: `Новый матч на столе ${nextMatch.tableNumber}!`,
         variant: 'success',
         haptic: 'success',
+        target: 'match',
       });
       dots.match = true;
     } else if (
@@ -60,6 +62,7 @@ export function detectSnapshotNotifications(
         message: `Соперник отправил счёт (Стол ${nextMatch.tableNumber})`,
         variant: 'default',
         haptic: 'warning',
+        target: 'match',
       });
       dots.match = true;
     }
@@ -86,6 +89,7 @@ export function detectSnapshotNotifications(
       message: formatNamesList(joinedNames, 'зашёл в турнир', 'зашли в турнир'),
       variant: 'default',
       haptic: 'light',
+      target: 'players',
     });
     dots.players = true;
   }
@@ -95,6 +99,7 @@ export function detectSnapshotNotifications(
       message: formatNamesList(leftNames, 'выписался из турнира', 'выписались из турнира'),
       variant: 'default',
       haptic: 'light',
+      target: 'players',
     });
     dots.players = true;
   }
@@ -105,6 +110,7 @@ export function detectSnapshotNotifications(
       message: 'Начался плей-офф!',
       variant: 'success',
       haptic: 'success',
+      target: 'table',
     });
     dots.table = true;
   } else if (prev.tournament.status !== 'FINISHED' && next.tournament.status === 'FINISHED') {
@@ -112,6 +118,7 @@ export function detectSnapshotNotifications(
       message: 'Турнир завершён!',
       variant: 'success',
       haptic: 'success',
+      target: 'table',
     });
     dots.table = true;
   }
