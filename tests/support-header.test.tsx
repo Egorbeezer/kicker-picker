@@ -207,7 +207,7 @@ describe('Support header button (@kickerpickersupportbot)', () => {
     headerBtnOnCreate!.click();
     expect(openTelegramLink).toHaveBeenCalledWith('https://t.me/kickerpickersupportbot');
 
-    const backBtnOnCreate = container.querySelector('button[aria-label="Назад"]') as HTMLButtonElement | null;
+    const backBtnOnCreate = container.querySelector('button[aria-label="На главную"]') as HTMLButtonElement | null;
     expect(backBtnOnCreate).not.toBeNull();
     await act(async () => {
       backBtnOnCreate!.click();

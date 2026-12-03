@@ -7,7 +7,6 @@ import {
   Home,
   Share2,
   CheckCircle2,
-  ArrowLeft,
   Radio,
   Sun,
   Moon,
@@ -208,19 +207,14 @@ export default function App() {
             type="button"
             onClick={() => {
               haptic('light');
-              if (isPresetsScreen) {
-                setIsCreating(false);
-              } else if (isLocationScreen) {
-                setCreateStep('presets');
-              } else {
-                setCreateStep('location');
-              }
+              setIsCreating(false);
+              setShowHome(true);
             }}
             className="w-10 h-10 rounded-full bg-[var(--bg-3)] border border-[var(--border-strong)] inline-flex items-center justify-center text-[var(--text)] active:scale-95 transition-transform shrink-0"
-            aria-label="Назад"
-            title="Назад"
+            aria-label="На главную"
+            title="На главную"
           >
-            <ArrowLeft size={18} />
+            <Home size={18} />
           </button>
           <span className="text-sm font-bold text-[var(--text)]">Новый турнир</span>
           <SupportHeaderButton />

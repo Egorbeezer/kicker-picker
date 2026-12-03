@@ -445,9 +445,9 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     await dialog.getByTestId('confirm-save-preset-btn').click();
     await expect(dialog).toBeHidden();
 
-    // Возвращаемся на экран пресетов (через экран локации) и проверяем новый блок с лейблом «мои»
-    await page.getByRole('button', { name: 'Назад', exact: true }).first().click();
-    await page.getByRole('button', { name: 'Назад', exact: true }).first().click();
+    // Возвращаемся на главный экран через домик и открываем экран пресетов — проверяем новый блок с лейблом «мои»
+    await page.getByRole('button', { name: 'На главную', exact: true }).click();
+    await page.getByRole('button', { name: /Создать турнир/i }).click();
     await expect(page.getByText('Пятница 4 стола')).toBeVisible();
     await expect(page.getByTestId('preset-scope-druzhba-dyp')).toHaveText('всем');
     const savedScope = page.locator('[data-testid^="preset-scope-saved-"]').first();
@@ -570,9 +570,9 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     expect(parsedPresetSettings.venueName).toBe('Бар Ровесник');
     expect(parsedPresetSettings.venueId).toBeGreaterThan(0);
 
-    // Возвращаемся на экран пресетов и выбираем сохранённый пресет — должен сразу открыться Шаг 4 с местом
-    await page.getByRole('button', { name: 'Назад', exact: true }).first().click();
-    await page.getByRole('button', { name: 'Назад', exact: true }).first().click();
+    // Возвращаемся на главный экран через домик и открываем экран пресетов — выбираем сохранённый пресет
+    await page.getByRole('button', { name: 'На главную', exact: true }).click();
+    await page.getByRole('button', { name: /Создать турнир/i }).click();
     await expect(page.getByText('Ровесник DYP')).toBeVisible();
     await expect(page.getByText('Бар Ровесник (Москва)')).toBeVisible();
     await page.getByText('Ровесник DYP').click();

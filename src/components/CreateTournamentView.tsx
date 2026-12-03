@@ -487,8 +487,8 @@ export const CreateTournamentView: React.FC<Props> = ({
             }}
             className="flex-1 py-3 rounded-full bg-[var(--bg-3)] text-sm font-semibold text-[var(--text)] inline-flex items-center justify-center gap-1 active:scale-[0.98] transition-transform disabled:opacity-50"
           >
-            {!isFirstStep && <ChevronLeft size={16} />}
-            <span>{isFirstStep ? 'Отмена' : 'Назад'}</span>
+            <ChevronLeft size={16} />
+            <span>Назад</span>
           </button>
         )}
 
