@@ -1872,5 +1872,31 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
     const noKeyRes = await searchVenues({ city: 'Москва', query: 'Дружба' }, orgMskCtx);
     expect(noKeyRes.unavailable).toBe(true);
     expect(noKeyRes.results).toEqual([]);
+
+    // Все 4 филиала HARAT'S PUB в Москве сохраняются (разные адреса и ветки в скобках)
+    const haratsMoscow = statePopular.venues.filter(
+      (v) => v.city === 'Москва' && v.name.includes("HARAT'S PUB")
+    );
+    expect(haratsMoscow).toHaveLength(4);
+
+    // Запрет добавления дубля на уже занятый адрес в том же городе
+    await expect(
+      createVenue(
+        { city: 'Москва', name: 'Другое заведение', address: 'Покровка, д. 14' },
+        orgMskCtx
+      )
+    ).rejects.toThrow(/По этому адресу уже добавлено место/);
+
+    await expect(
+      createVenue(
+        { city: 'Санкт-Петербург', name: 'Дружба', address: 'Звёздная ул., 2' },
+        orgSpbCtx
+      )
+    ).rejects.toThrow(/По этому адресу уже добавлено место/);
+
+    // Запрет добавления места с частичным названием без отдельного адреса
+    await expect(
+      createVenue({ city: 'Санкт-Петербург', name: 'Дружба' }, orgSpbCtx)
+    ).rejects.toThrow(/Похожее место уже есть в этом городе/);
   });
 });

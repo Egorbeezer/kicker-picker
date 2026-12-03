@@ -1,11 +1,17 @@
 import { db } from 'sdk';
-import { and, eq, isNull } from 'sdk/db';
+import { and, asc, eq, isNull } from 'sdk/db';
 import { apiUsage, clubPlayers, tournamentPresets, tournaments, venues } from '../schema.js';
+import {
+  isSameVenueAddress,
+  isSimilarVenueName,
+  normalizeCityName,
+} from './venueUtils.js';
 
 const SEED_SERVICE = 'seed_venues';
 const MOSCOW_SEED_KEY = 'moscow_v1';
 const SPB_SEED_KEY = 'spb_v1';
 const DRUZHBA_BIND_KEY = 'druzhba_spb_bind_v1';
+const DEDUP_SEED_KEY = 'dedup_venues_v1';
 
 const DEFAULT_MOSCOW_VENUES = [
   {
@@ -333,9 +339,107 @@ async function bindLegacyDruzhbaBaseOnce() {
   }
 }
 
+async function deduplicateVenuesOnce() {
+  const marker = await db
+    .select({ id: apiUsage.id })
+    .from(apiUsage)
+    .where(and(eq(apiUsage.service, SEED_SERVICE), eq(apiUsage.dayKey, DEDUP_SEED_KEY)))
+    .get();
+
+  if (marker) return;
+
+  const allVenues = await db.select().from(venues).orderBy(asc(venues.id)).all();
+  const byCity = new Map();
+  for (const v of allVenues) {
+    const cKey = normalizeCityName(v.city);
+    if (!byCity.has(cKey)) byCity.set(cKey, []);
+    byCity.get(cKey).push(v);
+  }
+
+  for (const group of byCity.values()) {
+    // Prefer seeded venues (creatorTgId === 0) first, then earlier id
+    const sorted = [...group].sort((a, b) => {
+      const aSeed = Number(a.creatorTgId) === 0 ? 0 : 1;
+      const bSeed = Number(b.creatorTgId) === 0 ? 0 : 1;
+      return aSeed - bSeed || Number(a.id) - Number(b.id);
+    });
+
+    const kept = [];
+    for (const candidate of sorted) {
+      const primary = kept.find(
+        (k) =>
+          isSameVenueAddress(k.address, candidate.address) ||
+          isSimilarVenueName(
+            k.name,
+            candidate.name,
+            k.address || '',
+            candidate.address || ''
+          )
+      );
+
+      if (!primary) {
+        kept.push(candidate);
+        continue;
+      }
+
+      // Merge missing metadata into primary before deleting duplicate
+      const patch = {};
+      if (!primary.address && candidate.address) patch.address = candidate.address;
+      if (!primary.tablesCount && candidate.tablesCount) patch.tablesCount = candidate.tablesCount;
+      if ((!primary.tableBrands || primary.tableBrands.length === 0) && candidate.tableBrands) {
+        patch.tableBrands = candidate.tableBrands;
+      }
+      if (Object.keys(patch).length > 0) {
+        await db.update(venues).set(patch).where(eq(venues.id, primary.id));
+        Object.assign(primary, patch);
+      }
+
+      await db
+        .update(tournaments)
+        .set({ venueId: primary.id })
+        .where(eq(tournaments.venueId, candidate.id));
+      await db
+        .update(clubPlayers)
+        .set({ venueId: primary.id })
+        .where(eq(clubPlayers.venueId, candidate.id));
+
+      const presets = await db.select().from(tournamentPresets).all();
+      for (const preset of presets) {
+        const s = preset.settings && typeof preset.settings === 'object' ? preset.settings : null;
+        if (s && Number(s.venueId) === Number(candidate.id)) {
+          await db
+            .update(tournamentPresets)
+            .set({
+              settings: {
+                ...s,
+                venueId: primary.id,
+                venueCity: primary.city,
+                venueName: primary.name,
+              },
+            })
+            .where(eq(tournamentPresets.id, preset.id));
+        }
+      }
+
+      await db.delete(venues).where(eq(venues.id, candidate.id));
+    }
+  }
+
+  try {
+    await db.insert(apiUsage).values({
+      service: SEED_SERVICE,
+      dayKey: DEDUP_SEED_KEY,
+      count: 1,
+    });
+  } catch {
+    // concurrent insert is fine
+  }
+}
+
 /** Однократно добавляет стартовые списки кикер-баров Москвы и Санкт-Петербурга в БД и привязывает базу «Дружба DYP». */
 export async function ensureDefaultVenues() {
   await seedCityVenuesOnce('Москва', MOSCOW_SEED_KEY, DEFAULT_MOSCOW_VENUES);
   await seedCityVenuesOnce('Санкт-Петербург', SPB_SEED_KEY, DEFAULT_SPB_VENUES);
+  await deduplicateVenuesOnce();
   await bindLegacyDruzhbaBaseOnce();
 }

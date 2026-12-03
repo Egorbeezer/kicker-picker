@@ -1,6 +1,12 @@
 import { db, EndpointError } from 'sdk';
-import { asc, eq } from 'sdk/db';
+import { asc } from 'sdk/db';
 import { venues } from '../schema.js';
+import {
+  isSameVenueAddress,
+  isSimilarVenueName,
+  normalizeCityName,
+  normalizeVenueName,
+} from '../lib/venueUtils.js';
 
 function sanitizeTableBrands(raw) {
   if (!Array.isArray(raw)) return null;
@@ -41,18 +47,42 @@ export default async function (input, ctx) {
     throw new EndpointError('Укажите название места', { code: 'INVALID_NAME' });
   }
 
-  const existingInCity = await db
-    .select()
-    .from(venues)
-    .where(eq(venues.city, city))
-    .all();
-
-  const normalizedName = name.toLowerCase();
-  const duplicate = existingInCity.find(
-    (v) => String(v.name || '').trim().toLowerCase() === normalizedName
+  const allExisting = await db.select().from(venues).all();
+  const normCity = normalizeCityName(city);
+  const existingInCity = allExisting.filter(
+    (v) => normalizeCityName(v.city) === normCity
   );
 
-  let venue = duplicate || null;
+  const normalizedName = normalizeVenueName(name);
+  const exactDuplicate = existingInCity.find(
+    (v) => normalizeVenueName(v.name) === normalizedName
+  );
+
+  if (!exactDuplicate) {
+    if (address) {
+      const addressDuplicate = existingInCity.find((v) =>
+        isSameVenueAddress(v.address, address)
+      );
+      if (addressDuplicate) {
+        throw new EndpointError(
+          `По этому адресу уже добавлено место «${addressDuplicate.name}»`,
+          { code: 'DUPLICATE_VENUE_ADDRESS' }
+        );
+      }
+    }
+
+    const similarDuplicate = existingInCity.find((v) =>
+      isSimilarVenueName(v.name, name, v.address || '', address || '')
+    );
+    if (similarDuplicate) {
+      throw new EndpointError(
+        `Похожее место уже есть в этом городе: «${similarDuplicate.name}»`,
+        { code: 'DUPLICATE_VENUE_NAME' }
+      );
+    }
+  }
+
+  let venue = exactDuplicate || null;
   if (!venue) {
     const [inserted] = await db
       .insert(venues)
@@ -94,6 +124,6 @@ export default async function (input, ctx) {
         }
       : null,
     venues: allVenues,
-    alreadyExists: Boolean(duplicate),
+    alreadyExists: Boolean(exactDuplicate),
   };
 }
