@@ -1711,6 +1711,9 @@ describe('P1 + P2 + Home Profile backlog UI features', () => {
     });
 
     expect(c.textContent).toContain('Уже в турнире');
+    expect(c.textContent).toContain('Ранг: Amateur');
+    expect(c.textContent).toContain('Позиция: Нападающий');
+    expect(c.querySelector('button[aria-label*="из базы"]')).toBeNull();
     const maksBtn = Array.from(c.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Макс')
     );

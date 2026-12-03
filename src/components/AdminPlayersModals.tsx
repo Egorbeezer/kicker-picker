@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { BookmarkCheck, Check, ChevronRight, Search, Shuffle, X } from 'lucide-react';
+import { BookmarkCheck, Check, ChevronRight, Search, Shuffle } from 'lucide-react';
 import type { ClubPlayer, DypRole, PlayerPosition, PlayerRank, TournamentPlayer } from '../types';
 import {
   getPositionLabel,
@@ -43,7 +43,6 @@ export const AddPlayersModal: React.FC<AddPlayersModalProps> = ({
   usePosition = false,
   clubPlayers,
   existingNamesSet,
-  onManageClubPlayer,
   onSubmit,
   onClose,
 }) => {
@@ -171,60 +170,47 @@ export const AddPlayersModal: React.FC<AddPlayersModalProps> = ({
               {filteredClubPlayers.map((cp) => {
                 const alreadyAdded = existingNamesSet.has(cp.name.trim().toLowerCase());
                 const checked = draftClubIds.includes(cp.id);
-                const metaParts = [
-                  cp.playerRank ? getRankLabel(cp.playerRank, true) : null,
-                  cp.playerPosition ? getPositionLabel(cp.playerPosition, true) : null,
-                ].filter(Boolean);
 
                 return (
-                  <div
+                  <button
                     key={cp.id}
-                    className={`flex items-center justify-between gap-2 py-2.5 ${
+                    type="button"
+                    disabled={alreadyAdded}
+                    onClick={() => toggleDraftClubId(cp.id)}
+                    className={`w-full flex items-center gap-3 py-2.5 text-left ${
                       alreadyAdded ? 'opacity-50' : ''
                     }`}
                   >
-                    <button
-                      type="button"
-                      disabled={alreadyAdded}
-                      onClick={() => toggleDraftClubId(cp.id)}
-                      className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                    <span
+                      className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                        alreadyAdded
+                          ? 'bg-[var(--bg)] border-[var(--border)] text-[var(--muted)]'
+                          : checked
+                            ? 'bg-[#2ea6ff] border-[#2ea6ff] text-white'
+                            : 'bg-[var(--bg)] border-[var(--border)]'
+                      }`}
+                      aria-hidden="true"
                     >
-                      <span
-                        className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
-                          alreadyAdded
-                            ? 'bg-[var(--bg)] border-[var(--border)] text-[var(--muted)]'
-                            : checked
-                              ? 'bg-[#2ea6ff] border-[#2ea6ff] text-white'
-                              : 'bg-[var(--bg)] border-[var(--border)]'
-                        }`}
-                        aria-hidden="true"
-                      >
-                        {(checked || alreadyAdded) && <Check size={13} strokeWidth={2.8} />}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold text-[var(--text)] truncate">
+                      {(checked || alreadyAdded) && <Check size={13} strokeWidth={2.8} />}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-[var(--text)] truncate">
                           {cp.name}
-                        </div>
-                        {(alreadyAdded || metaParts.length > 0) && (
-                          <div className="text-[11px] text-[var(--muted)] truncate">
-                            {alreadyAdded ? 'Уже в турнире' : metaParts.join(' · ')}
-                          </div>
+                        </span>
+                        {alreadyAdded && (
+                          <span className="text-[11px] font-medium text-[var(--muted)] shrink-0">
+                            Уже в турнире
+                          </span>
                         )}
                       </div>
-                    </button>
-
-                    {onManageClubPlayer && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => onManageClubPlayer({ action: 'delete', id: cp.id })}
-                        aria-label={`Удалить ${cp.name} из базы`}
-                        className="p-1.5 text-[var(--muted)] hover:text-[var(--danger)] disabled:opacity-30 shrink-0"
-                      >
-                        <X size={15} />
-                      </button>
-                    )}
-                  </div>
+                      <div className="text-[11px] text-[var(--muted)] mt-0.5 truncate">
+                        Ранг: <span className="font-medium text-[var(--text)]">{getRankLabel(cp.playerRank)}</span>
+                        {' · '}
+                        Позиция: <span className="font-medium text-[var(--text)]">{getPositionLabel(cp.playerPosition)}</span>
+                      </div>
+                    </div>
+                  </button>
                 );
               })}
             </div>
