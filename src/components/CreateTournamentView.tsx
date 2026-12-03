@@ -16,7 +16,12 @@ import {
   type TournamentSettingsState,
 } from './TournamentSettingsFields';
 
-type PresetSettingsPayload = Partial<TournamentSettingsState> & { namePrefix?: string };
+type PresetSettingsPayload = Partial<TournamentSettingsState> & {
+  namePrefix?: string;
+  venueId?: number | null;
+  venueCity?: string;
+  venueName?: string;
+};
 
 interface Props {
   defaultName: string;
@@ -77,7 +82,10 @@ const PRESET_SETTING_KEYS: Array<keyof TournamentSettingsState> = [
   'scoreReminderMin',
 ];
 
-function extractPresetSettings(s: TournamentSettingsState): PresetSettingsPayload {
+function extractPresetSettings(
+  s: TournamentSettingsState,
+  venue?: Venue | null
+): PresetSettingsPayload {
   const out: PresetSettingsPayload = {};
   for (const key of PRESET_SETTING_KEYS) {
     (out as Record<string, unknown>)[key] = s[key];
@@ -85,6 +93,11 @@ function extractPresetSettings(s: TournamentSettingsState): PresetSettingsPayloa
   const namePrefix = extractTournamentNamePrefix(s.name);
   if (namePrefix) {
     out.namePrefix = namePrefix;
+  }
+  if (venue) {
+    out.venueId = venue.id;
+    out.venueCity = venue.city;
+    out.venueName = venue.name;
   }
   return out;
 }
@@ -135,9 +148,15 @@ export const CreateTournamentView: React.FC<Props> = ({
   };
 
   const [settings, setSettings] = useState<TournamentSettingsState>(buildInitialState);
-  const [baselineSettings, setBaselineSettings] = useState<PresetSettingsPayload>(() =>
-    extractPresetSettings(buildInitialState())
-  );
+  const [baselineSettings, setBaselineSettings] = useState<PresetSettingsPayload>(() => {
+    const base = extractPresetSettings(buildInitialState());
+    if (initialSettings?.venueId) {
+      base.venueId = initialSettings.venueId;
+      if (initialSettings.venueCity) base.venueCity = initialSettings.venueCity;
+      if (initialSettings.venueName) base.venueName = initialSettings.venueName;
+    }
+    return base;
+  });
   const [liveEnabled, setLiveEnabled] = useState(true);
   const [stepIndex, setStepIndex] = useState(initialStepIndex);
   const [submitting, setSubmitting] = useState(false);
@@ -152,8 +171,9 @@ export const CreateTournamentView: React.FC<Props> = ({
     const currentPrefix = extractTournamentNamePrefix(settings.name);
     const basePrefix = baselineSettings.namePrefix || '';
     if (currentPrefix !== basePrefix) return true;
+    if ((selectedVenue?.id ?? null) !== (baselineSettings.venueId ?? null)) return true;
     return PRESET_SETTING_KEYS.some((key) => settings[key] !== baselineSettings[key]);
-  }, [settings, baselineSettings]);
+  }, [settings, baselineSettings, selectedVenue?.id]);
 
   const isLocked = busy || submitting;
   const selectedModeMeta =
@@ -522,12 +542,13 @@ export const CreateTournamentView: React.FC<Props> = ({
                   if (!trimmed || !onSavePreset || savingPreset) return;
                   setSavingPreset(true);
                   try {
+                    const nextPresetSettings = extractPresetSettings(settings, selectedVenue);
                     await onSavePreset({
                       name: trimmed,
                       isPublic: presetIsPublic,
-                      settings: extractPresetSettings(settings),
+                      settings: nextPresetSettings,
                     });
-                    setBaselineSettings(extractPresetSettings(settings));
+                    setBaselineSettings(nextPresetSettings);
                     setSaveModalOpen(false);
                   } finally {
                     setSavingPreset(false);

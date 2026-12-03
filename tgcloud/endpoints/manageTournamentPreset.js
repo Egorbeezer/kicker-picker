@@ -4,6 +4,9 @@ import { tournamentPresets } from '../schema.js';
 
 const PRESET_SETTING_KEYS = [
   'namePrefix',
+  'venueId',
+  'venueCity',
+  'venueName',
   'dypMode',
   'teamFormat',
   'tablesCount',
@@ -31,10 +34,19 @@ function sanitizePresetSettings(raw) {
   if (!raw || typeof raw !== 'object') return {};
   const out = {};
   for (const key of PRESET_SETTING_KEYS) {
-    if (raw[key] !== undefined) {
+    if (raw[key] !== undefined && raw[key] !== null) {
       if (key === 'namePrefix') {
-        const cleanPrefix = String(raw[key] ?? '').trim().slice(0, 80);
+        const cleanPrefix = String(raw[key]).trim().slice(0, 80);
         if (cleanPrefix) out.namePrefix = cleanPrefix;
+      } else if (key === 'venueId') {
+        const vid = Number(raw[key]);
+        if (Number.isInteger(vid) && vid > 0) out.venueId = vid;
+      } else if (key === 'venueCity') {
+        const cleanCity = String(raw[key]).trim().slice(0, 60);
+        if (cleanCity) out.venueCity = cleanCity;
+      } else if (key === 'venueName') {
+        const cleanVenue = String(raw[key]).trim().slice(0, 80);
+        if (cleanVenue) out.venueName = cleanVenue;
       } else {
         out[key] = raw[key];
       }

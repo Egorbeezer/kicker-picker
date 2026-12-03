@@ -302,6 +302,9 @@ export interface SavedTournamentPreset {
   isPublic: boolean;
   settings: Partial<{
     namePrefix: string;
+    venueId: number | null;
+    venueCity: string;
+    venueName: string;
     dypMode: DypMode;
     teamFormat: TeamFormat;
     tablesCount: number;

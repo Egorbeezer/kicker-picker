@@ -89,7 +89,12 @@ export default function App() {
   const [selectedVenue, setSelectedVenue] = useState<Venue | null>(null);
   const [createPreset, setCreatePreset] = useState<{
     id: string;
-    settings: Partial<TournamentSettingsState> & { namePrefix?: string };
+    settings: Partial<TournamentSettingsState> & {
+      namePrefix?: string;
+      venueId?: number | null;
+      venueCity?: string;
+      venueName?: string;
+    };
     stepIndex: number;
   } | null>(null);
 
@@ -230,10 +235,30 @@ export default function App() {
                   settings: preset.settings,
                   stepIndex: 3,
                 });
+                const savedVenueId = preset.settings.venueId ? Number(preset.settings.venueId) : null;
+                if (savedVenueId) {
+                  const matchedVenue =
+                    appState?.venues?.find((v) => v.id === savedVenueId) ||
+                    (preset.settings.venueName
+                      ? {
+                          id: savedVenueId,
+                          city: preset.settings.venueCity || '',
+                          name: preset.settings.venueName,
+                          address: null,
+                        }
+                      : null);
+                  if (matchedVenue) {
+                    setSelectedVenue(matchedVenue);
+                    setCreateStep('wizard');
+                    return;
+                  }
+                }
+                setSelectedVenue(null);
                 setCreateStep('location');
               }}
               onCustomCreate={() => {
                 setCreatePreset(null);
+                setSelectedVenue(null);
                 setCreateStep('location');
               }}
             />

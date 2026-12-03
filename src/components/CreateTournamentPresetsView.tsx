@@ -10,7 +10,12 @@ export interface TournamentPreset {
   name: string;
   isPublic: boolean;
   isMine?: boolean;
-  settings: Partial<TournamentSettingsState> & { namePrefix?: string };
+  settings: Partial<TournamentSettingsState> & {
+    namePrefix?: string;
+    venueId?: number | null;
+    venueCity?: string;
+    venueName?: string;
+  };
   summaryItems: string[];
 }
 
@@ -26,9 +31,19 @@ function getPlayoffFormatShort(fmt?: PlayoffFormat): string {
   return 'Best of 3';
 }
 
-export function buildPresetSummaryItems(settings: Partial<TournamentSettingsState>): string[] {
+export function buildPresetSummaryItems(
+  settings: Partial<TournamentSettingsState> & {
+    venueCity?: string;
+    venueName?: string;
+  }
+): string[] {
   const modeMeta = TOURNAMENT_MODE_CATALOG.find((m) => m.key === settings.dypMode);
   const items: string[] = [];
+  if (settings.venueName) {
+    items.push(
+      settings.venueCity ? `${settings.venueName} (${settings.venueCity})` : settings.venueName
+    );
+  }
   if (modeMeta) {
     items.push(modeMeta.title);
   }

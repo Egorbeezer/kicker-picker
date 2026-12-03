@@ -549,6 +549,34 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     await expect(page.getByText('Шаг 4 из 4')).toBeVisible();
     await expect(page.getByText('Бар Ровесник (Москва)')).toBeVisible();
 
+    // Сохраняем пресет и проверяем, что в него записались город, локация и имя без даты
+    await page.getByTestId('save-preset-btn').click();
+    const presetDialog = page.getByRole('dialog');
+    await presetDialog.locator('#preset-name-input').fill('Ровесник DYP');
+    await presetDialog.getByTestId('confirm-save-preset-btn').click();
+    await expect(presetDialog).toBeHidden();
+
+    const presetRow = backend
+      .getSqlite()
+      .prepare('SELECT settings FROM tournament_presets WHERE name = ?')
+      .get('Ровесник DYP') as { settings: string };
+    expect(presetRow).toBeTruthy();
+    const parsedPresetSettings = JSON.parse(presetRow.settings);
+    expect(parsedPresetSettings.namePrefix).toBe('Дружба DYP');
+    expect(parsedPresetSettings.venueCity).toBe('Москва');
+    expect(parsedPresetSettings.venueName).toBe('Бар Ровесник');
+    expect(parsedPresetSettings.venueId).toBeGreaterThan(0);
+
+    // Возвращаемся на экран пресетов и выбираем сохранённый пресет — должен сразу открыться Шаг 4 с местом
+    await page.getByRole('button', { name: 'Назад', exact: true }).first().click();
+    await page.getByRole('button', { name: 'Назад', exact: true }).first().click();
+    await expect(page.getByText('Ровесник DYP')).toBeVisible();
+    await expect(page.getByText('Бар Ровесник (Москва)')).toBeVisible();
+    await page.getByText('Ровесник DYP').click();
+
+    await expect(page.getByText('Шаг 4 из 4')).toBeVisible();
+    await expect(page.getByText('Бар Ровесник (Москва)')).toBeVisible();
+
     await page.getByRole('button', { name: 'Создать турнир', exact: true }).click();
     await expect(page.getByRole('dialog').getByText('Турнир создан!')).toBeVisible();
 
