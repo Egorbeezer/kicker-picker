@@ -190,8 +190,17 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     await inlineEditor.getByRole('button', { name: '2', exact: true }).last().click();
     await inlineEditor.getByRole('button', { name: /Сохранить 7:2/i }).click();
 
-    // 4. Реальный рендер HTML5 Canvas таблицы (PNG превью)
+    // 4. Настройка таблицы из админки и реальный рендер HTML5 Canvas таблицы (PNG превью)
     await page.getByRole('button', { name: /Таблица/i }).click();
+    await page.getByRole('button', { name: 'Настроить таблицу' }).click();
+    await page.getByRole('button', { name: 'Видимость: Количество игр' }).click();
+    await page.getByRole('button', { name: 'Видимость: Всего очков' }).click();
+    await page.getByRole('button', { name: 'Сортировка: Всего очков' }).click();
+    await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+    await expect(page.getByText(/Приоритет:.*Очки/)).toBeVisible();
+    await expect(page.getByText('Очки', { exact: true })).toBeVisible();
+    await expect(page.getByText('Игр', { exact: true })).toBeHidden();
+
     await page.getByTestId('share-table-screenshot-btn').click();
     const previewImg = page.locator('img[alt="Турнирная таблица"]');
     await expect(previewImg).toBeVisible();
