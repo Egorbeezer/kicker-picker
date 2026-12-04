@@ -454,6 +454,67 @@ describe('P1 + P2 + Home Profile backlog UI features', () => {
     });
   });
 
+  it('TableConfigModal moves dragged row with pointer (translate3d) and reorders on vertical drag', async () => {
+    const dom = installTestDom();
+    cleanupDom = dom.cleanup;
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const onSaveTableConfig = vi.fn().mockResolvedValue(undefined);
+
+    await act(async () => {
+      root.render(
+        <LeaderboardView
+          snapshot={makeSnapshot({ playoffMatches: [] })}
+          onSaveTableConfig={onSaveTableConfig}
+        />
+      );
+    });
+
+    const configBtn = container.querySelector('[title="Настроить таблицу"]') as HTMLButtonElement;
+    await act(async () => {
+      configBtn.click();
+    });
+
+    const handlePoints = document.body.querySelector('[data-testid="col-drag-handle-points"]') as HTMLElement;
+    const rowPoints = document.body.querySelector('[data-testid="col-row-points"]') as HTMLElement;
+    expect(handlePoints).not.toBeNull();
+    expect(rowPoints.getAttribute('data-col-idx')).toBe('0');
+
+    const makePointerEvent = (type: string, clientY: number) =>
+      Object.assign(new Event(type, { bubbles: true }), { clientY, pointerId: 1 });
+
+    await act(async () => {
+      handlePoints.dispatchEvent(makePointerEvent('pointerdown', 100));
+    });
+    expect(rowPoints.style.transform).toContain('scale(1.02)');
+
+    // Fallback step in jsdom is 52px; moving +70px swaps index 0 -> 1 and leaves +18px offset
+    await act(async () => {
+      handlePoints.dispatchEvent(makePointerEvent('pointermove', 170));
+    });
+    const movedRowPoints = document.body.querySelector('[data-testid="col-row-points"]') as HTMLElement;
+    expect(movedRowPoints.getAttribute('data-col-idx')).toBe('1');
+    expect(movedRowPoints.style.transform).toContain('translate3d(0, 18px, 0)');
+
+    await act(async () => {
+      handlePoints.dispatchEvent(makePointerEvent('pointerup', 170));
+    });
+    expect(movedRowPoints.style.transform).toBe('');
+
+    const saveBtn = Array.from(document.body.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Сохранить'
+    ) as HTMLButtonElement;
+    await act(async () => {
+      saveBtn.click();
+    });
+    expect(onSaveTableConfig.mock.calls[0][0][1].key).toBe('points');
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
   it('LeaderboardView keeps omitted ppm hidden in rolling config and resets to rolling defaults', async () => {
     const dom = installTestDom();
     cleanupDom = dom.cleanup;
