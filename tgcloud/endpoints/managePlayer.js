@@ -8,6 +8,7 @@ import {
   getTournamentSnapshot,
   isTournamentAdmin,
   syncTournamentAdminIndex,
+  withdrawTournamentPlayer,
 } from '../lib/helpers.js';
 import { syncPublicLiveIfEnabled } from '../lib/publicLive.js';
 
@@ -133,95 +134,115 @@ export default async function (input, ctx) {
     await db.delete(tournamentPlayers).where(eq(tournamentPlayers.id, playerId));
   } else if (action === 'withdraw_player') {
     if (tournament.status === 'PLAYOFF' || tournament.status === 'FINISHED') {
-      throw new EndpointError('Нельзя выписать участника после начала плей-офф или завершения', {
+      throw new EndpointError('В плей-офф используйте замену участника', {
         code: 'INVALID_STATE',
       });
     }
-    const tMatches = await db
-      .select()
-      .from(matches)
-      .where(eq(matches.tournamentId, tournamentId))
-      .all();
-    const playerMatches = tMatches.filter(
-      (m) =>
-        m.team1Player1Id === playerId ||
-        m.team1Player2Id === playerId ||
-        m.team2Player1Id === playerId ||
-        m.team2Player2Id === playerId
-    );
-    const hasActiveMatch = playerMatches.some(
-      (m) => m.status !== 'FINISHED' && m.status !== 'CANCELLED'
-    );
-    if (hasActiveMatch) {
-      throw new EndpointError('Сначала завершите или отмените текущий матч этого участника', {
-        code: 'MATCH_IN_PROGRESS',
-      });
-    }
-    if (playerMatches.length > 0) {
-      await db
-        .update(tournamentPlayers)
-        .set({ tgId: null, isActive: false, isGuest: true })
-        .where(eq(tournamentPlayers.id, playerId));
-    } else {
-      await db.delete(tournamentPlayers).where(eq(tournamentPlayers.id, playerId));
-    }
+    const cancelActiveMatch = input?.cancelActiveMatch !== false;
+    await withdrawTournamentPlayer({
+      tournament,
+      player,
+      cancelActiveMatch,
+      unlinkTgId: false,
+    });
   } else if (action === 'substitute') {
     if (tournament.status === 'FINISHED') {
       throw new EndpointError('Нельзя заменять участников завершённого турнира', { code: 'INVALID_STATE' });
     }
-    const newName = String(input?.replacementName || '').trim().slice(0, 60);
-    if (!newName) {
-      throw new EndpointError('Укажите имя нового игрока для замены', { code: 'INVALID_NAME' });
-    }
+    const rawRepPlayerId =
+      input?.replacementPlayerId !== undefined && input?.replacementPlayerId !== null
+        ? Number(input.replacementPlayerId)
+        : null;
+    const replacementPlayerId =
+      rawRepPlayerId !== null && Number.isInteger(rawRepPlayerId) && rawRepPlayerId > 0
+        ? rawRepPlayerId
+        : null;
+
     const rawRepTgId =
       input?.replacementTgId !== undefined && input?.replacementTgId !== null
         ? Number(input.replacementTgId)
         : null;
     const replacementTgId =
       rawRepTgId !== null && Number.isInteger(rawRepTgId) && rawRepTgId > 0 ? rawRepTgId : null;
-    if (replacementTgId) {
-      const allPlayers = await db
-        .select({ id: tournamentPlayers.id, tgId: tournamentPlayers.tgId })
-        .from(tournamentPlayers)
-        .where(eq(tournamentPlayers.tournamentId, tournamentId))
-        .all();
-      if (allPlayers.some((p) => Number(p.tgId) === replacementTgId)) {
-        throw new EndpointError('Этот пользователь уже участвует в турнире', { code: 'DUPLICATE_PLAYER' });
-      }
-    }
-    const [inserted] = await db
-      .insert(tournamentPlayers)
-      .values({
-        tournamentId,
-        tgId: replacementTgId,
-        name: newName,
-        initials: makeInitials(newName),
-        isActive: true,
-        isGuest: !replacementTgId,
-        dypRole: player.dypRole ?? null,
-        byesCount: player.byesCount || 0,
-        sortOrder: player.sortOrder ?? player.id,
-        livesLeft: player.livesLeft ?? null,
-      })
-      .returning();
 
-    await db
-      .update(tournamentPlayers)
-      .set({ isActive: false })
-      .where(eq(tournamentPlayers.id, playerId));
+    const allPlayers = await db
+      .select()
+      .from(tournamentPlayers)
+      .where(eq(tournamentPlayers.tournamentId, tournamentId))
+      .all();
+
+    let existingRep = replacementPlayerId
+      ? allPlayers.find((p) => p.id === replacementPlayerId) || null
+      : replacementTgId
+        ? allPlayers.find((p) => Number(p.tgId) === replacementTgId) || null
+        : null;
+
+    if (existingRep && existingRep.id === playerId) {
+      throw new EndpointError('Нельзя заменить игрока на самого себя', { code: 'INVALID_TARGET' });
+    }
 
     const openMatches = await db
       .select()
       .from(matches)
       .where(eq(matches.tournamentId, tournamentId))
       .all();
+
+    let replacementId;
+
+    if (existingRep) {
+      const repInOpenMatch = openMatches.some(
+        (m) =>
+          m.status !== 'FINISHED' &&
+          m.status !== 'CANCELLED' &&
+          [m.team1Player1Id, m.team1Player2Id, m.team2Player1Id, m.team2Player2Id].includes(
+            existingRep.id
+          )
+      );
+      if (repInOpenMatch) {
+        throw new EndpointError('Этот участник уже играет в текущем матче', {
+          code: 'PLAYER_IN_ACTIVE_MATCH',
+        });
+      }
+      await db
+        .update(tournamentPlayers)
+        .set({ isActive: true })
+        .where(eq(tournamentPlayers.id, existingRep.id));
+      replacementId = existingRep.id;
+    } else {
+      const newName = String(input?.replacementName || '').trim().slice(0, 60);
+      if (!newName) {
+        throw new EndpointError('Укажите имя нового игрока для замены', { code: 'INVALID_NAME' });
+      }
+      const [inserted] = await db
+        .insert(tournamentPlayers)
+        .values({
+          tournamentId,
+          tgId: replacementTgId,
+          name: newName,
+          initials: makeInitials(newName),
+          isActive: true,
+          isGuest: !replacementTgId,
+          dypRole: player.dypRole ?? null,
+          byesCount: player.byesCount || 0,
+          sortOrder: player.sortOrder ?? player.id,
+          livesLeft: player.livesLeft ?? null,
+        })
+        .returning();
+      replacementId = inserted.id;
+    }
+
+    await db
+      .update(tournamentPlayers)
+      .set({ isActive: false })
+      .where(eq(tournamentPlayers.id, playerId));
+
     for (const m of openMatches) {
       if (m.status === 'FINISHED' || m.status === 'CANCELLED') continue;
       const patch = {};
-      if (m.team1Player1Id === playerId) patch.team1Player1Id = inserted.id;
-      if (m.team1Player2Id === playerId) patch.team1Player2Id = inserted.id;
-      if (m.team2Player1Id === playerId) patch.team2Player1Id = inserted.id;
-      if (m.team2Player2Id === playerId) patch.team2Player2Id = inserted.id;
+      if (m.team1Player1Id === playerId) patch.team1Player1Id = replacementId;
+      if (m.team1Player2Id === playerId) patch.team1Player2Id = replacementId;
+      if (m.team2Player1Id === playerId) patch.team2Player1Id = replacementId;
+      if (m.team2Player2Id === playerId) patch.team2Player2Id = replacementId;
       if (Object.keys(patch).length > 0) {
         if (m.status === 'WAITING_CONFIRM') {
           await clearConfirmMessages({ match: m, onlyRemoveButtons: true });

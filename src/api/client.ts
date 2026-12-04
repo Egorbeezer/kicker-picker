@@ -341,6 +341,8 @@ export const apiClient = {
     playerPosition?: string | null;
     replacementName?: string;
     replacementTgId?: number | null;
+    replacementPlayerId?: number | null;
+    cancelActiveMatch?: boolean;
     direction?: 'up' | 'down';
   }) => callMutatingEndpoint<TournamentSnapshot>('managePlayer', params),
   manageClubPlayer: (params: {

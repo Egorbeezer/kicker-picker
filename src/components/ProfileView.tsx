@@ -566,7 +566,16 @@ export const ProfileView: React.FC<Props> = ({
           }
         >
           <p className="text-sm text-[var(--muted)] leading-relaxed">
-            Точно уверен? Весь прогресс потеряется
+            {snapshot?.myCurrentMatch &&
+            (snapshot.myCurrentMatch.status === 'PLAYING' ||
+              snapshot.myCurrentMatch.status === 'WAITING_CONFIRM') ? (
+              <>
+                У вас сейчас идёт матч (Стол {snapshot.myCurrentMatch.tableNumber}). При выходе
+                текущий матч будет отменён, а весь прогресс потеряется.
+              </>
+            ) : (
+              'Точно уверен? Весь прогресс потеряется'
+            )}
           </p>
         </Modal>
       )}

@@ -6,7 +6,6 @@ import {
   Play,
   Pencil,
   Shuffle,
-  Trash2,
   ArrowLeftRight,
   ArrowUp,
   ArrowDown,
@@ -18,6 +17,7 @@ import {
 import type {
   ClubPlayer,
   DypRole,
+  MatchItem,
   PlayerPosition,
   PlayerRank,
   TournamentPlayer,
@@ -44,7 +44,7 @@ import {
 } from './WisePrimitives';
 
 const TelegramIcon: React.FC<{ size?: number; className?: string }> = ({
-  size = 16,
+  size = 18,
   className = '',
 }) => (
   <svg
@@ -91,6 +91,8 @@ interface Props {
     playerPosition?: PlayerPosition | null;
     replacementName?: string;
     replacementTgId?: number | null;
+    replacementPlayerId?: number | null;
+    cancelActiveMatch?: boolean;
     direction?: 'up' | 'down';
   }) => Promise<void>;
   onManageClubPlayer?: (params: {
@@ -113,7 +115,7 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
   onToggleActive,
   busy,
 }) => {
-  const { tournament, players, currentRoundMatches, isCreator } = snapshot;
+  const { tournament, players, currentRoundMatches, allMatches = [], isCreator } = snapshot;
   const activeCount = players.filter((p) => p.isActive).length;
   const useBuckets = Boolean(tournament.useBuckets);
   const coAdminSet = new Set((tournament.coAdminTgIds || []).map(Number));
@@ -133,8 +135,22 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
   const [actionPlayer, setActionPlayer] = useState<TournamentPlayer | null>(null);
   const [renamingPlayer, setRenamingPlayer] = useState<TournamentPlayer | null>(null);
   const [substitutingPlayer, setSubstitutingPlayer] = useState<TournamentPlayer | null>(null);
-  const [withdrawingPlayer, setWithdrawingPlayer] = useState<TournamentPlayer | null>(null);
-  const [deletingPlayer, setDeletingPlayer] = useState<TournamentPlayer | null>(null);
+  const [withdrawingCtx, setWithdrawingCtx] = useState<{
+    player: TournamentPlayer;
+    activeMatch: MatchItem;
+  } | null>(null);
+
+  const findActiveMatchForPlayer = (playerId: number): MatchItem | null => {
+    const pool = [...currentRoundMatches, ...allMatches];
+    return (
+      pool.find(
+        (m) =>
+          (m.status === 'PLAYING' || m.status === 'WAITING_CONFIRM') &&
+          (m.team1Players.some((tp) => tp.id === playerId) ||
+            m.team2Players.some((tp) => tp.id === playerId))
+      ) || null
+    );
+  };
 
   const openTelegramProfile = (player: TournamentPlayer) => {
     haptic('light');
@@ -427,43 +443,50 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
           closeLabel="Закрыть"
         >
           <div className="space-y-3">
-            <div className="bg-[var(--card)] rounded-[20px] px-4 py-3 text-xs">
-              {!actionPlayer.playerRank && !actionPlayer.playerPosition ? (
-                <span className="text-[var(--muted)]">Ранг и позиция не заполнены</span>
-              ) : (
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[var(--muted)]">Ранг</span>
-                    <span className="font-semibold text-[var(--text)]">
-                      {actionPlayer.playerRank ? getRankLabel(actionPlayer.playerRank) : 'не заполнен'}
-                    </span>
+            <div className="flex items-stretch gap-2.5">
+              <div className="flex-1 min-w-0 bg-[var(--card)] rounded-[20px] px-4 py-3 text-xs flex flex-col justify-center">
+                {!actionPlayer.playerRank && !actionPlayer.playerPosition ? (
+                  <span className="text-[var(--muted)]">Ранг и позиция не заполнены</span>
+                ) : (
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[var(--muted)]">Ранг</span>
+                      <span className="font-semibold text-[var(--text)]">
+                        {actionPlayer.playerRank ? getRankLabel(actionPlayer.playerRank) : 'не заполнен'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[var(--muted)]">Позиция</span>
+                      <span className="font-semibold text-[var(--text)]">
+                        {actionPlayer.playerPosition
+                          ? getPositionLabel(actionPlayer.playerPosition)
+                          : 'не заполнена'}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[var(--muted)]">Позиция</span>
-                    <span className="font-semibold text-[var(--text)]">
-                      {actionPlayer.playerPosition
-                        ? getPositionLabel(actionPlayer.playerPosition)
-                        : 'не заполнена'}
-                    </span>
-                  </div>
-                </div>
+                )}
+              </div>
+
+              {Boolean(actionPlayer.tgId) && (
+                <button
+                  type="button"
+                  onClick={() => openTelegramProfile(actionPlayer)}
+                  aria-label={
+                    actionPlayer.tgUsername
+                      ? `Открыть в Telegram (@${actionPlayer.tgUsername.replace(/^@/, '')})`
+                      : 'Открыть профиль в Telegram'
+                  }
+                  title={
+                    actionPlayer.tgUsername
+                      ? `@${actionPlayer.tgUsername.replace(/^@/, '')}`
+                      : 'Открыть профиль в Telegram'
+                  }
+                  className="w-12 rounded-[20px] bg-[#2AABEE] text-white flex items-center justify-center shrink-0 active:scale-95 transition-transform"
+                >
+                  <TelegramIcon size={20} />
+                </button>
               )}
             </div>
-
-            {Boolean(actionPlayer.tgId) && (
-              <button
-                type="button"
-                onClick={() => openTelegramProfile(actionPlayer)}
-                className="w-full text-left bg-[var(--card)] rounded-[20px] px-4 py-3 flex items-center gap-3 text-sm font-semibold text-[var(--text)] active:scale-[0.99]"
-              >
-                <TelegramIcon size={16} className="text-[#2ea6ff] shrink-0" />
-                <span className="truncate">
-                  {actionPlayer.tgUsername
-                    ? `Открыть в Telegram (@${actionPlayer.tgUsername.replace(/^@/, '')})`
-                    : 'Открыть профиль в Telegram'}
-                </span>
-              </button>
-            )}
 
             {Boolean(actionPlayer.tgId) &&
               Number(actionPlayer.tgId) !== Number(tournament.creatorTgId) &&
@@ -517,36 +540,49 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
               </button>
             )}
 
-            {tournament.status !== 'FINISHED' && tournament.status !== 'PLAYOFF' && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  const target = actionPlayer;
-                  setActionPlayer(null);
-                  setWithdrawingPlayer(target);
-                }}
-                className="w-full text-left bg-[var(--warn-soft)] rounded-[20px] px-4 py-3 flex items-center gap-3 text-sm font-semibold text-[var(--warn)] active:scale-[0.99]"
-              >
-                <LogOut size={16} />
-                <span>Выписать из турнира</span>
-              </button>
-            )}
-
             {tournament.status !== 'FINISHED' && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  const target = actionPlayer;
-                  setActionPlayer(null);
-                  setDeletingPlayer(target);
-                }}
-                className="w-full text-left bg-[var(--danger-soft)] rounded-[20px] px-4 py-3 flex items-center gap-3 text-sm font-semibold text-[var(--danger)] active:scale-[0.99]"
-              >
-                <Trash2 size={16} />
-                <span>Удалить участника</span>
-              </button>
+              actionPlayer.isActive ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    const target = actionPlayer;
+                    setActionPlayer(null);
+                    if (tournament.status === 'PLAYOFF') {
+                      setSubstitutingPlayer(target);
+                      return;
+                    }
+                    const activeMatch = findActiveMatchForPlayer(target.id);
+                    if (activeMatch) {
+                      setWithdrawingCtx({ player: target, activeMatch });
+                      return;
+                    }
+                    await onManagePlayer({
+                      playerId: target.id,
+                      action: 'withdraw_player',
+                      cancelActiveMatch: false,
+                    });
+                  }}
+                  className="w-full text-left bg-[var(--warn-soft)] rounded-[20px] px-4 py-3 flex items-center gap-3 text-sm font-semibold text-[var(--warn)] active:scale-[0.99]"
+                >
+                  <LogOut size={16} />
+                  <span>Выписать из турнира</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    const target = actionPlayer;
+                    setActionPlayer(null);
+                    await onToggleActive(target.id);
+                  }}
+                  className="w-full text-left bg-[var(--ok-soft)] rounded-[20px] px-4 py-3 flex items-center gap-3 text-sm font-semibold text-[var(--ok)] active:scale-[0.99]"
+                >
+                  <Play size={16} />
+                  <span>Вернуть в турнир</span>
+                </button>
+              )
             )}
           </div>
         </Modal>
@@ -577,77 +613,72 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
       <SubstitutePlayerModal
         player={substitutingPlayer}
         clubPlayers={clubPlayers}
+        tournamentPlayers={players}
         busy={busy}
-        onSubmit={async (playerId, replacementName, replacementTgId) => {
+        onSubmit={async (playerId, replacementName, replacementTgId, replacementPlayerId) => {
           await onManagePlayer({
             playerId,
             action: 'substitute',
             replacementName,
             replacementTgId,
+            replacementPlayerId,
           });
         }}
         onClose={() => setSubstitutingPlayer(null)}
       />
 
-      {withdrawingPlayer && (
+      {withdrawingCtx && (
         <Modal
-          title="Выписать из турнира?"
+          title="У участника идёт матч"
           onClose={() => {
-            if (!busy) setWithdrawingPlayer(null);
+            if (!busy) setWithdrawingCtx(null);
           }}
           closeLabel="Отмена"
           footer={
-            <button
-              type="button"
-              data-testid="confirm-withdraw-player-btn"
-              disabled={busy}
-              onClick={async () => {
-                haptic('light');
-                const targetId = withdrawingPlayer.id;
-                await onManagePlayer({ playerId: targetId, action: 'withdraw_player' });
-                setWithdrawingPlayer(null);
-              }}
-              className="w-full py-3 rounded-full bg-amber-500 text-white font-bold text-sm active:scale-[0.98] transition-transform disabled:opacity-50"
-            >
-              {busy ? 'Выписываем...' : 'Выписать'}
-            </button>
+            <div className="space-y-2 w-full">
+              <button
+                type="button"
+                data-testid="confirm-withdraw-cancel-match-btn"
+                disabled={busy}
+                onClick={async () => {
+                  haptic('light');
+                  const targetId = withdrawingCtx.player.id;
+                  await onManagePlayer({
+                    playerId: targetId,
+                    action: 'withdraw_player',
+                    cancelActiveMatch: true,
+                  });
+                  setWithdrawingCtx(null);
+                }}
+                className="w-full py-3 rounded-full bg-red-600 text-white font-bold text-sm active:scale-[0.98] transition-transform disabled:opacity-50"
+              >
+                {busy ? 'Выписываем...' : 'Выписать и отменить матч'}
+              </button>
+              <button
+                type="button"
+                data-testid="confirm-withdraw-keep-match-btn"
+                disabled={busy}
+                onClick={async () => {
+                  haptic('light');
+                  const targetId = withdrawingCtx.player.id;
+                  await onManagePlayer({
+                    playerId: targetId,
+                    action: 'withdraw_player',
+                    cancelActiveMatch: false,
+                  });
+                  setWithdrawingCtx(null);
+                }}
+                className="w-full py-3 rounded-full bg-amber-500 text-white font-bold text-sm active:scale-[0.98] transition-transform disabled:opacity-50"
+              >
+                Только выписать (матч доиграют)
+              </button>
+            </div>
           }
         >
           <p className="text-sm text-[var(--muted)] leading-relaxed">
-            Игрок <strong className="text-[var(--text)]">{withdrawingPlayer.name}</strong> будет
-            выписан из турнира. Если он уже сыграл матчи, история сохранится, но аккаунт будет
-            отвязан от турнира.
-          </p>
-        </Modal>
-      )}
-
-      {deletingPlayer && (
-        <Modal
-          title="Удалить участника?"
-          onClose={() => {
-            if (!busy) setDeletingPlayer(null);
-          }}
-          closeLabel="Отмена"
-          footer={
-            <button
-              type="button"
-              data-testid="confirm-delete-player-btn"
-              disabled={busy}
-              onClick={async () => {
-                haptic('light');
-                const targetId = deletingPlayer.id;
-                await onManagePlayer({ playerId: targetId, action: 'delete_player' });
-                setDeletingPlayer(null);
-              }}
-              className="w-full py-3 rounded-full bg-red-600 text-white font-bold text-sm active:scale-[0.98] transition-transform disabled:opacity-50"
-            >
-              {busy ? 'Удаление...' : 'Удалить'}
-            </button>
-          }
-        >
-          <p className="text-sm text-[var(--muted)] leading-relaxed">
-            Игрок <strong className="text-[var(--text)]">{deletingPlayer.name}</strong> будет
-            удалён из списка участников турнира.
+            У игрока <strong className="text-[var(--text)]">{withdrawingCtx.player.name}</strong>{' '}
+            сейчас идёт матч (Стол {withdrawingCtx.activeMatch.tableNumber}). Отменить текущий матч
+            или дать доиграть его, но не ставить в будущие раунды?
           </p>
         </Modal>
       )}

@@ -443,32 +443,49 @@ export const RenamePlayerModal: React.FC<RenamePlayerModalProps> = ({
 interface SubstitutePlayerModalProps {
   player: TournamentPlayer | null;
   clubPlayers: ClubPlayer[];
+  tournamentPlayers?: TournamentPlayer[];
   busy: boolean;
-  onSubmit: (playerId: number, name: string, tgId: number | null) => Promise<void>;
+  onSubmit: (
+    playerId: number,
+    name: string,
+    tgId: number | null,
+    replacementPlayerId?: number | null
+  ) => Promise<void>;
   onClose: () => void;
 }
 
 export const SubstitutePlayerModal: React.FC<SubstitutePlayerModalProps> = ({
   player,
   clubPlayers,
+  tournamentPlayers = [],
   busy,
   onSubmit,
   onClose,
 }) => {
   const [subName, setSubName] = useState('');
   const [subTgId, setSubTgId] = useState<number | null>(null);
+  const [subPlayerId, setSubPlayerId] = useState<number | null>(null);
 
   useEffect(() => {
     setSubName('');
     setSubTgId(null);
+    setSubPlayerId(null);
   }, [player]);
 
   if (!player) return null;
 
+  const candidateParticipants = tournamentPlayers.filter((tp) => tp.id !== player.id);
+  const participantNameSet = new Set(
+    candidateParticipants.map((tp) => tp.name.trim().toLowerCase())
+  );
+  const candidateClubPlayers = clubPlayers.filter(
+    (cp) => !participantNameSet.has(cp.name.trim().toLowerCase())
+  );
+
   const handleSubstituteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!subName.trim()) return;
-    await onSubmit(player.id, subName.trim(), subTgId);
+    await onSubmit(player.id, subName.trim(), subTgId, subPlayerId);
     onClose();
   };
 
@@ -497,29 +514,72 @@ export const SubstitutePlayerModal: React.FC<SubstitutePlayerModalProps> = ({
           Новый игрок займёт место <strong className="text-[var(--text)]">{player.name}</strong> во
           всех текущих матчах и сетке плей-офф, не ломая турнир.
         </p>
-        {clubPlayers.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
-            {clubPlayers.map((cp) => (
-              <button
-                key={cp.id}
-                type="button"
-                onClick={() => {
-                  setSubName(cp.name);
-                  setSubTgId(cp.tgId ?? null);
-                }}
-                className="px-2.5 py-1 rounded-full bg-[var(--bg)] border border-[var(--border)] text-xs font-semibold text-[var(--text)] hover:border-[#2ea6ff]"
-              >
-                {cp.name}
-              </button>
-            ))}
+
+        {candidateParticipants.length > 0 && (
+          <div className="space-y-1">
+            <div className="text-[11px] font-semibold text-[var(--muted)]">Участники турнира</div>
+            <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+              {candidateParticipants.map((tp) => {
+                const selected = subPlayerId === tp.id;
+                return (
+                  <button
+                    key={tp.id}
+                    type="button"
+                    onClick={() => {
+                      setSubName(tp.name);
+                      setSubTgId(tp.tgId ?? null);
+                      setSubPlayerId(tp.id);
+                    }}
+                    className={`px-2.5 py-1 rounded-full border text-xs font-semibold ${
+                      selected
+                        ? 'bg-[#2ea6ff] border-[#2ea6ff] text-white'
+                        : 'bg-[var(--bg)] border-[var(--border)] text-[var(--text)] hover:border-[#2ea6ff]'
+                    }`}
+                  >
+                    {tp.name}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
+
+        {candidateClubPlayers.length > 0 && (
+          <div className="space-y-1">
+            <div className="text-[11px] font-semibold text-[var(--muted)]">Из базы игроков</div>
+            <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+              {candidateClubPlayers.map((cp) => {
+                const selected = !subPlayerId && subName === cp.name;
+                return (
+                  <button
+                    key={cp.id}
+                    type="button"
+                    onClick={() => {
+                      setSubName(cp.name);
+                      setSubTgId(cp.tgId ?? null);
+                      setSubPlayerId(null);
+                    }}
+                    className={`px-2.5 py-1 rounded-full border text-xs font-semibold ${
+                      selected
+                        ? 'bg-[#2ea6ff] border-[#2ea6ff] text-white'
+                        : 'bg-[var(--bg)] border-[var(--border)] text-[var(--text)] hover:border-[#2ea6ff]'
+                    }`}
+                  >
+                    {cp.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <input
           type="text"
           value={subName}
           onChange={(e) => {
             setSubName(e.target.value);
             setSubTgId(null);
+            setSubPlayerId(null);
           }}
           placeholder="Имя игрока на замену"
           autoFocus

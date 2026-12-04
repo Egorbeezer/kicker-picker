@@ -51,3 +51,4 @@ export {
   getTournamentSnapshot,
   buildGlobalPlayerProfile,
 } from './helpers/snapshot.js';
+export { withdrawTournamentPlayer } from './helpers/withdraw.js';

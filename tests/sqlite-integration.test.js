@@ -1443,13 +1443,19 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
     const liveOff = await publishLive({ tournamentId: tid, enabled: false }, orgCtx);
     expect(liveOff.tournament.publicPath).toBeNull();
 
-    // 3. leaveTournament запрещён во время активного матча и updateTournament блокирует смену формата после старта
+    // 3. leaveTournament во время активного матча отменяет матч и отвязывает игрока, а updateTournament блокирует смену формата после старта
     await joinTournament({ tournamentId: tid }, p2Ctx);
     await addGuestPlayer({ tournamentId: tid, names: ['Г1', 'Г2'] }, orgCtx);
     const r1 = await startRound({ tournamentId: tid }, orgCtx);
     const m1 = r1.currentRoundMatches[0];
 
-    await expect(leaveTournament({ tournamentId: tid }, p2Ctx)).rejects.toThrow(/текущий матч/);
+    const leaveRes = await leaveTournament({ tournamentId: tid }, p2Ctx);
+    expect(leaveRes).toEqual({ ok: true, softPaused: true, cancelledActiveMatch: true });
+    expect(sqlite.prepare('SELECT status FROM matches WHERE id = ?').get(m1.id).status).toBe(
+      'CANCELLED'
+    );
+    // Восстанавливаем матч для проверки adminManageMatch ниже
+    await adminManageMatch({ matchId: m1.id, action: 'toggle_cancel' }, orgCtx);
     await expect(
       updateTournament({ tournamentId: tid, dypMode: 'swiss' }, orgCtx)
     ).rejects.toThrow(/только до старта первого раунда/);
@@ -1908,13 +1914,13 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
     ).rejects.toThrow(/Похожее место уже есть в этом городе/);
   });
 
-  it('managePlayer withdraw_player unlinks user after finished matches and exposes tgUsername in snapshot', async () => {
+  it('managePlayer withdraw_player pauses player, optionally cancels active match (advancing autoRounds), and substitute supports existing participant', async () => {
     const adminCtx = { initData: { user: { id: 9701, first_name: 'Орг', username: 'org_boss' } } };
     const p2Ctx = { initData: { user: { id: 9702, first_name: 'Иван', username: 'ivan_kicker' } } };
     const p3Ctx = { initData: { user: { id: 9703, first_name: 'Пётр', username: 'petr_kicker' } } };
 
     const created = await createTournament(
-      { name: 'Выписка тест', dypMode: 'monster', targetScore: 5, autoRounds: false },
+      { name: 'Выписка тест', dypMode: 'monster', targetScore: 5, autoRounds: true },
       adminCtx
     );
     const tid = created.tournament.id;
@@ -1925,47 +1931,72 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
 
     const beforeStart = await getState({ tournamentId: tid }, adminCtx);
     const ivanBefore = beforeStart.activeTournament.players.find((p) => p.tgId === 9702);
-    const petrBefore = beforeStart.activeTournament.players.find((p) => p.tgId === 9703);
     expect(ivanBefore?.tgUsername).toBe('ivan_kicker');
 
-    // Участник без матчей при выписке удаляется полностью
-    const afterWithdrawNoMatches = await managePlayer(
-      { tournamentId: tid, playerId: petrBefore.id, action: 'withdraw_player' },
-      adminCtx
-    );
-    expect(afterWithdrawNoMatches.players.some((p) => p.id === petrBefore.id)).toBe(false);
-
-    // Снова добавим Петра и запустим раунд
-    await joinTournament({ tournamentId: tid, name: 'Пётр' }, p3Ctx);
     const started = await startRound({ tournamentId: tid }, adminCtx);
+    expect(started.tournament.currentRound).toBe(1);
     const match = started.currentRoundMatches[0];
     const matchPlayerIds = [
       ...match.team1Players.map((p) => p.id),
       ...match.team2Players.map((p) => p.id),
     ];
-    const activePlayerId = matchPlayerIds[0];
-
-    // Пока матч идёт, выписать его участника нельзя
-    await expect(
-      managePlayer({ tournamentId: tid, playerId: activePlayerId, action: 'withdraw_player' }, adminCtx)
-    ).rejects.toThrow(/Сначала завершите или отмените текущий матч/);
-
-    // Завершаем матч и выписываем участника с tgId, который точно участвовал в матче
     const matchedWithTgId = started.players.find(
       (p) => p.tgId && p.tgId !== 9701 && matchPlayerIds.includes(p.id)
     );
     expect(matchedWithTgId).toBeTruthy();
 
-    await submitScore({ matchId: match.id, score1: 5, score2: 2, forceAdmin: true }, adminCtx);
-    const afterWithdrawWithMatch = await managePlayer(
-      { tournamentId: tid, playerId: matchedWithTgId.id, action: 'withdraw_player' },
+    // 1. Выписка БЕЗ отмены активного матча: ставит на паузу, но матч остаётся PLAYING
+    const afterKeepMatch = await managePlayer(
+      {
+        tournamentId: tid,
+        playerId: matchedWithTgId.id,
+        action: 'withdraw_player',
+        cancelActiveMatch: false,
+      },
       adminCtx
     );
-    const withdrawnAfter = afterWithdrawWithMatch.players.find((p) => p.id === matchedWithTgId.id);
-    expect(withdrawnAfter).toBeTruthy();
-    expect(withdrawnAfter.tgId).toBeNull();
-    expect(withdrawnAfter.tgUsername).toBeNull();
-    expect(withdrawnAfter.isActive).toBe(false);
-    expect(withdrawnAfter.isGuest).toBe(true);
+    const pausedPlayer = afterKeepMatch.players.find((p) => p.id === matchedWithTgId.id);
+    expect(pausedPlayer.isActive).toBe(false);
+    expect(pausedPlayer.tgId).toBe(matchedWithTgId.tgId); // можно вернуть
+    expect(afterKeepMatch.currentRoundMatches[0].status).toBe('PLAYING');
+
+    // 2. Выписка С отменой активного матча: отменяет матч и при autoRounds создаёт раунд 2 без выписанного игрока
+    const otherMatched = started.players.find(
+      (p) => p.id !== matchedWithTgId.id && matchPlayerIds.includes(p.id)
+    );
+    const afterCancelMatch = await managePlayer(
+      {
+        tournamentId: tid,
+        playerId: otherMatched.id,
+        action: 'withdraw_player',
+        cancelActiveMatch: true,
+      },
+      adminCtx
+    );
+    expect(afterCancelMatch.players.find((p) => p.id === otherMatched.id).isActive).toBe(false);
+    const cancelledRow = sqlite.prepare('SELECT status FROM matches WHERE id = ?').get(match.id);
+    expect(cancelledRow.status).toBe('CANCELLED');
+
+    // 3. Замена в открытом матче существующим участником турнира (replacementPlayerId)
+    const benchPlayer = afterCancelMatch.players.find((p) => !p.isActive);
+    const activeMatch = afterCancelMatch.currentRoundMatches[0];
+    if (activeMatch && benchPlayer) {
+      const targetInMatch = activeMatch.team1Players[0];
+      const afterSub = await managePlayer(
+        {
+          tournamentId: tid,
+          playerId: targetInMatch.id,
+          action: 'substitute',
+          replacementName: benchPlayer.name,
+          replacementTgId: benchPlayer.tgId,
+          replacementPlayerId: benchPlayer.id,
+        },
+        adminCtx
+      );
+      expect(
+        afterSub.currentRoundMatches[0].team1Players.some((p) => p.id === benchPlayer.id)
+      ).toBe(true);
+      expect(afterSub.players.find((p) => p.id === benchPlayer.id).isActive).toBe(true);
+    }
   });
 });
