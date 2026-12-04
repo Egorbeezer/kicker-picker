@@ -263,6 +263,92 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
           );
         })()}
 
+        {/* Основные действия по раунду и плей-офф */}
+        {tournament.status !== 'PLAYOFF' && tournament.status !== 'FINISHED' && (
+          <>
+            {tournament.pendingPlayoff ? (
+              <WiseCard className="!bg-[var(--warn-soft)] flex items-center justify-between gap-3">
+                <div className="text-xs text-[var(--text)] leading-snug">
+                  <span className="font-bold text-[var(--warn)]">Плей-офф запланирован.</span>{' '}
+                  Автораунды остановлены, после текущих матчей сразу стартует плей-офф.
+                </div>
+                <WisePillButton
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    void onCancelPendingPlayoff();
+                  }}
+                  className="shrink-0 !py-2 !px-3 text-xs bg-[var(--bg)]"
+                >
+                  Отменить
+                </WisePillButton>
+              </WiseCard>
+            ) : (
+              <div className="flex gap-2">
+                {!(tournament.autoRounds && tournament.currentRound > 0) && (
+                  <WisePillButton
+                    variant="primary"
+                    disabled={
+                      busy ||
+                      !allCurrentFinished ||
+                      activePlayersCount < (tournament.teamFormat === 'single' ? 2 : 4)
+                    }
+                    onClick={() => {
+                      if (tournament.skipQualification || tournament.dypMode === 'elimination') {
+                        setPromptPlayoffSize(tournament.playoffSize || 8);
+                        setPromptThirdPlace(Boolean(tournament.thirdPlaceMatch));
+                        setPlayoffPromptOpen(true);
+                      } else {
+                        void onStartRound();
+                      }
+                    }}
+                    className="flex-1 py-3.5"
+                  >
+                    <Play size={16} />
+                    {tournament.skipQualification || tournament.dypMode === 'elimination'
+                      ? 'Запустить плей-офф'
+                      : tournament.currentRound === 0
+                        ? 'Запустить 1-й раунд'
+                        : `Раунд ${tournament.currentRound + 1}`}
+                  </WisePillButton>
+                )}
+
+                {tournament.currentRound > 0 && (
+                  <>
+                    <WisePillButton
+                      variant="warn"
+                      disabled={
+                        busy ||
+                        players.filter((p) => p.isActive).length <
+                          (tournament.teamFormat === 'single' ? 2 : 4)
+                      }
+                      onClick={() => {
+                        setPromptPlayoffSize(tournament.playoffSize || 8);
+                        setPromptThirdPlace(Boolean(tournament.thirdPlaceMatch));
+                        setPlayoffPromptOpen(true);
+                      }}
+                      className={tournament.autoRounds ? 'flex-1 py-3.5 text-xs' : 'px-4 py-3.5 text-xs'}
+                    >
+                      <Trophy size={15} /> В плей-офф
+                    </WisePillButton>
+                    {allCurrentFinished && (
+                      <WisePillButton
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => setConfirmFinish(true)}
+                        title="Завершить турнир после квалификации"
+                        className="px-3.5 py-3.5 text-xs !bg-[var(--ok-soft)] !text-[var(--ok)]"
+                      >
+                        <CheckCircle2 size={15} /> Завершить
+                      </WisePillButton>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </>
+        )}
+
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-[var(--text)]">
             {tournament.status === 'PLAYOFF' || tournament.status === 'FINISHED'
@@ -436,92 +522,6 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
           <WiseCard className="text-center text-xs text-[var(--muted)] py-8">
             Матчи еще не запущены
           </WiseCard>
-        )}
-
-        {/* Основные действия по раунду и плей-офф */}
-        {tournament.status !== 'PLAYOFF' && tournament.status !== 'FINISHED' && (
-          <>
-            {tournament.pendingPlayoff ? (
-              <WiseCard className="!bg-[var(--warn-soft)] flex items-center justify-between gap-3">
-                <div className="text-xs text-[var(--text)] leading-snug">
-                  <span className="font-bold text-[var(--warn)]">Плей-офф запланирован.</span>{' '}
-                  Автораунды остановлены, после текущих матчей сразу стартует плей-офф.
-                </div>
-                <WisePillButton
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => {
-                    void onCancelPendingPlayoff();
-                  }}
-                  className="shrink-0 !py-2 !px-3 text-xs bg-[var(--bg)]"
-                >
-                  Отменить
-                </WisePillButton>
-              </WiseCard>
-            ) : (
-              <div className="flex gap-2">
-                {!(tournament.autoRounds && tournament.currentRound > 0) && (
-                  <WisePillButton
-                    variant="primary"
-                    disabled={
-                      busy ||
-                      !allCurrentFinished ||
-                      activePlayersCount < (tournament.teamFormat === 'single' ? 2 : 4)
-                    }
-                    onClick={() => {
-                      if (tournament.skipQualification || tournament.dypMode === 'elimination') {
-                        setPromptPlayoffSize(tournament.playoffSize || 8);
-                        setPromptThirdPlace(Boolean(tournament.thirdPlaceMatch));
-                        setPlayoffPromptOpen(true);
-                      } else {
-                        void onStartRound();
-                      }
-                    }}
-                    className="flex-1 py-3.5"
-                  >
-                    <Play size={16} />
-                    {tournament.skipQualification || tournament.dypMode === 'elimination'
-                      ? 'Запустить плей-офф'
-                      : tournament.currentRound === 0
-                        ? 'Запустить 1-й раунд'
-                        : `Раунд ${tournament.currentRound + 1}`}
-                  </WisePillButton>
-                )}
-
-                {tournament.currentRound > 0 && (
-                  <>
-                    <WisePillButton
-                      variant="warn"
-                      disabled={
-                        busy ||
-                        players.filter((p) => p.isActive).length <
-                          (tournament.teamFormat === 'single' ? 2 : 4)
-                      }
-                      onClick={() => {
-                        setPromptPlayoffSize(tournament.playoffSize || 8);
-                        setPromptThirdPlace(Boolean(tournament.thirdPlaceMatch));
-                        setPlayoffPromptOpen(true);
-                      }}
-                      className={tournament.autoRounds ? 'flex-1 py-3.5 text-xs' : 'px-4 py-3.5 text-xs'}
-                    >
-                      <Trophy size={15} /> В плей-офф
-                    </WisePillButton>
-                    {allCurrentFinished && (
-                      <WisePillButton
-                        variant="secondary"
-                        disabled={busy}
-                        onClick={() => setConfirmFinish(true)}
-                        title="Завершить турнир после квалификации"
-                        className="px-3.5 py-3.5 text-xs !bg-[var(--ok-soft)] !text-[var(--ok)]"
-                      >
-                        <CheckCircle2 size={15} /> Завершить
-                      </WisePillButton>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-          </>
         )}
 
         {/* Панель завершения плей-офф */}

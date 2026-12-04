@@ -1927,7 +1927,7 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
 
     await joinTournament({ tournamentId: tid, name: 'Иван' }, p2Ctx);
     await joinTournament({ tournamentId: tid, name: 'Пётр' }, p3Ctx);
-    await addGuestPlayer({ tournamentId: tid, names: ['Гость 1', 'Гость 2'] }, adminCtx);
+    await addGuestPlayer({ tournamentId: tid, names: ['Гость 1', 'Гость 2', 'Гость 3'] }, adminCtx);
 
     const beforeStart = await getState({ tournamentId: tid }, adminCtx);
     const ivanBefore = beforeStart.activeTournament.players.find((p) => p.tgId === 9702);
@@ -1979,24 +1979,22 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
 
     // 3. Замена в открытом матче существующим участником турнира (replacementPlayerId)
     const benchPlayer = afterCancelMatch.players.find((p) => !p.isActive);
-    const activeMatch = afterCancelMatch.currentRoundMatches[0];
-    if (activeMatch && benchPlayer) {
-      const targetInMatch = activeMatch.team1Players[0];
-      const afterSub = await managePlayer(
-        {
-          tournamentId: tid,
-          playerId: targetInMatch.id,
-          action: 'substitute',
-          replacementName: benchPlayer.name,
-          replacementTgId: benchPlayer.tgId,
-          replacementPlayerId: benchPlayer.id,
-        },
-        adminCtx
-      );
-      expect(
-        afterSub.currentRoundMatches[0].team1Players.some((p) => p.id === benchPlayer.id)
-      ).toBe(true);
-      expect(afterSub.players.find((p) => p.id === benchPlayer.id).isActive).toBe(true);
-    }
+    const activeMatch = afterCancelMatch.currentRoundMatches.find((m) => m.status === 'PLAYING');
+    expect(activeMatch).toBeTruthy();
+    const targetInMatch = activeMatch.team1Players[0];
+    const afterSub = await managePlayer(
+      {
+        tournamentId: tid,
+        playerId: targetInMatch.id,
+        action: 'substitute',
+        replacementName: benchPlayer.name,
+        replacementTgId: benchPlayer.tgId,
+        replacementPlayerId: benchPlayer.id,
+      },
+      adminCtx
+    );
+    const subMatch = afterSub.currentRoundMatches.find((m) => m.id === activeMatch.id);
+    expect(subMatch.team1Players.some((p) => p.id === benchPlayer.id)).toBe(true);
+    expect(afterSub.players.find((p) => p.id === benchPlayer.id).isActive).toBe(true);
   });
 });
