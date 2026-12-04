@@ -2030,10 +2030,11 @@ describe('P1 + P2 + Home Profile backlog UI features', () => {
     expect(document.body.textContent).not.toContain('Semi-Pro');
     expect(document.body.textContent).not.toContain('Удалить участника');
     const tgBtn = document.body.querySelector(
-      'button[aria-label="Открыть в Telegram (@egor_org)"]'
+      'button[aria-label="Написать в Telegram (@egor_org)"]'
     ) as HTMLButtonElement;
     expect(tgBtn).toBeTruthy();
     expect(tgBtn.className).toContain('bg-[#2AABEE]');
+    expect(tgBtn.className).toContain('rounded-full');
     expect(tgBtn.textContent?.trim()).toBe('');
 
     // Закрываем модалку и открываем Макса (у него идёт активный матч на Столе 2)
@@ -2050,7 +2051,7 @@ describe('P1 + P2 + Home Profile backlog UI features', () => {
     });
     expect(document.body.textContent).toContain('Ранг и позиция не заполнены');
     expect(
-      document.body.querySelector('button[aria-label="Открыть профиль в Telegram"]')
+      document.body.querySelector('button[aria-label="Написать в Telegram"]')
     ).toBeTruthy();
 
     // Нажимаем "Выписать из турнира" -> спрашивает об отмене активного матча

@@ -443,7 +443,7 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
           closeLabel="Закрыть"
         >
           <div className="space-y-3">
-            <div className="flex items-stretch gap-2.5">
+            <div className="flex items-center gap-2.5">
               <div className="flex-1 min-w-0 bg-[var(--card)] rounded-[20px] px-4 py-3 text-xs flex flex-col justify-center">
                 {!actionPlayer.playerRank && !actionPlayer.playerPosition ? (
                   <span className="text-[var(--muted)]">Ранг и позиция не заполнены</span>
@@ -473,15 +473,16 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
                   onClick={() => openTelegramProfile(actionPlayer)}
                   aria-label={
                     actionPlayer.tgUsername
-                      ? `Открыть в Telegram (@${actionPlayer.tgUsername.replace(/^@/, '')})`
-                      : 'Открыть профиль в Telegram'
+                      ? `Написать в Telegram (@${actionPlayer.tgUsername.replace(/^@/, '')})`
+                      : 'Написать в Telegram'
                   }
                   title={
                     actionPlayer.tgUsername
-                      ? `@${actionPlayer.tgUsername.replace(/^@/, '')}`
-                      : 'Открыть профиль в Telegram'
+                      ? `Написать @${actionPlayer.tgUsername.replace(/^@/, '')}`
+                      : 'Написать в Telegram'
                   }
-                  className="w-12 rounded-[20px] bg-[#2AABEE] text-white flex items-center justify-center shrink-0 active:scale-95 transition-transform"
+                  className="w-12 h-12 rounded-full bg-[#2AABEE] text-white flex items-center justify-center shrink-0 active:scale-95 transition-transform"
+                  style={{ color: '#ffffff' }}
                 >
                   <TelegramIcon size={20} />
                 </button>

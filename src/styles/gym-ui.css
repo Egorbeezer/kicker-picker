@@ -171,12 +171,13 @@ button[role="switch"].bg-emerald-500 {
   border-color: var(--border-strong);
 }
 
-:root[data-theme="light"] .text-white:not(.btn-primary):not(.bg-\[\#2ea6ff\]):not(.bg-red-600):not(.bg-green-500):not(.bg-green-600:not(:disabled)):not(.bg-black\/60) {
+:root[data-theme="light"] .text-white:not(.btn-primary):not(.bg-\[\#2ea6ff\]):not(.bg-\[\#2AABEE\]):not(.bg-red-600):not(.bg-green-500):not(.bg-green-600:not(:disabled)):not(.bg-black\/60) {
   color: var(--text);
 }
 
 :root[data-theme="light"] .btn-primary .text-white,
-:root[data-theme="light"] .bg-\[\#2ea6ff\] .text-white {
+:root[data-theme="light"] .bg-\[\#2ea6ff\] .text-white,
+:root[data-theme="light"] .bg-\[\#2AABEE\] .text-white {
   color: #ffffff;
 }
 
