@@ -201,19 +201,21 @@ export const AdminDashboardModals: React.FC<Props> = ({
             </div>
           )}
 
-          <div className="pt-2 border-t border-[var(--border)] grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={async () => {
-                const mId = editingMatch.id;
-                setEditingMatch(null);
-                await onAdminManageMatch({ matchId: mId, action: 'reset' });
-              }}
-              className="bg-[var(--bg)] border border-[var(--border-strong)] text-gray-200 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-40"
-            >
-              <RotateCcw size={14} /> Сбросить счёт
-            </button>
+          <div className="pt-2 border-t border-[var(--border)] flex gap-2">
+            {(editingMatch.status === 'WAITING_CONFIRM' || editingMatch.stage === 'PLAYOFF') && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  const mId = editingMatch.id;
+                  setEditingMatch(null);
+                  await onAdminManageMatch({ matchId: mId, action: 'reset' });
+                }}
+                className="flex-1 bg-[var(--bg)] border border-[var(--border-strong)] text-gray-200 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-40"
+              >
+                <RotateCcw size={14} /> Сбросить счёт
+              </button>
+            )}
 
             {editingMatch.stage === 'QUALIFICATION' && (
               <button
@@ -224,7 +226,7 @@ export const AdminDashboardModals: React.FC<Props> = ({
                   setEditingMatch(null);
                   await onAdminManageMatch({ matchId: mId, action: 'toggle_cancel' });
                 }}
-                className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border active:scale-95 disabled:opacity-40 ${
+                className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border active:scale-95 disabled:opacity-40 ${
                   editingMatch.status === 'CANCELLED'
                     ? 'bg-green-500/15 border-green-500/30 text-green-400'
                     : 'bg-red-500/10 border-red-500/25 text-red-400'
