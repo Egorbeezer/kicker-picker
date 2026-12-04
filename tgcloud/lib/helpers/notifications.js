@@ -288,6 +288,7 @@ export async function checkAndSendLongMatchReminders({
       .returning();
     if (!Array.isArray(claimedRem) || claimedRem.length === 0) continue;
 
+    const matchStartParam = `${tournament.id}_match_${m.id}`;
     for (const chatId of recipients) {
       await safeSendMessage({
         chat_id: chatId,
@@ -295,7 +296,7 @@ export async function checkAndSendLongMatchReminders({
         parse_mode: 'HTML',
         reply_markup: {
           inline_keyboard: [
-            [{ text: '⚽ Внести счёт', web_app: { url: buildDirectWebAppUrl(tournament.id) } }],
+            [{ text: '⚽ Внести счёт', web_app: { url: buildDirectWebAppUrl(matchStartParam) } }],
           ],
         },
       });

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { apiClient, getLivePathFromUrl, getStartTournamentId, isTelegramEnv } from '../api/client';
+import { apiClient, getLivePathFromUrl, getStartTarget, getStartTournamentId, isTelegramEnv } from '../api/client';
 import { installFullscreenInsets, installKeyboardInset, notify } from '../utils/telegram';
 import { detectSnapshotNotifications, type UnreadDots } from '../utils/snapshotNotifications';
 import { installSingleInstanceSync, type SingleInstanceController } from '../utils/singleInstance';
@@ -43,6 +43,8 @@ export function useAppController() {
     players: false,
     table: false,
   });
+  const [pendingAdminMatchId, setPendingAdminMatchId] = useState<number | null>(null);
+  const clearPendingAdminMatchId = useCallback(() => setPendingAdminMatchId(null), []);
 
   const startHandledRef = useRef(false);
   const actionLockRef = useRef(false);
@@ -141,18 +143,33 @@ export function useAppController() {
           setLoading(false);
           return true;
         }
-        const startTournamentId = !startHandledRef.current ? getStartTournamentId() : null;
-        if (startTournamentId && !startHandledRef.current) {
+        const startTarget = !startHandledRef.current ? getStartTarget() : null;
+        if (startTarget && !startHandledRef.current) {
           startHandledRef.current = true;
           try {
-            const joined = await apiClient.joinTournament(startTournamentId);
-            if (reqId !== requestSeqRef.current) return true;
-            selectedTournamentIdRef.current = joined.tournament.id;
-            setSelectedTournamentId(joined.tournament.id);
+            let targetTournamentId = startTarget.tournamentId;
+            if (!startTarget.matchId) {
+              const joined = await apiClient.joinTournament(startTarget.tournamentId);
+              if (reqId !== requestSeqRef.current) return true;
+              targetTournamentId = joined.tournament.id;
+            }
+            selectedTournamentIdRef.current = targetTournamentId;
+            setSelectedTournamentId(targetTournamentId);
             setShowHome(false);
-            const res = await apiClient.getState({ tournamentId: joined.tournament.id });
+            const res = await apiClient.getState({ tournamentId: targetTournamentId });
             if (reqId !== requestSeqRef.current) return true;
             setAppState(res);
+            processIncomingSnapshot(res.activeTournament ?? null, false, res.user?.id ?? null);
+            if (startTarget.matchId) {
+              if (res.activeTournament?.isAdmin) {
+                setMode('ADMIN');
+                setAdminTab('dashboard');
+                setPendingAdminMatchId(startTarget.matchId);
+              } else {
+                setMode('PLAYER');
+                setPlayerTab('match');
+              }
+            }
             setInitialLoadError(null);
             consecutivePollErrorsRef.current = 0;
             pollToastShownRef.current = false;
@@ -694,6 +711,8 @@ export function useAppController() {
     adminTab,
     setAdminTab,
     unreadDots,
+    pendingAdminMatchId,
+    clearPendingAdminMatchId,
     fetchState,
     applySnapshot,
     runLocked,

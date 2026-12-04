@@ -230,6 +230,10 @@ describe('checkAndSendLongMatchReminders', () => {
     expect(sendMessageSpy).toHaveBeenCalledTimes(4);
     expect(sendMessageSpy.mock.calls[0][0].text).toContain('Долгий матч');
     expect(sendMessageSpy.mock.calls[0][0].text).toContain('👤 <b>A</b>\nvs\n👤 <b>B</b>');
+    expect(sendMessageSpy.mock.calls[0][0].reply_markup.inline_keyboard[0][0]).toEqual({
+      text: '⚽ Внести счёт',
+      web_app: { url: 'https://app9226493501.tgcloud.ai/?startapp=42_match_90' },
+    });
 
     sendMessageSpy.mockClear();
     // 3+ minutes after stage 1 -> stage 2 score reminder
@@ -247,6 +251,10 @@ describe('checkAndSendLongMatchReminders', () => {
     expect(count2).toBe(1);
     expect(sendMessageSpy.mock.calls[0][0].text).toContain('Напоминание: внесите счёт');
     expect(sendMessageSpy.mock.calls[0][0].text).toContain('👤 <b>A</b>\nvs\n👤 <b>B</b>');
+    expect(sendMessageSpy.mock.calls[0][0].reply_markup.inline_keyboard[0][0]).toEqual({
+      text: '⚽ Внести счёт',
+      web_app: { url: 'https://app9226493501.tgcloud.ai/?startapp=42_match_90' },
+    });
   });
 });
 

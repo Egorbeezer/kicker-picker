@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Trophy,
   Play,
@@ -49,6 +49,8 @@ interface Props {
   onToggleLive: (enabled: boolean) => Promise<void>;
   onOpenSettings?: () => void;
   onRefresh?: () => Promise<void>;
+  initialMatchId?: number | null;
+  onInitialMatchHandled?: () => void;
   busy: boolean;
 }
 
@@ -62,6 +64,8 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
   onAdminSaveMatch,
   onAdminManageMatch,
   onToggleLive,
+  initialMatchId = null,
+  onInitialMatchHandled,
   busy,
 }) => {
   const {
@@ -72,6 +76,19 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
     players,
   } = snapshot;
   const [editingMatch, setEditingMatch] = useState<MatchItem | null>(null);
+
+  useEffect(() => {
+    if (!initialMatchId) return;
+    const match =
+      currentRoundMatches.find((m) => m.id === initialMatchId) ||
+      playoffMatches.find((m) => m.id === initialMatchId) ||
+      allMatches.find((m) => m.id === initialMatchId) ||
+      null;
+    if (match) {
+      setEditingMatch(match);
+    }
+    onInitialMatchHandled?.();
+  }, [initialMatchId, currentRoundMatches, playoffMatches, allMatches, onInitialMatchHandled]);
   const [confirmDeleteRound, setConfirmDeleteRound] = useState(false);
   const [confirmFinish, setConfirmFinish] = useState(false);
   const [showLiveModal, setShowLiveModal] = useState(false);

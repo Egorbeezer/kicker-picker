@@ -156,15 +156,39 @@ export async function fetchPublicLive(publicPath: string): Promise<PublicLiveDat
   return validatePublicLivePayload(JSON.parse(rawText));
 }
 
-export function getStartTournamentId(): number | null {
+export interface StartTarget {
+  tournamentId: number;
+  matchId: number | null;
+}
+
+export function getStartTarget(): StartTarget | null {
   const params = new URLSearchParams(window.location.search);
   const raw =
     window.Telegram?.WebApp?.initDataUnsafe?.start_param ||
     params.get('startapp') ||
     params.get('tgWebAppStartParam');
   if (!raw) return null;
-  const id = Number(raw);
-  return Number.isInteger(id) && id > 0 ? id : null;
+  const trimmed = raw.trim();
+  const matchPattern = /^(\d+)_match_(\d+)$/.exec(trimmed);
+  if (matchPattern) {
+    const tournamentId = Number(matchPattern[1]);
+    const matchId = Number(matchPattern[2]);
+    if (
+      Number.isInteger(tournamentId) &&
+      tournamentId > 0 &&
+      Number.isInteger(matchId) &&
+      matchId > 0
+    ) {
+      return { tournamentId, matchId };
+    }
+    return null;
+  }
+  const id = Number(trimmed);
+  return Number.isInteger(id) && id > 0 ? { tournamentId: id, matchId: null } : null;
+}
+
+export function getStartTournamentId(): number | null {
+  return getStartTarget()?.tournamentId ?? null;
 }
 
 const inFlightMutations = new Map<string, Promise<unknown>>();

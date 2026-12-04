@@ -678,4 +678,62 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     expect(bridge.consoleErrors).toEqual([]);
     expect(bridge.pageErrors).toEqual([]);
   });
+
+  test('Диплинк долгого матча (<tid>_match_<mid>): админ сразу видит модалку счёта, игрок — экран матча', async ({
+    page,
+    context,
+  }) => {
+    const adminUser = {
+      id: 100,
+      first_name: 'Егор',
+      last_name: 'Админ',
+      username: 'egor_admin',
+      allows_write_to_pm: true,
+    };
+    const playerUser = {
+      id: 202,
+      first_name: 'Иван',
+      last_name: 'Игрок',
+      username: 'ivan_player',
+      allows_write_to_pm: true,
+    };
+
+    const created = (await backend.callEndpoint(
+      'createTournament',
+      { name: 'Дружба DYP', tables: 1, dypMode: 'monster', targetScore: 5, autoRounds: false },
+      adminUser
+    )) as { tournament: { id: number } };
+    const tid = created.tournament.id;
+
+    await backend.callEndpoint('joinTournament', { tournamentId: tid }, playerUser);
+    for (const g of ['Шаль', 'Неплохо', 'Гоголь']) {
+      await backend.callEndpoint('addGuestPlayer', { tournamentId: tid, name: g }, adminUser);
+    }
+    const roundRes = (await backend.callEndpoint(
+      'startRound',
+      { tournamentId: tid },
+      adminUser
+    )) as { currentRoundMatches: Array<{ id: number; tableNumber: number }> };
+    const matchId = roundRes.currentRoundMatches[0].id;
+
+    // 1. Админ открывает диплинк долгого матча -> сразу открывается модалка редактирования счёта
+    const adminBridge = await attachTelegramBridge(page, backend, adminUser);
+    await page.goto(`/?startapp=${tid}_match_${matchId}`);
+
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByText('Редактирование матча (Стол 1)')).toBeVisible();
+    await expect(adminBridge.consoleErrors).toEqual([]);
+    await expect(adminBridge.pageErrors).toEqual([]);
+
+    // 2. Игрок матча открывает тот же диплинк -> открывается экран матча игрока без админской модалки
+    const playerPage = await context.newPage();
+    const playerBridge = await attachTelegramBridge(playerPage, backend, playerUser);
+    await playerPage.goto(`/?startapp=${tid}_match_${matchId}`);
+
+    await expect(playerPage.getByText('Редактирование матча (Стол 1)')).toHaveCount(0);
+    await expect(playerPage.getByText('Стол 1').first()).toBeVisible();
+    await expect(playerBridge.consoleErrors).toEqual([]);
+    await expect(playerBridge.pageErrors).toEqual([]);
+    await playerPage.close();
+  });
 });

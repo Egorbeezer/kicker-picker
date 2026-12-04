@@ -73,6 +73,8 @@ export default function App() {
     adminTab,
     setAdminTab,
     unreadDots,
+    pendingAdminMatchId,
+    clearPendingAdminMatchId,
     fetchState,
     applySnapshot,
     runLocked,
@@ -605,6 +607,8 @@ export default function App() {
               <WiseAdminDashboardView
                 snapshot={snapshot}
                 busy={busy}
+                initialMatchId={pendingAdminMatchId}
+                onInitialMatchHandled={clearPendingAdminMatchId}
                 onStartRound={() =>
                   runAction(
                     () => apiClient.startRound(snapshot.tournament.id),
