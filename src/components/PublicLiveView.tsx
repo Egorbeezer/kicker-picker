@@ -136,15 +136,21 @@ export const PublicLiveView: React.FC<Props> = ({ publicPath, theme, onToggleThe
     [publicPath]
   );
 
+  const isTournamentFinished = data?.tournament?.status === 'FINISHED';
+
   useEffect(() => {
     load();
+  }, [load]);
+
+  useEffect(() => {
+    if (isTournamentFinished) return;
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') {
         load();
       }
     }, 4000);
     return () => clearInterval(timer);
-  }, [load]);
+  }, [load, isTournamentFinished]);
 
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));

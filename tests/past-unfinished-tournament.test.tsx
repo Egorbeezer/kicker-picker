@@ -212,4 +212,49 @@ describe('Past unfinished tournament UI highlights', () => {
 
     act(() => root.unmount());
   });
+
+  it('PublicLiveView stops 4s polling once tournament status is FINISHED', async () => {
+    const dom = installTestDom();
+    cleanupDom = dom.cleanup;
+    vi.useFakeTimers();
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      text: async () =>
+        JSON.stringify({
+          v: 1,
+          updatedAt: Date.now(),
+          tournament: makeTournamentItem({ status: 'FINISHED', publicPath: 'kp_77_done' }),
+          leaderboard: [],
+          currentRoundMatches: [],
+          playoffMatches: [],
+          finishedMatches: [],
+        }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+
+    const { PublicLiveView } = await import('../src/components/PublicLiveView');
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <PublicLiveView publicPath="kp_77_done" theme="dark" onToggleTheme={() => {}} />
+      );
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      vi.advanceTimersByTime(12_000);
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    act(() => root.unmount());
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 });
