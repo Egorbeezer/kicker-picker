@@ -188,6 +188,27 @@ describe('Past unfinished tournament UI highlights', () => {
     expect(banner).not.toBeNull();
     expect(banner?.textContent).toContain('Турнир со вчерашнего дня не завершён');
     expect(banner?.textContent).toContain('Завершить турнир');
+    expect(container.textContent).toContain('Удалить раунд');
+
+    act(() => {
+      root.render(
+        <WiseAdminDashboardView
+          snapshot={makeAdminSnapshot({
+            tournament: makeTournamentItem({ status: 'FINISHED', currentRound: 2 }),
+          })}
+          onStartRound={async () => {}}
+          onStartPlayoff={async () => {}}
+          onCancelPendingPlayoff={async () => {}}
+          onFinishTournament={async () => {}}
+          onDeleteLastRound={async () => {}}
+          onAdminSaveMatch={async () => {}}
+          onAdminManageMatch={async () => {}}
+          onToggleLive={async () => {}}
+          busy={false}
+        />
+      );
+    });
+    expect(container.textContent).not.toContain('Удалить раунд');
 
     act(() => root.unmount());
   });

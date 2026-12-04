@@ -252,7 +252,7 @@ export const WiseAdminDashboardView: React.FC<Props> = ({
               ? 'Матчи плей-офф'
               : 'Матчи раунда'}
           </h3>
-          {tournament.currentRound > 0 && (
+          {tournament.currentRound > 0 && tournament.status !== 'FINISHED' && (
             <button
               type="button"
               disabled={busy}

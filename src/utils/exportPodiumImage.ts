@@ -67,7 +67,7 @@ const PLACE_STYLES: Record<
 > = {
   1: {
     medal: '🥇',
-    label: '1 место · Чемпион',
+    label: '1 место · Чемпионы',
     accent: '#f59e0b',
     softBgDark: 'rgba(245, 158, 11, 0.13)',
     softBgLight: 'rgba(245, 158, 11, 0.10)',
