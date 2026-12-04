@@ -23,6 +23,15 @@ export const DEFAULT_TABLE_COLUMNS = [
   { key: 'sonnebornBerger', label: 'Зоннеборн–Бергер', shortLabel: 'SB', sort: false, visible: false },
 ];
 
+export const DEFAULT_ROLLING_TABLE_COLUMNS = [
+  { key: 'fairPpm', sort: true, visible: true },
+  { key: 'diff', sort: true, visible: true },
+  { key: 'avgBuchholz', sort: true, visible: true },
+  { key: 'wins', sort: false, visible: true },
+  { key: 'games', sort: false, visible: true },
+  { key: 'name', sort: false, visible: true },
+];
+
 export function normalizeTableConfig(rawConfig) {
   const defaultsMap = new Map(DEFAULT_TABLE_COLUMNS.map((c) => [c.key, c]));
   if (!Array.isArray(rawConfig) || rawConfig.length === 0) {
@@ -44,7 +53,11 @@ export function normalizeTableConfig(rawConfig) {
   }
   for (const def of DEFAULT_TABLE_COLUMNS) {
     if (!seen.has(def.key)) {
-      result.push({ ...def });
+      result.push({
+        ...def,
+        sort: false,
+        visible: def.key === 'name',
+      });
     }
   }
   return result;

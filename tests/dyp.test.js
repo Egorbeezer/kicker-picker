@@ -6,6 +6,8 @@ import {
   computeTournamentTimings,
   generatePlayoffFirstRound,
   getNextPlayoffMatches,
+  normalizeTableConfig,
+  DEFAULT_ROLLING_TABLE_COLUMNS,
 } from '../tgcloud/lib/dyp.js';
 
 describe('validateMatchScore', () => {
@@ -566,5 +568,38 @@ describe('DYP formats, buckets, activeTables & extended stats', () => {
     });
     expect(swissRound.byePlayerIds).not.toContain(6);
     expect(swissRound.pairings[0].team1.concat(swissRound.pairings[0].team2)).toContain(6);
+  });
+});
+
+describe('normalizeTableConfig', () => {
+  it('returns standard defaults (wins, ppm, diff, games) when config is null or empty', () => {
+    const cfg = normalizeTableConfig(null);
+    const sortKeys = cfg.filter((c) => c.sort).map((c) => c.key);
+    const visibleKeys = cfg.filter((c) => c.visible).map((c) => c.key);
+    expect(sortKeys).toEqual(['wins', 'ppm', 'diff', 'games']);
+    expect(visibleKeys).toEqual(['wins', 'ppm', 'diff', 'games', 'name']);
+  });
+
+  it('does not enable omitted stat columns (like ppm) when normalizing rolling or partial configs', () => {
+    const rollingCfg = normalizeTableConfig(DEFAULT_ROLLING_TABLE_COLUMNS);
+    expect(rollingCfg.filter((c) => c.sort).map((c) => c.key)).toEqual([
+      'fairPpm',
+      'diff',
+      'avgBuchholz',
+    ]);
+    expect(rollingCfg.filter((c) => c.visible).map((c) => c.key)).toEqual([
+      'fairPpm',
+      'diff',
+      'avgBuchholz',
+      'wins',
+      'games',
+      'name',
+    ]);
+    const ppmCol = rollingCfg.find((c) => c.key === 'ppm');
+    expect(ppmCol).toMatchObject({ sort: false, visible: false });
+
+    const partialCfg = normalizeTableConfig([{ key: 'points', sort: true, visible: true }]);
+    expect(partialCfg.filter((c) => c.sort).map((c) => c.key)).toEqual(['points']);
+    expect(partialCfg.filter((c) => c.visible).map((c) => c.key)).toEqual(['points', 'name']);
   });
 });

@@ -40,6 +40,15 @@ const DEFAULT_META: TableColumnMeta[] = [
 
 const META_BY_KEY = new Map<TableColumnKey, TableColumnMeta>(DEFAULT_META.map((m) => [m.key, m]));
 
+const DEFAULT_ROLLING_CONFIG: TableColumnConfig[] = [
+  { key: 'fairPpm', sort: true, visible: true },
+  { key: 'diff', sort: true, visible: true },
+  { key: 'avgBuchholz', sort: true, visible: true },
+  { key: 'wins', sort: false, visible: true },
+  { key: 'games', sort: false, visible: true },
+  { key: 'name', sort: false, visible: true },
+];
+
 function getNormalizedConfig(raw?: TableColumnConfig[] | null): TableColumnConfig[] {
   if (!Array.isArray(raw) || raw.length === 0) {
     return DEFAULT_META.map((m) => ({
@@ -62,10 +71,14 @@ function getNormalizedConfig(raw?: TableColumnConfig[] | null): TableColumnConfi
   }
   for (const meta of DEFAULT_META) {
     if (!seen.has(meta.key)) {
-      out.push({ key: meta.key, sort: meta.defaultSort, visible: meta.defaultVisible });
+      out.push({ key: meta.key, sort: false, visible: meta.key === 'name' });
     }
   }
   return out;
+}
+
+function getDefaultConfig(rollingTables?: boolean): TableColumnConfig[] {
+  return rollingTables ? getNormalizedConfig(DEFAULT_ROLLING_CONFIG) : getNormalizedConfig(null);
 }
 
 function renderStatCell(key: TableColumnKey, row: LeaderboardRow, isPrimary: boolean) {
@@ -631,7 +644,7 @@ export const LeaderboardView: React.FC<Props> = ({
           metaByKey={META_BY_KEY}
           busy={busy}
           onChange={setEditingConfig}
-          onResetDefault={() => setEditingConfig(getNormalizedConfig(null))}
+          onResetDefault={() => setEditingConfig(getDefaultConfig(tournament.rollingTables))}
           onSave={async (payload) => {
             setEditingConfig(null);
             await onSaveTableConfig(payload);

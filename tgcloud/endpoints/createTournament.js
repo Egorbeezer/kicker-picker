@@ -12,6 +12,7 @@ import {
   notifyBotOwnerAlert,
 } from '../lib/helpers.js';
 import { publishPublicLivePage } from '../lib/publicLive.js';
+import { DEFAULT_ROLLING_TABLE_COLUMNS, normalizeTableConfig } from '../lib/dyp.js';
 
 const WEEKDAYS_RU = [
   'Воскресенье',
@@ -89,13 +90,11 @@ export default async function (input, ctx) {
   const rollingAllowed = ['monster', 'whist', 'last_one_standing'].includes(dypMode) && !skipQualification;
   const rollingTables = rollingAllowed ? Boolean(input?.rollingTables) : false;
   const defaultRollingTableConfig = rollingTables
-    ? [
-        { key: 'fairPpm', sort: true, visible: true },
-        { key: 'diff', sort: true, visible: true },
-        { key: 'avgBuchholz', sort: true, visible: true },
-        { key: 'wins', sort: false, visible: true },
-        { key: 'games', sort: false, visible: true },
-      ]
+    ? normalizeTableConfig(DEFAULT_ROLLING_TABLE_COLUMNS).map(({ key, sort, visible }) => ({
+        key,
+        sort,
+        visible,
+      }))
     : null;
   const longMatchAlertMin = parseBoundedInt(input?.longMatchAlertMin, 15, 1, 180);
   const scoreReminderMin = parseBoundedInt(input?.scoreReminderMin, 3, 1, 60);

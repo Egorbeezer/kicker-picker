@@ -454,6 +454,69 @@ describe('P1 + P2 + Home Profile backlog UI features', () => {
     });
   });
 
+  it('LeaderboardView keeps omitted ppm hidden in rolling config and resets to rolling defaults', async () => {
+    const dom = installTestDom();
+    cleanupDom = dom.cleanup;
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const onSaveTableConfig = vi.fn().mockResolvedValue(undefined);
+    const base = makeSnapshot({ playoffMatches: [] });
+    const rollingSnap = {
+      ...base,
+      tournament: {
+        ...base.tournament,
+        rollingTables: true,
+        tableConfig: [
+          { key: 'fairPpm', sort: true, visible: true },
+          { key: 'diff', sort: true, visible: true },
+          { key: 'avgBuchholz', sort: true, visible: true },
+          { key: 'wins', sort: false, visible: true },
+          { key: 'games', sort: false, visible: true },
+        ],
+      },
+    };
+
+    await act(async () => {
+      root.render(<LeaderboardView snapshot={rollingSnap} onSaveTableConfig={onSaveTableConfig} />);
+    });
+
+    expect(container.textContent).toContain('Приоритет: Ч.очк → +/- → ØBH');
+    expect(container.textContent).not.toContain('Ср.очк');
+
+    const configBtn = container.querySelector('[title="Настроить таблицу"]') as HTMLButtonElement;
+    await act(async () => {
+      configBtn.click();
+    });
+    const resetBtn = Array.from(document.body.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'По умолчанию'
+    ) as HTMLButtonElement;
+    await act(async () => {
+      resetBtn.click();
+    });
+    const saveBtn = Array.from(document.body.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Сохранить'
+    ) as HTMLButtonElement;
+    await act(async () => {
+      saveBtn.click();
+    });
+
+    const saved = onSaveTableConfig.mock.calls[0][0];
+    expect(saved.filter((c: { sort: boolean }) => c.sort).map((c: { key: string }) => c.key)).toEqual([
+      'fairPpm',
+      'diff',
+      'avgBuchholz',
+    ]);
+    expect(saved.find((c: { key: string }) => c.key === 'ppm')).toMatchObject({
+      sort: false,
+      visible: false,
+    });
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
   it('PlayoffBracketView switches between Сетка and Список and adjusts zoom slider', async () => {
     const dom = installTestDom();
     cleanupDom = dom.cleanup;

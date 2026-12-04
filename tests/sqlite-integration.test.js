@@ -1662,6 +1662,13 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
     );
     expect(snap.tournament.rollingTables).toBe(true);
     expect(snap.tournament.tableConfig?.[0]?.key).toBe('fairPpm');
+    const ppmCol = snap.tournament.tableConfig?.find((c) => c.key === 'ppm');
+    expect(ppmCol).toMatchObject({ sort: false, visible: false });
+    expect(snap.tournament.tableConfig?.filter((c) => c.sort).map((c) => c.key)).toEqual([
+      'fairPpm',
+      'diff',
+      'avgBuchholz',
+    ]);
 
     const tid = snap.tournament.id;
     for (let i = 1; i <= 11; i += 1) {
