@@ -723,8 +723,11 @@ export default function App() {
                     rename: 'Имя сохранено',
                     substitute: 'Участник заменён',
                     delete: 'Участник удалён',
+                    delete_player: 'Участник удалён',
+                    withdraw_player: 'Участник выписан из турнира',
                     set_role: 'Корзина обновлена',
                     move: 'Порядок сохранён',
+                    move_seeding: 'Порядок сохранён',
                     toggle_coadmin: 'Права обновлены',
                     set_meta: 'Данные участника сохранены',
                   };

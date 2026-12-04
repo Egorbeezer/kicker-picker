@@ -131,6 +131,40 @@ export default async function (input, ctx) {
       );
     }
     await db.delete(tournamentPlayers).where(eq(tournamentPlayers.id, playerId));
+  } else if (action === 'withdraw_player') {
+    if (tournament.status === 'PLAYOFF' || tournament.status === 'FINISHED') {
+      throw new EndpointError('Нельзя выписать участника после начала плей-офф или завершения', {
+        code: 'INVALID_STATE',
+      });
+    }
+    const tMatches = await db
+      .select()
+      .from(matches)
+      .where(eq(matches.tournamentId, tournamentId))
+      .all();
+    const playerMatches = tMatches.filter(
+      (m) =>
+        m.team1Player1Id === playerId ||
+        m.team1Player2Id === playerId ||
+        m.team2Player1Id === playerId ||
+        m.team2Player2Id === playerId
+    );
+    const hasActiveMatch = playerMatches.some(
+      (m) => m.status !== 'FINISHED' && m.status !== 'CANCELLED'
+    );
+    if (hasActiveMatch) {
+      throw new EndpointError('Сначала завершите или отмените текущий матч этого участника', {
+        code: 'MATCH_IN_PROGRESS',
+      });
+    }
+    if (playerMatches.length > 0) {
+      await db
+        .update(tournamentPlayers)
+        .set({ tgId: null, isActive: false, isGuest: true })
+        .where(eq(tournamentPlayers.id, playerId));
+    } else {
+      await db.delete(tournamentPlayers).where(eq(tournamentPlayers.id, playerId));
+    }
   } else if (action === 'substitute') {
     if (tournament.status === 'FINISHED') {
       throw new EndpointError('Нельзя заменять участников завершённого турнира', { code: 'INVALID_STATE' });

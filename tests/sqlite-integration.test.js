@@ -1907,4 +1907,65 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
       createVenue({ city: 'Санкт-Петербург', name: 'Дружба' }, orgSpbCtx)
     ).rejects.toThrow(/Похожее место уже есть в этом городе/);
   });
+
+  it('managePlayer withdraw_player unlinks user after finished matches and exposes tgUsername in snapshot', async () => {
+    const adminCtx = { initData: { user: { id: 9701, first_name: 'Орг', username: 'org_boss' } } };
+    const p2Ctx = { initData: { user: { id: 9702, first_name: 'Иван', username: 'ivan_kicker' } } };
+    const p3Ctx = { initData: { user: { id: 9703, first_name: 'Пётр', username: 'petr_kicker' } } };
+
+    const created = await createTournament(
+      { name: 'Выписка тест', dypMode: 'monster', targetScore: 5, autoRounds: false },
+      adminCtx
+    );
+    const tid = created.tournament.id;
+
+    await joinTournament({ tournamentId: tid, name: 'Иван' }, p2Ctx);
+    await joinTournament({ tournamentId: tid, name: 'Пётр' }, p3Ctx);
+    await addGuestPlayer({ tournamentId: tid, names: ['Гость 1', 'Гость 2'] }, adminCtx);
+
+    const beforeStart = await getState({ tournamentId: tid }, adminCtx);
+    const ivanBefore = beforeStart.activeTournament.players.find((p) => p.tgId === 9702);
+    const petrBefore = beforeStart.activeTournament.players.find((p) => p.tgId === 9703);
+    expect(ivanBefore?.tgUsername).toBe('ivan_kicker');
+
+    // Участник без матчей при выписке удаляется полностью
+    const afterWithdrawNoMatches = await managePlayer(
+      { tournamentId: tid, playerId: petrBefore.id, action: 'withdraw_player' },
+      adminCtx
+    );
+    expect(afterWithdrawNoMatches.players.some((p) => p.id === petrBefore.id)).toBe(false);
+
+    // Снова добавим Петра и запустим раунд
+    await joinTournament({ tournamentId: tid, name: 'Пётр' }, p3Ctx);
+    const started = await startRound({ tournamentId: tid }, adminCtx);
+    const match = started.currentRoundMatches[0];
+    const matchPlayerIds = [
+      ...match.team1Players.map((p) => p.id),
+      ...match.team2Players.map((p) => p.id),
+    ];
+    const activePlayerId = matchPlayerIds[0];
+
+    // Пока матч идёт, выписать его участника нельзя
+    await expect(
+      managePlayer({ tournamentId: tid, playerId: activePlayerId, action: 'withdraw_player' }, adminCtx)
+    ).rejects.toThrow(/Сначала завершите или отмените текущий матч/);
+
+    // Завершаем матч и выписываем участника с tgId, который точно участвовал в матче
+    const matchedWithTgId = started.players.find(
+      (p) => p.tgId && p.tgId !== 9701 && matchPlayerIds.includes(p.id)
+    );
+    expect(matchedWithTgId).toBeTruthy();
+
+    await submitScore({ matchId: match.id, score1: 5, score2: 2, forceAdmin: true }, adminCtx);
+    const afterWithdrawWithMatch = await managePlayer(
+      { tournamentId: tid, playerId: matchedWithTgId.id, action: 'withdraw_player' },
+      adminCtx
+    );
+    const withdrawnAfter = afterWithdrawWithMatch.players.find((p) => p.id === matchedWithTgId.id);
+    expect(withdrawnAfter).toBeTruthy();
+    expect(withdrawnAfter.tgId).toBeNull();
+    expect(withdrawnAfter.tgUsername).toBeNull();
+    expect(withdrawnAfter.isActive).toBe(false);
+    expect(withdrawnAfter.isGuest).toBe(true);
+  });
 });

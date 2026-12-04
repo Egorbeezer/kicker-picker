@@ -1929,4 +1929,134 @@ describe('P1 + P2 + Home Profile backlog UI features', () => {
       r.unmount();
     });
   });
+
+  it('WiseAdminPlayersView opens participant menu on row tap without three dots, shows read-only rank/position, Telegram link, and withdraw button', async () => {
+    const { WiseAdminPlayersView } = await import('../src/components/wise/WiseAdminPlayersView');
+    const onManagePlayer = vi.fn().mockResolvedValue(undefined);
+    const onToggleActive = vi.fn().mockResolvedValue(undefined);
+    const snap = makeSnapshot({
+      tournament: {
+        ...makeSnapshot().tournament,
+        status: 'QUALIFICATION',
+        currentRound: 1,
+      },
+      players: [
+        {
+          id: 1,
+          tournamentId: 10,
+          tgId: 1001,
+          tgUsername: 'egor_org',
+          name: 'Егор',
+          initials: 'Е',
+          isActive: true,
+          isGuest: false,
+          playerRank: 'pro',
+          playerPosition: 'forward',
+          byesCount: 0,
+        },
+        {
+          id: 2,
+          tournamentId: 10,
+          tgId: 1002,
+          tgUsername: null,
+          name: 'Макс',
+          initials: 'М',
+          isActive: true,
+          isGuest: false,
+          playerRank: null,
+          playerPosition: null,
+          byesCount: 0,
+        },
+        {
+          id: 3,
+          tournamentId: 10,
+          tgId: null,
+          tgUsername: null,
+          name: 'Гость Вася',
+          initials: 'ГВ',
+          isActive: true,
+          isGuest: true,
+          playerRank: null,
+          playerPosition: null,
+          byesCount: 0,
+        },
+      ],
+    });
+
+    const c = document.createElement('div');
+    document.body.appendChild(c);
+    const r = createRoot(c);
+    await act(async () => {
+      r.render(
+        <WiseAdminPlayersView
+          snapshot={snap}
+          onAddGuest={vi.fn().mockResolvedValue(undefined)}
+          onManagePlayer={onManagePlayer}
+          onToggleActive={onToggleActive}
+          busy={false}
+        />
+      );
+    });
+
+    // Нет кнопки "три точки" (отдельной от строки) — клик по кнопке строки открывает меню
+    const openEgorBtn = c.querySelector('button[aria-label="Действия для Егор"]') as HTMLButtonElement;
+    expect(openEgorBtn).toBeTruthy();
+    await act(async () => {
+      openEgorBtn.click();
+    });
+
+    // В модалке отображаются выставленные ранг и позиция, но нет кнопок выбора ранга/позиции
+    expect(document.body.textContent).toContain('Pro');
+    expect(document.body.textContent).toContain('Нападающий');
+    expect(document.body.textContent).not.toContain('Semi-Pro');
+    expect(document.body.textContent).toContain('Открыть в Telegram (@egor_org)');
+    expect(document.body.textContent).toContain('Выписать из турнира');
+    expect(document.body.textContent).toContain('Удалить участника');
+
+    // Закрываем модалку и открываем Макса (без ранга, позиции и username)
+    const closeBtn = Array.from(document.body.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Закрыть'
+    ) as HTMLButtonElement;
+    await act(async () => {
+      closeBtn.click();
+    });
+
+    const openMaksBtn = c.querySelector('button[aria-label="Действия для Макс"]') as HTMLButtonElement;
+    await act(async () => {
+      openMaksBtn.click();
+    });
+    expect(document.body.textContent).toContain('Ранг и позиция не заполнены');
+    expect(document.body.textContent).toContain('Открыть профиль в Telegram');
+
+    // Нажимаем "Выписать из турнира" и подтверждаем
+    const withdrawBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Выписать из турнира')
+    ) as HTMLButtonElement;
+    await act(async () => {
+      withdrawBtn.click();
+    });
+    expect(document.body.textContent).toContain('Выписать из турнира?');
+    const confirmWithdrawBtn = document.body.querySelector(
+      '[data-testid="confirm-withdraw-player-btn"]'
+    ) as HTMLButtonElement;
+    expect(confirmWithdrawBtn).toBeTruthy();
+    await act(async () => {
+      confirmWithdrawBtn.click();
+    });
+    expect(onManagePlayer).toHaveBeenCalledWith({ playerId: 2, action: 'withdraw_player' });
+
+    // У гостя нет ссылки на Telegram
+    const openGuestBtn = c.querySelector(
+      'button[aria-label="Действия для Гость Вася"]'
+    ) as HTMLButtonElement;
+    await act(async () => {
+      openGuestBtn.click();
+    });
+    expect(document.body.textContent).not.toContain('Telegram');
+
+    await act(async () => {
+      r.unmount();
+    });
+    c.remove();
+  });
 });

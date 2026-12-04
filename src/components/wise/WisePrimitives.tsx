@@ -235,8 +235,14 @@ export const WiseList: React.FC<{
 export const WiseListRow: React.FC<{
   children: React.ReactNode;
   className?: string;
-}> = ({ children, className = '' }) => (
-  <div className={`py-3 px-1 flex items-center justify-between gap-3 ${className}`.trim()}>
+  onClick?: () => void;
+}> = ({ children, className = '', onClick }) => (
+  <div
+    onClick={onClick}
+    className={`py-3 px-1 flex items-center justify-between gap-3 ${
+      onClick ? 'cursor-pointer active:opacity-80 transition-opacity' : ''
+    } ${className}`.trim()}
+  >
     {children}
   </div>
 );

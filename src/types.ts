@@ -86,6 +86,7 @@ export interface TournamentPlayer {
   id: number;
   tournamentId: number;
   tgId: number | null;
+  tgUsername?: string | null;
   name: string;
   initials: string;
   isActive: boolean;

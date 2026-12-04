@@ -13,7 +13,7 @@ import {
   Shield,
   RefreshCw,
   Heart,
-  MoreHorizontal,
+  LogOut,
 } from 'lucide-react';
 import type {
   ClubPlayer,
@@ -23,12 +23,7 @@ import type {
   TournamentPlayer,
   TournamentSnapshot,
 } from '../../types';
-import {
-  PLAYER_POSITION_OPTIONS,
-  PLAYER_RANK_OPTIONS,
-  getPositionLabel,
-  getRankLabel,
-} from '../../utils/playerMeta';
+import { getPositionLabel, getRankLabel } from '../../utils/playerMeta';
 import { haptic } from '../../utils/telegram';
 import { shareTournamentInTelegram } from '../../utils/share';
 import { PlayerAvatar } from '../PlayerAvatar';
@@ -47,6 +42,22 @@ import {
   WiseScreenHeader,
   WiseSearchInput,
 } from './WisePrimitives';
+
+const TelegramIcon: React.FC<{ size?: number; className?: string }> = ({
+  size = 16,
+  className = '',
+}) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
+    className={className}
+  >
+    <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z" />
+  </svg>
+);
 
 interface Props {
   snapshot: TournamentSnapshot;
@@ -69,6 +80,7 @@ interface Props {
       | 'set_rank'
       | 'set_position'
       | 'delete_player'
+      | 'withdraw_player'
       | 'substitute'
       | 'move_seeding'
       | 'shuffle_seeding'
@@ -121,7 +133,30 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
   const [actionPlayer, setActionPlayer] = useState<TournamentPlayer | null>(null);
   const [renamingPlayer, setRenamingPlayer] = useState<TournamentPlayer | null>(null);
   const [substitutingPlayer, setSubstitutingPlayer] = useState<TournamentPlayer | null>(null);
+  const [withdrawingPlayer, setWithdrawingPlayer] = useState<TournamentPlayer | null>(null);
   const [deletingPlayer, setDeletingPlayer] = useState<TournamentPlayer | null>(null);
+
+  const openTelegramProfile = (player: TournamentPlayer) => {
+    haptic('light');
+    const cleanUsername = player.tgUsername ? player.tgUsername.replace(/^@/, '').trim() : '';
+    if (cleanUsername) {
+      const url = `https://t.me/${cleanUsername}`;
+      try {
+        const tg = window.Telegram?.WebApp;
+        if (tg?.openTelegramLink) {
+          tg.openTelegramLink(url);
+          return;
+        }
+      } catch {
+        // fallback to window.open
+      }
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (player.tgId) {
+      window.open(`tg://user?id=${player.tgId}`, '_blank', 'noopener,noreferrer');
+    }
+  };
 
   const cycleRole = async (player: TournamentPlayer) => {
     haptic('light');
@@ -237,16 +272,28 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
                 : 'bg-[var(--card)] text-[var(--muted)]';
 
           return (
-            <WiseListRow key={p.id} className={p.isActive ? '' : 'opacity-55'}>
+            <WiseListRow
+              key={p.id}
+              onClick={() => {
+                haptic('light');
+                setActionPlayer(p);
+              }}
+              className={p.isActive ? '' : 'opacity-55'}
+            >
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 {canReorderSeeding && (
                   <div className="flex flex-col shrink-0">
                     <button
                       type="button"
                       disabled={busy || idx === 0}
-                      onClick={() =>
-                        onManagePlayer({ playerId: p.id, action: 'move_seeding', direction: 'up' })
-                      }
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void onManagePlayer({
+                          playerId: p.id,
+                          action: 'move_seeding',
+                          direction: 'up',
+                        });
+                      }}
                       aria-label={`Поднять ${p.name}`}
                       className="text-[var(--muted)] disabled:opacity-25 p-0.5"
                     >
@@ -255,9 +302,14 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
                     <button
                       type="button"
                       disabled={busy || idx === filteredPlayers.length - 1}
-                      onClick={() =>
-                        onManagePlayer({ playerId: p.id, action: 'move_seeding', direction: 'down' })
-                      }
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void onManagePlayer({
+                          playerId: p.id,
+                          action: 'move_seeding',
+                          direction: 'down',
+                        });
+                      }}
                       aria-label={`Опустить ${p.name}`}
                       className="text-[var(--muted)] disabled:opacity-25 p-0.5"
                     >
@@ -266,54 +318,65 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
                   </div>
                 )}
 
-                <PlayerAvatar
-                  avatarUrl={p.avatarUrl}
-                  initials={p.initials}
-                  name={p.name}
-                  isMe={isMe}
-                  size="sm"
-                />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    haptic('light');
+                    setActionPlayer(p);
+                  }}
+                  aria-label={`Действия для ${p.name}`}
+                  className="flex items-center gap-2.5 min-w-0 flex-1 text-left"
+                >
+                  <PlayerAvatar
+                    avatarUrl={p.avatarUrl}
+                    initials={p.initials}
+                    name={p.name}
+                    isMe={isMe}
+                    size="sm"
+                  />
 
-                <div className="min-w-0 flex-1">
-                  <div className="font-semibold text-sm flex items-center gap-1.5 flex-wrap text-[var(--text)]">
-                    <span className="truncate">{p.name}</span>
-                    {isMe && (
-                      <span className="text-[10px] font-bold bg-[var(--accent-soft)] text-[var(--accent-text)] px-2 py-0.5 rounded-full">
-                        Вы
-                      </span>
-                    )}
-                    {isMainCreator && (
-                      <span className="text-[10px] font-bold bg-[var(--warn-soft)] text-[var(--warn)] px-2 py-0.5 rounded-full">
-                        Организатор
-                      </span>
-                    )}
-                    {isCoAdmin && (
-                      <span className="text-[10px] font-bold bg-purple-500/15 text-purple-400 px-2 py-0.5 rounded-full">
-                        Со-админ
-                      </span>
-                    )}
-                    {p.isGuest && (
-                      <span className="text-[10px] text-[var(--muted)] bg-[var(--card)] px-2 py-0.5 rounded-full">
-                        Гость
-                      </span>
-                    )}
-                    {tournament.dypMode === 'last_one_standing' && (
-                      <span className="text-[10px] font-bold text-[var(--danger)] bg-[var(--danger-soft)] px-2 py-0.5 rounded-full inline-flex items-center gap-0.5">
-                        <Heart size={10} fill="currentColor" /> {p.livesLeft ?? tournament.losLives ?? 3}
-                      </span>
-                    )}
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-sm flex items-center gap-1.5 flex-wrap text-[var(--text)]">
+                      <span className="truncate">{p.name}</span>
+                      {isMe && (
+                        <span className="text-[10px] font-bold bg-[var(--accent-soft)] text-[var(--accent-text)] px-2 py-0.5 rounded-full">
+                          Вы
+                        </span>
+                      )}
+                      {isMainCreator && (
+                        <span className="text-[10px] font-bold bg-[var(--warn-soft)] text-[var(--warn)] px-2 py-0.5 rounded-full">
+                          Организатор
+                        </span>
+                      )}
+                      {isCoAdmin && (
+                        <span className="text-[10px] font-bold bg-purple-500/15 text-purple-400 px-2 py-0.5 rounded-full">
+                          Со-админ
+                        </span>
+                      )}
+                      {p.isGuest && (
+                        <span className="text-[10px] text-[var(--muted)] bg-[var(--card)] px-2 py-0.5 rounded-full">
+                          Гость
+                        </span>
+                      )}
+                      {tournament.dypMode === 'last_one_standing' && (
+                        <span className="text-[10px] font-bold text-[var(--danger)] bg-[var(--danger-soft)] px-2 py-0.5 rounded-full inline-flex items-center gap-0.5">
+                          <Heart size={10} fill="currentColor" /> {p.livesLeft ?? tournament.losLives ?? 3}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-[var(--muted)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      <span>Отдыхов: {p.byesCount}</span>
+                      {!p.isActive && <span>· Отсутствует</span>}
+                      {(tournament.useRank || p.playerRank) && (
+                        <span>· {getRankLabel(p.playerRank, true)}</span>
+                      )}
+                      {(tournament.usePosition || p.playerPosition) && (
+                        <span>· {getPositionLabel(p.playerPosition, true)}</span>
+                      )}
+                    </div>
                   </div>
-                  <div className="text-[11px] text-[var(--muted)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                    <span>Отдыхов: {p.byesCount}</span>
-                    {!p.isActive && <span>· Отсутствует</span>}
-                    {(tournament.useRank || p.playerRank) && (
-                      <span>· {getRankLabel(p.playerRank, true)}</span>
-                    )}
-                    {(tournament.usePosition || p.playerPosition) && (
-                      <span>· {getPositionLabel(p.playerPosition, true)}</span>
-                    )}
-                  </div>
-                </div>
+                </button>
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
@@ -321,7 +384,10 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => cycleRole(p)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void cycleRole(p);
+                    }}
                     className={`w-8 h-8 rounded-full text-xs font-bold transition-transform active:scale-90 ${roleBadge}`}
                     title="Корзина игрока (A / B / Без корзины)"
                   >
@@ -332,7 +398,8 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.stopPropagation();
                     haptic('light');
                     void onToggleActive(p.id);
                   }}
@@ -345,19 +412,6 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
                   aria-label={p.isActive ? 'Отметить как отсутствующего' : 'Вернуть в турнир'}
                 >
                   {p.isActive ? <Pause size={12} /> : <Play size={12} />}
-                </button>
-
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    haptic('light');
-                    setActionPlayer(p);
-                  }}
-                  aria-label={`Действия для ${p.name}`}
-                  className="w-8 h-8 rounded-full bg-[var(--card)] text-[var(--text)] flex items-center justify-center active:scale-95"
-                >
-                  <MoreHorizontal size={16} />
                 </button>
               </div>
             </WiseListRow>
@@ -373,69 +427,43 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
           closeLabel="Закрыть"
         >
           <div className="space-y-3">
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold text-[var(--muted)]">Ранг</div>
-              <div className="flex flex-wrap gap-1.5">
-                {PLAYER_RANK_OPTIONS.map((opt) => {
-                  const selected = actionPlayer.playerRank === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      disabled={busy}
-                      onClick={async () => {
-                        const next = selected ? null : opt.value;
-                        setActionPlayer({ ...actionPlayer, playerRank: next });
-                        await onManagePlayer({
-                          playerId: actionPlayer.id,
-                          action: 'set_rank',
-                          playerRank: next,
-                        });
-                      }}
-                      className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${
-                        selected
-                          ? 'bg-[var(--accent)] border-[var(--accent)] text-[var(--on-accent)]'
-                          : 'bg-[var(--card)] border-[var(--border)] text-[var(--text)]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="bg-[var(--card)] rounded-[20px] px-4 py-3 text-xs">
+              {!actionPlayer.playerRank && !actionPlayer.playerPosition ? (
+                <span className="text-[var(--muted)]">Ранг и позиция не заполнены</span>
+              ) : (
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[var(--muted)]">Ранг</span>
+                    <span className="font-semibold text-[var(--text)]">
+                      {actionPlayer.playerRank ? getRankLabel(actionPlayer.playerRank) : 'не заполнен'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[var(--muted)]">Позиция</span>
+                    <span className="font-semibold text-[var(--text)]">
+                      {actionPlayer.playerPosition
+                        ? getPositionLabel(actionPlayer.playerPosition)
+                        : 'не заполнена'}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold text-[var(--muted)]">Позиция</div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {PLAYER_POSITION_OPTIONS.map((opt) => {
-                  const selected = actionPlayer.playerPosition === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      disabled={busy}
-                      onClick={async () => {
-                        const next = selected ? null : opt.value;
-                        setActionPlayer({ ...actionPlayer, playerPosition: next });
-                        await onManagePlayer({
-                          playerId: actionPlayer.id,
-                          action: 'set_position',
-                          playerPosition: next,
-                        });
-                      }}
-                      className={`py-2 px-2 rounded-2xl text-xs font-semibold border ${
-                        selected
-                          ? 'bg-[var(--accent)] border-[var(--accent)] text-[var(--on-accent)]'
-                          : 'bg-[var(--card)] border-[var(--border)] text-[var(--text)]'
-                      }`}
-                    >
-                      {opt.emoji} {opt.shortLabel}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            {Boolean(actionPlayer.tgId) && (
+              <button
+                type="button"
+                onClick={() => openTelegramProfile(actionPlayer)}
+                className="w-full text-left bg-[var(--card)] rounded-[20px] px-4 py-3 flex items-center gap-3 text-sm font-semibold text-[var(--text)] active:scale-[0.99]"
+              >
+                <TelegramIcon size={16} className="text-[#2ea6ff] shrink-0" />
+                <span className="truncate">
+                  {actionPlayer.tgUsername
+                    ? `Открыть в Telegram (@${actionPlayer.tgUsername.replace(/^@/, '')})`
+                    : 'Открыть профиль в Telegram'}
+                </span>
+              </button>
+            )}
 
             {Boolean(actionPlayer.tgId) &&
               Number(actionPlayer.tgId) !== Number(tournament.creatorTgId) &&
@@ -486,6 +514,22 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
               >
                 <ArrowLeftRight size={16} className="text-[var(--accent-text)]" />
                 <span>Заменить игрока в турнире</span>
+              </button>
+            )}
+
+            {tournament.status !== 'FINISHED' && tournament.status !== 'PLAYOFF' && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  const target = actionPlayer;
+                  setActionPlayer(null);
+                  setWithdrawingPlayer(target);
+                }}
+                className="w-full text-left bg-[var(--warn-soft)] rounded-[20px] px-4 py-3 flex items-center gap-3 text-sm font-semibold text-[var(--warn)] active:scale-[0.99]"
+              >
+                <LogOut size={16} />
+                <span>Выписать из турнира</span>
               </button>
             )}
 
@@ -544,6 +588,38 @@ export const WiseAdminPlayersView: React.FC<Props> = ({
         }}
         onClose={() => setSubstitutingPlayer(null)}
       />
+
+      {withdrawingPlayer && (
+        <Modal
+          title="Выписать из турнира?"
+          onClose={() => {
+            if (!busy) setWithdrawingPlayer(null);
+          }}
+          closeLabel="Отмена"
+          footer={
+            <button
+              type="button"
+              data-testid="confirm-withdraw-player-btn"
+              disabled={busy}
+              onClick={async () => {
+                haptic('light');
+                const targetId = withdrawingPlayer.id;
+                await onManagePlayer({ playerId: targetId, action: 'withdraw_player' });
+                setWithdrawingPlayer(null);
+              }}
+              className="w-full py-3 rounded-full bg-amber-500 text-white font-bold text-sm active:scale-[0.98] transition-transform disabled:opacity-50"
+            >
+              {busy ? 'Выписываем...' : 'Выписать'}
+            </button>
+          }
+        >
+          <p className="text-sm text-[var(--muted)] leading-relaxed">
+            Игрок <strong className="text-[var(--text)]">{withdrawingPlayer.name}</strong> будет
+            выписан из турнира. Если он уже сыграл матчи, история сохранится, но аккаунт будет
+            отвязан от турнира.
+          </p>
+        </Modal>
+      )}
 
       {deletingPlayer && (
         <Modal

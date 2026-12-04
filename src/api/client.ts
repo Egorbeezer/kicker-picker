@@ -330,6 +330,7 @@ export const apiClient = {
       | 'set_rank'
       | 'set_position'
       | 'delete_player'
+      | 'withdraw_player'
       | 'substitute'
       | 'move_seeding'
       | 'shuffle_seeding'

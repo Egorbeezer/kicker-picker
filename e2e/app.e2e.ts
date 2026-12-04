@@ -346,6 +346,8 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     await nav.getByRole('button', { name: 'Участники' }).click();
     await expect(page.getByText('Активных:')).toBeVisible();
     await page.getByRole('button', { name: 'Действия для Макс' }).click();
+    await expect(page.getByRole('dialog').getByText('Ранг и позиция не заполнены')).toBeVisible();
+    await expect(page.getByRole('dialog').getByText('Выписать из турнира')).toBeVisible();
     await expect(page.getByRole('dialog').getByText('Переименовать')).toBeVisible();
     await page.getByRole('dialog').getByRole('button', { name: 'Закрыть' }).last().click();
 

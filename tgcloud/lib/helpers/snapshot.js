@@ -94,7 +94,7 @@ export async function getTournamentSnapshot(
   const tgIds = [...new Set(players.map((p) => p.tgId).filter(Boolean))];
   const userRows = tgIds.length
     ? await db
-        .select({ tgId: users.tgId, photoUrl: users.photoUrl })
+        .select({ tgId: users.tgId, photoUrl: users.photoUrl, username: users.username })
         .from(users)
         .where(inArray(users.tgId, tgIds))
         .all()
@@ -102,7 +102,11 @@ export async function getTournamentSnapshot(
   const avatarByTgId = new Map(
     userRows.map((u) => [u.tgId, u.photoUrl && u.photoUrl.length > 0 ? u.photoUrl : null])
   );
+  const usernameByTgId = new Map(
+    userRows.map((u) => [u.tgId, u.username && u.username.length > 0 ? u.username : null])
+  );
   const getAvatar = (p) => (p?.tgId ? avatarByTgId.get(p.tgId) || null : null);
+  const getUsername = (p) => (p?.tgId ? usernameByTgId.get(p.tgId) || null : null);
 
   const myPlayer = players.find((p) => p.tgId === callerTgId) || null;
   const leaderboard = computeLeaderboard({
@@ -198,6 +202,7 @@ export async function getTournamentSnapshot(
     players: players.map((p) => ({
       ...p,
       avatarUrl: getAvatar(p),
+      tgUsername: getUsername(p),
       points: leaderboard.find((l) => l.playerId === p.id)?.points || 0,
     })),
     leaderboard,
