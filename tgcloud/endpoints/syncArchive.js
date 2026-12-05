@@ -1,7 +1,7 @@
 import { db } from 'sdk';
 import { desc, eq, inArray } from 'sdk/db';
 import { tournaments, venues } from '../schema.js';
-import { publishPublicLivePage, syncFinishedTournamentsArchive } from './publicLive.js';
+import { publishPublicLivePage, syncFinishedTournamentsArchive } from '../lib/publicLive.js';
 
 export default async function () {
   const finished = await db
