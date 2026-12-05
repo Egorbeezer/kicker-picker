@@ -499,21 +499,6 @@ export const PublicLiveView: React.FC<Props> = ({ publicPath, theme, onToggleThe
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {(tournament.status === 'REGISTRATION' || tournament.status === 'QUALIFICATION') && (
-              <div className="flex flex-col items-center gap-0.5">
-                <a
-                  href={getTournamentInviteLink(tournament.id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#2ea6ff] text-white text-xs font-bold active:scale-95"
-                >
-                  <UserPlus size={14} /> Присоединиться
-                </a>
-                <span className="hidden sm:block max-w-[200px] truncate text-[10px] text-gray-500">
-                  {getTournamentInviteLink(tournament.id).replace('https://', '')}
-                </span>
-              </div>
-            )}
             <SupportHeaderButton />
             <button
               type="button"
@@ -553,6 +538,19 @@ export const PublicLiveView: React.FC<Props> = ({ publicPath, theme, onToggleThe
             </button>
           </div>
         </div>
+
+        {(tournament.status === 'REGISTRATION' || tournament.status === 'QUALIFICATION') && (
+          <div className="max-w-6xl mx-auto px-4 pb-3">
+            <a
+              href={getTournamentInviteLink(tournament.id)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex sm:inline-flex w-full sm:w-auto items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2ea6ff] text-white text-sm font-bold active:scale-95"
+            >
+              <UserPlus size={15} /> Присоединиться
+            </a>
+          </div>
+        )}
 
         {/* Timings strip */}
         {timings && (timings.totalCount > 0 || timings.elapsedMinutes > 0) && (
