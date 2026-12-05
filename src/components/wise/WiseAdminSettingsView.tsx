@@ -1,3 +1,4 @@
+import { DEFAULT_UTC_OFFSET_MIN } from '../../data/cityTimezones';
 import React, { useRef, useState } from 'react';
 import { Crown, Loader2, Radio, Save, Share2, Trash2 } from 'lucide-react';
 import type { TournamentSnapshot } from '../../types';
@@ -33,7 +34,8 @@ export const WiseAdminSettingsView: React.FC<Props> = ({
 }) => {
   const { tournament, players } = snapshot;
   const initialSchedule = splitLocalDateAndTime(
-    tournament.scheduledAt || tournament.startedAt || tournament.createdAt
+    tournament.scheduledAt || tournament.startedAt || tournament.createdAt,
+    tournament.tzOffsetMin ?? DEFAULT_UTC_OFFSET_MIN
   );
 
   const [settings, setSettings] = useState<TournamentSettingsState>({
@@ -105,7 +107,11 @@ export const WiseAdminSettingsView: React.FC<Props> = ({
         name: settings.name.trim(),
         scheduledAt:
           settings.scheduledDate
-            ? combineLocalDateAndTime(settings.scheduledDate, settings.scheduledTime || '19:00')
+            ? combineLocalDateAndTime(
+                settings.scheduledDate,
+                settings.scheduledTime || '19:00',
+                tournament.tzOffsetMin ?? DEFAULT_UTC_OFFSET_MIN
+              )
             : undefined,
         tablesCount: settings.tablesCount,
         disabledTables: cleanDisabled.length >= settings.tablesCount ? [] : cleanDisabled,
@@ -203,6 +209,7 @@ export const WiseAdminSettingsView: React.FC<Props> = ({
                   name: tournament.name,
                   publicPath: tournament.publicPath!,
                   scheduledAt: tournament.scheduledAt,
+                  tzOffsetMin: tournament.tzOffsetMin,
                 })
               }
               className="w-full py-2.5 text-xs bg-[var(--bg)]"

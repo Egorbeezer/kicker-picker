@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { TournamentHistoryItem, TournamentSnapshot } from '../../types';
 import { apiClient } from '../../api/client';
+import { DEFAULT_UTC_OFFSET_MIN } from '../../data/cityTimezones';
 import { formatDateRu, getPlayoffPodium } from '../../utils/date';
 import { haptic } from '../../utils/telegram';
 import type { Theme } from '../../utils/theme';
@@ -107,7 +108,7 @@ export const WiseProfileView: React.FC<Props> = ({
       (r) => r.playerId === inspectedSnapshot.myPlayerId
     );
     const tBadge = getStatusPill(t.status);
-    const tDate = formatDateRu(t.finishedAt || t.startedAt || t.createdAt);
+    const tDate = formatDateRu(t.finishedAt || t.startedAt || t.createdAt, t.tzOffsetMin ?? DEFAULT_UTC_OFFSET_MIN);
     const podium = getPlayoffPodium(inspectedSnapshot.playoffMatches);
     const hasPlayoff =
       t.status === 'PLAYOFF' ||

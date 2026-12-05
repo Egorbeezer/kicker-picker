@@ -1,6 +1,7 @@
 import React from 'react';
 import { Clock, Radio, RefreshCw, Settings, Share2 } from 'lucide-react';
 import type { Tournament, TournamentTimings } from '../../types';
+import { DEFAULT_UTC_OFFSET_MIN } from '../../data/cityTimezones';
 import { formatTimeHm } from '../../utils/date';
 import { shareTournamentInTelegram } from '../../utils/share';
 import { getDypModeLabel } from '../InfoTooltip';
@@ -50,6 +51,7 @@ export const AdminDashboardHeader: React.FC<Props> = ({
               id: tournament.id,
               name: tournament.name,
               scheduledAt: tournament.scheduledAt,
+              tzOffsetMin: tournament.tzOffsetMin,
             })
           }
           className="bg-[#2ea6ff]/15 text-[#2ea6ff] border border-[#2ea6ff]/30 p-1.5 rounded-lg active:scale-95"
@@ -123,7 +125,10 @@ export const AdminDashboardHeader: React.FC<Props> = ({
         </span>
         {timings.estimatedEndAt && tournament.status !== 'FINISHED' && (
           <span>
-            Раунд до: <strong className="text-[#2ea6ff]">{formatTimeHm(timings.estimatedEndAt)}</strong>
+            Раунд до:{' '}
+            <strong className="text-[#2ea6ff]">
+              {formatTimeHm(timings.estimatedEndAt, tournament.tzOffsetMin ?? DEFAULT_UTC_OFFSET_MIN)}
+            </strong>
           </span>
         )}
       </div>

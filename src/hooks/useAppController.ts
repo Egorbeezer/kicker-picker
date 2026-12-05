@@ -33,6 +33,7 @@ export function useAppController() {
     name: string;
     publicPath?: string | null;
     scheduledAt?: string | number | null;
+    tzOffsetMin?: number;
   } | null>(null);
   const [profileSetupOpen, setProfileSetupOpen] = useState(false);
 
@@ -497,6 +498,7 @@ export function useAppController() {
           name: snap.tournament.name,
           publicPath: snap.tournament.publicPath,
           scheduledAt: snap.tournament.scheduledAt,
+          tzOffsetMin: snap.tournament.tzOffsetMin,
         });
         if (form.liveEnabled && !snap.tournament.publicPath) {
           notify('Турнир создан, но Live-трансляцию не удалось включить. Попробуйте в настройках', {

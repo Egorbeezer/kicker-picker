@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, Calendar, ChevronRight, Loader2, Radio, Trophy, Users } from 'lucide-react';
 import type { TournamentHistoryItem } from '../types';
+import { DEFAULT_UTC_OFFSET_MIN } from '../data/cityTimezones';
 import { formatDateRu, formatDateTimeRu, getUnfinishedPastTournamentInfo } from '../utils/date';
 import { haptic } from '../utils/telegram';
 
@@ -36,11 +37,11 @@ const MODE_LABELS: Record<string, string> = {
 
 function formatTournamentDate(item: TournamentHistoryItem): string {
   if (item.scheduledAt) {
-    return formatDateTimeRu(item.scheduledAt);
+    return formatDateTimeRu(item.scheduledAt, item.tzOffsetMin ?? DEFAULT_UTC_OFFSET_MIN);
   }
   const raw = item.finishedAt || item.startedAt || item.createdAt;
   if (!raw) return '';
-  return formatDateRu(raw);
+  return formatDateRu(raw, item.tzOffsetMin ?? DEFAULT_UTC_OFFSET_MIN);
 }
 
 interface Props {

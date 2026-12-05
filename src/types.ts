@@ -78,6 +78,8 @@ export interface Tournament {
   publicPath?: string | null;
   venueId?: number | null;
   scheduledAt?: string | number | null;
+  /** Смещение часового пояса города турнира от UTC, минуты (по умолчанию МСК = 180). */
+  tzOffsetMin?: number;
   startedAt?: string | number | null;
   finishedAt?: string | number | null;
   createdAt?: string | number | null;

@@ -84,7 +84,7 @@ export function toTimestampMs(val) {
   return Number.isNaN(d.getTime()) ? null : d.getTime();
 }
 
-export function sanitizeTournament(t) {
+export function sanitizeTournament(t, tzOffsetMin = 180) {
   if (!t) return null;
   const { publicToken: _omit, ...rest } = t;
   const count = Math.max(1, Number(t.tablesCount) || 1);
@@ -112,6 +112,7 @@ export function sanitizeTournament(t) {
     usePosition: Boolean(t.usePosition),
     publicPath: t.publicPath || null,
     venueId: t.venueId ?? null,
+    tzOffsetMin: Number.isFinite(Number(tzOffsetMin)) ? Number(tzOffsetMin) : 180,
     scheduledAt: toTimestampMs(t.scheduledAt),
     startedAt: toTimestampMs(t.startedAt),
     finishedAt: toTimestampMs(t.finishedAt),

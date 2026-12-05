@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Clock, AlertTriangle, Coffee, Bell, CheckCircle2, ChevronDown } from 'lucide-react';
 import type { MatchItem, TournamentSnapshot } from '../types';
+import { DEFAULT_UTC_OFFSET_MIN } from '../data/cityTimezones';
 import { formatDateRu, getPlayoffPodium, getPlayerPlayoffResult } from '../utils/date';
 import { getMatchMaxPickerScore } from '../utils/matchRules';
 import { PlayerAvatar } from './PlayerAvatar';
@@ -312,7 +313,10 @@ export const PlayerMatchView: React.FC<Props> = ({
             <h2 className="text-xl font-bold text-[var(--text)]">Турнир завершён!</h2>
             <div className="text-sm font-semibold text-[var(--muted)] truncate">{tournament.name}</div>
             <div className="text-xs text-[var(--muted)]">
-              {formatDateRu(tournament.finishedAt ?? tournament.startedAt ?? tournament.createdAt)}
+              {formatDateRu(
+                tournament.finishedAt ?? tournament.startedAt ?? tournament.createdAt,
+                tournament.tzOffsetMin ?? DEFAULT_UTC_OFFSET_MIN
+              )}
             </div>
           </div>
 

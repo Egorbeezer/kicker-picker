@@ -25,6 +25,7 @@ import { openTelegramChat, SUPPORT_BUTTON } from '../support';
 import { formatDateRu, formatDateTimeRu, formatDurationHm, formatTimeHm, formatTimeHms } from '../utils/date';
 import { getPlayoffQualifiedIds } from '../utils/playoffZone';
 import { getDypModeLabel } from './InfoTooltip';
+import { DEFAULT_UTC_OFFSET_MIN } from '../data/cityTimezones';
 import { getTournamentInviteLink } from '../utils/share';
 
 interface Props {
@@ -465,15 +466,18 @@ export const PublicLiveView: React.FC<Props> = ({ publicPath, theme, onToggleThe
                 <Radio size={11} className="animate-pulse" /> LIVE
               </span>
               <span className="text-[11px] text-gray-400 hidden sm:inline">
-                {formatTimeHms(data.updatedAt)}
+                {formatTimeHms(data.updatedAt, tournament.tzOffsetMin ?? DEFAULT_UTC_OFFSET_MIN)}
               </span>
             </div>
             <h1 className="text-lg font-semibold truncate mt-0.5">{tournament.name}</h1>
             <div className="text-xs text-gray-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
               {(() => {
                 const liveDateLabel = tournament.scheduledAt
-                  ? formatDateTimeRu(tournament.scheduledAt)
-                  : formatDateRu(tournament.startedAt || tournament.createdAt);
+                  ? formatDateTimeRu(tournament.scheduledAt, tournament.tzOffsetMin ?? DEFAULT_UTC_OFFSET_MIN)
+                  : formatDateRu(
+                      tournament.startedAt || tournament.createdAt,
+                      tournament.tzOffsetMin ?? DEFAULT_UTC_OFFSET_MIN
+                    );
                 return liveDateLabel ? (
                   <>
                     <span
@@ -570,7 +574,10 @@ export const PublicLiveView: React.FC<Props> = ({ publicPath, theme, onToggleThe
             )}
             {timings.estimatedEndAt && tournament.status !== 'FINISHED' && (
               <span>
-                Раунд до: <strong className="text-[#2ea6ff]">{formatTimeHm(timings.estimatedEndAt)}</strong>
+                Раунд до:{' '}
+                <strong className="text-[#2ea6ff]">
+                  {formatTimeHm(timings.estimatedEndAt, tournament.tzOffsetMin ?? DEFAULT_UTC_OFFSET_MIN)}
+                </strong>
               </span>
             )}
           </div>

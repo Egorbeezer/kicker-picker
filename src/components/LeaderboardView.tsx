@@ -3,6 +3,7 @@ import { SlidersHorizontal, Clock, Share2, Radio, ExternalLink, LogOut } from 'l
 import type { LeaderboardRow, TableColumnConfig, TableColumnKey, TournamentSnapshot } from '../types';
 import { buildPublicLiveUrl } from '../api/client';
 import { haptic, notify } from '../utils/telegram';
+import { DEFAULT_UTC_OFFSET_MIN } from '../data/cityTimezones';
 import { formatDurationHm, formatTimeHm } from '../utils/date';
 import { renderLeaderboardToPng } from '../utils/exportTableImage';
 import { getPlayoffQualifiedIds } from '../utils/playoffZone';
@@ -496,7 +497,10 @@ export const LeaderboardView: React.FC<Props> = ({
                     {tournament.status === 'FINISHED' ? 'Завершён' : 'Окончание раунда'}:{' '}
                     <strong className="text-[var(--text)]">
                       {snapshot.timings.estimatedEndAt
-                        ? formatTimeHm(snapshot.timings.estimatedEndAt)
+                        ? formatTimeHm(
+                            snapshot.timings.estimatedEndAt,
+                            tournament.tzOffsetMin ?? DEFAULT_UTC_OFFSET_MIN
+                          )
                         : '—'}
                     </strong>
                   </div>

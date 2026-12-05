@@ -12,6 +12,7 @@ import {
   autoFinishExpiredTournaments,
   isTournamentAdmin,
 } from '../lib/helpers.js';
+import { loadVenueOffsets } from '../lib/venueTimezone.js';
 import { ensureArchiveSeeded, syncFinishedTournamentsArchive, syncPublicLiveIfEnabled } from '../lib/publicLive.js';
 import { ensureDefaultVenues } from '../lib/seedVenues.js';
 
@@ -205,9 +206,11 @@ export default async function (input, ctx) {
     );
   }
 
+  const offsetsByVenue = await loadVenueOffsets(myTournaments.map((t) => t.venueId));
+  const offsetOf = (t) => offsetsByVenue.get(Number(t.venueId));
   const leaderboardsByTournament = new Map();
   const tournamentHistory = myTournaments.map((t) => {
-    const clean = sanitizeTournament(t);
+    const clean = sanitizeTournament(t, offsetOf(t));
     const tPlayers = playersByTournament.get(t.id) || [];
     const tMatches = matchesByTournament.get(t.id) || [];
     const lb = computeLeaderboard({
@@ -245,11 +248,12 @@ export default async function (input, ctx) {
   }
 
   if (!targetTournamentId && myTournaments.length > 0) {
-    const endOfTodayMs = (() => {
-      const d = new Date();
-      d.setHours(23, 59, 59, 999);
-      return d.getTime();
-    })();
+    // «Сегодня» считается по часовому поясу города турнира.
+    const endOfTodayMs = (t) => {
+      const off = (offsetOf(t) ?? 180) * 60000;
+      const shifted = Date.now() + off;
+      return shifted - (shifted % 86400000) + 86400000 - 1 - off;
+    };
     const isFutureScheduled = (t) => {
       if (!t?.scheduledAt || t.status !== 'REGISTRATION') return false;
       const ms =
@@ -260,7 +264,7 @@ export default async function (input, ctx) {
               ? t.scheduledAt * 1000
               : t.scheduledAt
             : new Date(t.scheduledAt).getTime();
-      return Number.isFinite(ms) && ms > endOfTodayMs;
+      return Number.isFinite(ms) && ms > endOfTodayMs(t);
     };
     const firstActive =
       myTournaments.find((t) => t.status !== 'FINISHED' && !isFutureScheduled(t)) ||
@@ -367,11 +371,12 @@ export default async function (input, ctx) {
     allPlayers,
     allMatches,
     leaderboardsByTournament,
+    offsetsByVenue,
   });
 
   return {
     user: hydratedUser,
-    tournaments: myTournaments.map(sanitizeTournament),
+    tournaments: myTournaments.map((t) => sanitizeTournament(t, offsetOf(t))),
     tournamentHistory,
     activeTournament,
     clubPlayers: savedRoster,

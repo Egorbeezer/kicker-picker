@@ -2,11 +2,12 @@ import { db, fetch } from 'sdk';
 import { and, desc, eq, inArray, isNotNull } from 'sdk/db';
 import { apiUsage, tournamentPlayers, tournaments, venues } from '../schema.js';
 import { getTournamentSnapshot } from './helpers.js';
+import { getCityUtcOffsetMin } from './cityTimezone.js';
 
 const LIVE_STORE_BASE = 'https://textdb.dev/api/data';
 export const ARCHIVE_STORE_PATH = 'kp_tournaments_archive_v1';
 const ARCHIVE_SEED_SERVICE = 'archive_sync';
-const ARCHIVE_SEED_KEY = 'v2';
+const ARCHIVE_SEED_KEY = 'v3';
 const LIVE_FETCH_TIMEOUT_MS = 6000;
 
 async function fetchWithTimeout(url, init, timeoutMs = LIVE_FETCH_TIMEOUT_MS) {
@@ -104,6 +105,7 @@ export function buildPublicLivePayload(snapshot) {
       playoffFormat: t.playoffFormat,
       tableConfig: t.tableConfig || null,
       publicPath: t.publicPath || null,
+      tzOffsetMin: Number.isFinite(Number(t.tzOffsetMin)) ? Number(t.tzOffsetMin) : 180,
       scheduledAt: toEpochMs(t.scheduledAt),
       startedAt: toEpochMs(t.startedAt),
       finishedAt: toEpochMs(t.finishedAt),
@@ -271,10 +273,10 @@ const DYP_MODE_LABELS = {
   elimination: 'Сразу Плей-офф',
 };
 
-function toIsoDate(val) {
+function toIsoDate(val, offsetMin = 180) {
   const ms = toEpochMs(val);
   if (!ms) return '';
-  return new Date(ms).toISOString().slice(0, 10);
+  return new Date(ms + offsetMin * 60000).toISOString().slice(0, 10);
 }
 
 export async function buildFinishedArchivePayload() {
@@ -333,13 +335,15 @@ export async function buildFinishedArchivePayload() {
     updatedAt: Date.now(),
     tournaments: publishedRows.map((t) => {
       const venue = t.venueId ? venueById.get(Number(t.venueId)) : null;
+      const tzOffsetMin = getCityUtcOffsetMin(venue?.city);
       const finishedMs = toEpochMs(t.finishedAt || t.scheduledAt || t.startedAt || t.createdAt);
       return {
         id: t.id,
         title: t.name,
         status: t.status || 'FINISHED',
         scheduledAt: toEpochMs(t.scheduledAt),
-        date: toIsoDate(t.scheduledAt || t.startedAt || t.finishedAt || t.createdAt),
+        tzOffsetMin,
+        date: toIsoDate(t.scheduledAt || t.startedAt || t.finishedAt || t.createdAt, tzOffsetMin),
         finishedAt: finishedMs,
         city: venue?.city || 'Без города',
         venue: venue?.name || 'Без площадки',

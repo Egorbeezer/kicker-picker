@@ -1,6 +1,7 @@
 import { db, api } from 'sdk';
 import { eq } from 'sdk/db';
 import { tournaments } from '../schema.js';
+import { getVenueOffset, shiftToOffset } from '../lib/venueTimezone.js';
 import { upsertUser, escapeHtml, buildDirectWebAppUrl } from '../lib/helpers.js';
 
 export default async function (message) {
@@ -46,6 +47,7 @@ export default async function (message) {
 
     if (tournament) {
       const shortTitle = tournament.name.length > 36 ? `${tournament.name.slice(0, 35)}…` : tournament.name;
+      const tzOffsetMin = await getVenueOffset(tournament.venueId);
       const scheduledLine = (() => {
         if (!tournament.scheduledAt) return '';
         const d =
@@ -55,8 +57,8 @@ export default async function (message) {
               ? new Date(tournament.scheduledAt < 1e12 ? tournament.scheduledAt * 1000 : tournament.scheduledAt)
               : new Date(tournament.scheduledAt);
         if (Number.isNaN(d.getTime())) return '';
-        // Сервер работает в UTC — показываем московское время (UTC+3), как в Mini App.
-        const msk = new Date(d.getTime() + 3 * 60 * 60 * 1000);
+        // Сервер работает в UTC — показываем время в часовом поясе города турнира, как в Mini App.
+        const msk = shiftToOffset(d, tzOffsetMin);
         const dd = String(msk.getUTCDate()).padStart(2, '0');
         const mm = String(msk.getUTCMonth() + 1).padStart(2, '0');
         const yyyy = msk.getUTCFullYear();

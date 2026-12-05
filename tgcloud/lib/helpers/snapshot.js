@@ -1,6 +1,7 @@
 import { db } from 'sdk';
 import { eq, desc, inArray } from 'sdk/db';
 import { users, tournaments, tournamentPlayers, matches } from '../../schema.js';
+import { getVenueOffset, shiftToOffset } from '../venueTimezone.js';
 import { computeLeaderboard, computeTournamentTimings } from '../dyp.js';
 import { getActiveTablesList, isTournamentAdmin, sanitizeTournament, toTimestampMs } from './access.js';
 
@@ -196,7 +197,7 @@ export async function getTournamentSnapshot(
 
   return {
     snapshotVersion: computeSnapshotVersion(tournament, players, allMatches, callerTgId),
-    tournament: sanitizeTournament(tournament),
+    tournament: sanitizeTournament(tournament, await getVenueOffset(tournament.venueId)),
     isAdmin: isTournamentAdmin(tournament, callerTgId),
     isCreator: Number(tournament.creatorTgId) === Number(callerTgId),
     myPlayerId: myPlayer?.id || null,
@@ -216,7 +217,7 @@ export async function getTournamentSnapshot(
   };
 }
 
-function formatDateRuShort(epochOrDate) {
+function formatDateRuShort(epochOrDate, offsetMin = 180) {
   const d =
     epochOrDate instanceof Date
       ? epochOrDate
@@ -224,7 +225,7 @@ function formatDateRuShort(epochOrDate) {
         ? new Date(epochOrDate < 1e12 ? epochOrDate * 1000 : epochOrDate)
         : new Date();
   if (Number.isNaN(d.getTime())) return '—';
-  const msk = new Date(d.getTime() + 3 * 60 * 60 * 1000);
+  const msk = shiftToOffset(d, offsetMin);
   const dd = String(msk.getUTCDate()).padStart(2, '0');
   const mm = String(msk.getUTCMonth() + 1).padStart(2, '0');
   const yyyy = msk.getUTCFullYear();
@@ -232,7 +233,7 @@ function formatDateRuShort(epochOrDate) {
 }
 
 /**
- * @param {{ callerTgId: number; myTournaments?: any[]; allPlayers?: any[]; allMatches?: any[]; leaderboardsByTournament?: Map<number, any[]> | null }} params
+ * @param {{ callerTgId: number; myTournaments?: any[]; allPlayers?: any[]; allMatches?: any[]; leaderboardsByTournament?: Map<number, any[]> | null; offsetsByVenue?: Map<number, number> }} params
  */
 export function buildGlobalPlayerProfile({
   callerTgId,
@@ -240,6 +241,7 @@ export function buildGlobalPlayerProfile({
   allPlayers = [],
   allMatches = [],
   leaderboardsByTournament = null,
+  offsetsByVenue = new Map(),
 }) {
   const playersById = new Map(allPlayers.map((p) => [p.id, p]));
   const playersByTournament = new Map();
@@ -413,7 +415,10 @@ export function buildGlobalPlayerProfile({
       timeline.push({
         tournamentId: t.id,
         tournamentName: t.name,
-        dateLabel: formatDateRuShort(t.scheduledAt || t.finishedAt || t.startedAt || t.createdAt),
+        dateLabel: formatDateRuShort(
+          t.scheduledAt || t.finishedAt || t.startedAt || t.createdAt,
+          offsetsByVenue.get(Number(t.venueId))
+        ),
         avgPoints: myQualRow ? myQualRow.ppm : Number(((tourneyWins * 2) / tourneyGames).toFixed(2)),
         wins: tourneyWins,
         games: tourneyGames,

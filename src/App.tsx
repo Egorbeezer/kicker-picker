@@ -854,6 +854,7 @@ export default function App() {
                       name: createdInvite.name,
                       publicPath: createdInvite.publicPath!,
                       scheduledAt: createdInvite.scheduledAt,
+                      tzOffsetMin: createdInvite.tzOffsetMin,
                     })
                   }
                   className="w-full py-3 px-4 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-500 font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"

@@ -25,49 +25,89 @@ function toValidDate(val?: string | number | Date | null): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-export function formatDateRu(val?: string | number | Date | null): string {
-  const d = toValidDate(val);
-  if (!d) return '';
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const yyyy = d.getFullYear();
-  return `${dd}.${mm}.${yyyy}`;
+interface DateParts {
+  y: number;
+  mo: number;
+  d: number;
+  h: number;
+  mi: number;
 }
 
-export function formatDateYmd(val?: string | number | Date | null): string {
-  const d = toValidDate(val);
-  if (!d) return '';
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const yyyy = d.getFullYear();
-  return `${yyyy}-${mm}-${dd}`;
+/** Компоненты даты: в часовом поясе города (offsetMin от UTC) или, если смещение не задано, в локальном. */
+function partsAt(d: Date, offsetMin?: number | null): DateParts {
+  if (typeof offsetMin === 'number' && Number.isFinite(offsetMin)) {
+    const s = new Date(d.getTime() + offsetMin * 60000);
+    return {
+      y: s.getUTCFullYear(),
+      mo: s.getUTCMonth() + 1,
+      d: s.getUTCDate(),
+      h: s.getUTCHours(),
+      mi: s.getUTCMinutes(),
+    };
+  }
+  return { y: d.getFullYear(), mo: d.getMonth() + 1, d: d.getDate(), h: d.getHours(), mi: d.getMinutes() };
 }
 
-export function formatDateTimeRu(val?: string | number | Date | null): string {
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+export function formatDateRu(val?: string | number | Date | null, offsetMin?: number | null): string {
   const d = toValidDate(val);
   if (!d) return '';
-  return `${formatDateRu(d)}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const p = partsAt(d, offsetMin);
+  return `${pad2(p.d)}.${pad2(p.mo)}.${p.y}`;
 }
 
-export function splitLocalDateAndTime(val?: string | number | Date | null): {
+export function formatDateYmd(val?: string | number | Date | null, offsetMin?: number | null): string {
+  const d = toValidDate(val);
+  if (!d) return '';
+  const p = partsAt(d, offsetMin);
+  return `${p.y}-${pad2(p.mo)}-${pad2(p.d)}`;
+}
+
+export function formatDateTimeRu(val?: string | number | Date | null, offsetMin?: number | null): string {
+  const d = toValidDate(val);
+  if (!d) return '';
+  const p = partsAt(d, offsetMin);
+  return `${pad2(p.d)}.${pad2(p.mo)}.${p.y}, ${pad2(p.h)}:${pad2(p.mi)}`;
+}
+
+export function splitLocalDateAndTime(
+  val?: string | number | Date | null,
+  offsetMin?: number | null
+): {
   date: string;
   time: string;
 } {
   const d = toValidDate(val) ?? new Date();
+  const p = partsAt(d, offsetMin);
   return {
-    date: formatDateYmd(d),
-    time: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
+    date: `${p.y}-${pad2(p.mo)}-${pad2(p.d)}`,
+    time: `${pad2(p.h)}:${pad2(p.mi)}`,
   };
 }
 
-export function combineLocalDateAndTime(dateYmd: string, timeHm: string): string | null {
+/** Собирает ISO-момент из даты/времени, введённых в часовом поясе города (или локальном, если смещение не задано). */
+export function combineLocalDateAndTime(
+  dateYmd: string,
+  timeHm: string,
+  offsetMin?: number | null
+): string | null {
   const mDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateYmd || '').trim());
   if (!mDate) return null;
   const mTime = /^(\d{1,2}):(\d{2})$/.exec(String(timeHm || '').trim());
   const hh = mTime ? Math.max(0, Math.min(23, Number(mTime[1]))) : 0;
   const mm = mTime ? Math.max(0, Math.min(59, Number(mTime[2]))) : 0;
-  const d = new Date(Number(mDate[1]), Number(mDate[2]) - 1, Number(mDate[3]), hh, mm, 0, 0);
+  const d =
+    typeof offsetMin === 'number' && Number.isFinite(offsetMin)
+      ? new Date(Date.UTC(Number(mDate[1]), Number(mDate[2]) - 1, Number(mDate[3]), hh, mm, 0, 0) - offsetMin * 60000)
+      : new Date(Number(mDate[1]), Number(mDate[2]) - 1, Number(mDate[3]), hh, mm, 0, 0);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+/** Номер календарного дня (в часовом поясе offsetMin или локальном) для сравнения дней. */
+function dayNumberAt(d: Date, offsetMin?: number | null): number {
+  const p = partsAt(d, offsetMin);
+  return Math.floor(Date.UTC(p.y, p.mo - 1, p.d) / 86400000);
 }
 
 export function isFutureScheduledTournament(
@@ -75,6 +115,7 @@ export function isFutureScheduledTournament(
     | {
         status?: string | null;
         scheduledAt?: string | number | Date | null;
+        tzOffsetMin?: number | null;
       }
     | null
     | undefined,
@@ -85,9 +126,7 @@ export function isFutureScheduledTournament(
   }
   const d = toValidDate(tournament.scheduledAt);
   if (!d) return false;
-  const startOfItemDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  return startOfItemDay > startOfToday;
+  return dayNumberAt(d, tournament.tzOffsetMin) > dayNumberAt(now, tournament.tzOffsetMin);
 }
 
 export interface UnfinishedPastTournamentInfo {
@@ -106,6 +145,7 @@ export function getUnfinishedPastTournamentInfo(
         scheduledAt?: string | number | Date | null;
         startedAt?: string | number | Date | null;
         createdAt?: string | number | Date | null;
+        tzOffsetMin?: number | null;
       }
     | null
     | undefined,
@@ -118,16 +158,16 @@ export function getUnfinishedPastTournamentInfo(
   if (!d) {
     return { isPastUnfinished: false, isYesterday: false, dateLabel: '' };
   }
-  const startOfItemDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  if (startOfItemDay >= startOfToday) {
+  const itemDay = dayNumberAt(d, tournament.tzOffsetMin);
+  const today = dayNumberAt(now, tournament.tzOffsetMin);
+  if (itemDay >= today) {
     return { isPastUnfinished: false, isYesterday: false, dateLabel: '' };
   }
-  const diffDays = Math.round((startOfToday - startOfItemDay) / (24 * 60 * 60 * 1000));
+  const diffDays = today - itemDay;
   return {
     isPastUnfinished: true,
     isYesterday: diffDays === 1,
-    dateLabel: formatDateRu(d),
+    dateLabel: formatDateRu(d, tournament.tzOffsetMin),
   };
 }
 
@@ -150,16 +190,18 @@ export function buildTournamentNameWithDate(prefix: string, date: Date = new Dat
   return dateStr ? `${cleanPrefix} ${dateStr}` : cleanPrefix;
 }
 
-export function formatTimeHm(val?: string | number | Date | null): string {
+export function formatTimeHm(val?: string | number | Date | null, offsetMin?: number | null): string {
   const d = toValidDate(val);
   if (!d) return '';
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const p = partsAt(d, offsetMin);
+  return `${pad2(p.h)}:${pad2(p.mi)}`;
 }
 
-export function formatTimeHms(val?: string | number | Date | null): string {
+export function formatTimeHms(val?: string | number | Date | null, offsetMin?: number | null): string {
   const d = toValidDate(val);
   if (!d) return '';
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+  const p = partsAt(d, offsetMin);
+  return `${pad2(p.h)}:${pad2(p.mi)}:${pad2(d.getUTCSeconds())}`;
 }
 
 export function formatDurationHm(totalMinutes?: number | null): string {

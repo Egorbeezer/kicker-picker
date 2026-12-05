@@ -8,10 +8,14 @@ bootDom.cleanup();
 import { CreateTournamentView } from '../src/components/CreateTournamentView';
 import { HomeView } from '../src/components/HomeView';
 import { PublicLiveView } from '../src/components/PublicLiveView';
+import { getCityUtcOffsetMin } from '../src/data/cityTimezones';
+// @ts-expect-error -- JS module in tgcloud
+import { getCityUtcOffsetMin as getBackendCityUtcOffsetMin } from '../tgcloud/lib/cityTimezone.js';
 import {
   combineLocalDateAndTime,
   formatDateTimeRu,
   formatDateYmd,
+  formatTimeHm,
   getUnfinishedPastTournamentInfo,
   isFutureScheduledTournament,
 } from '../src/utils/date';
@@ -132,7 +136,7 @@ describe('Scheduled tournaments, Live date, and invite join toast', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
     const submitted = onSubmit.mock.calls[0][0];
     expect(submitted.name).toBe('Дружба DYP');
-    expect(submitted.scheduledAt).toBe(combineLocalDateAndTime(futureYmd, '20:15'));
+    expect(submitted.scheduledAt).toBe(combineLocalDateAndTime(futureYmd, '20:15', 180));
 
     act(() => root.unmount());
   });
@@ -185,7 +189,7 @@ describe('Scheduled tournaments, Live date, and invite join toast', () => {
     const dom = installTestDom();
     cleanupDom = dom.cleanup;
 
-    const scheduledIso = combineLocalDateAndTime('2026-12-20', '19:30');
+    const scheduledIso = combineLocalDateAndTime('2026-12-20', '19:30', 180);
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       text: async () =>
@@ -309,7 +313,7 @@ describe('Scheduled tournaments, Live date, and invite join toast', () => {
     cleanupDom = dom.cleanup;
 
     const { WiseAdminSettingsView } = await import('../src/components/wise/WiseAdminSettingsView');
-    const savedIso = combineLocalDateAndTime('2026-12-02', '20:00')!;
+    const savedIso = combineLocalDateAndTime('2026-12-02', '20:00', 180)!;
     const savedMs = new Date(savedIso).getTime();
 
     const snap: TournamentSnapshot = {
@@ -354,5 +358,22 @@ describe('Scheduled tournaments, Live date, and invite join toast', () => {
     expect(timeInput?.value).toBe('20:00');
 
     act(() => root.unmount());
+  });
+
+  it('keeps frontend and backend city timezones in sync and formats/combines dates in city offset', () => {
+    for (const city of ['Москва', 'Санкт-Петербург', 'Калининград', 'Екатеринбург', 'Новосибирск', 'Владивосток', 'Йошкар-Ола']) {
+      expect(getCityUtcOffsetMin(city)).toBe(getBackendCityUtcOffsetMin(city));
+    }
+    expect(getCityUtcOffsetMin('Владивосток')).toBe(600);
+    expect(getCityUtcOffsetMin('Екатеринбург')).toBe(300);
+    expect(getCityUtcOffsetMin('Калининград')).toBe(120);
+    expect(getCityUtcOffsetMin('Санкт-Петербург')).toBe(180);
+
+    // 20:00 во Владивостоке (UTC+10) = 10:00 UTC
+    const iso = combineLocalDateAndTime('2026-12-10', '20:00', 600);
+    expect(iso).toBe('2026-12-10T10:00:00.000Z');
+    expect(formatDateTimeRu(iso, 600)).toBe('10.12.2026, 20:00');
+    expect(formatDateTimeRu(iso, 180)).toBe('10.12.2026, 13:00');
+    expect(formatTimeHm(iso, 600)).toBe('20:00');
   });
 });

@@ -116,6 +116,7 @@ export const AdminPlayersView: React.FC<Props> = ({
       id: tournament.id,
       name: tournament.name,
       scheduledAt: tournament.scheduledAt,
+      tzOffsetMin: tournament.tzOffsetMin,
     });
   };
 

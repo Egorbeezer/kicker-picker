@@ -1,4 +1,5 @@
 import { buildPublicLiveUrl, callEndpoint, isTelegramEnv } from '../api/client';
+import { DEFAULT_UTC_OFFSET_MIN } from '../data/cityTimezones';
 import { formatDateTimeRu } from './date';
 
 export const BOT_USERNAME = 'kickerpickerbot';
@@ -55,9 +56,10 @@ export function shareTournamentInTelegram(params: {
   id: number;
   name: string;
   scheduledAt?: string | number | null;
+  tzOffsetMin?: number;
 }): void {
   const inviteLink = getTournamentInviteLink(params.id);
-  const scheduledLabel = params.scheduledAt ? formatDateTimeRu(params.scheduledAt) : '';
+  const scheduledLabel = params.scheduledAt ? formatDateTimeRu(params.scheduledAt, params.tzOffsetMin ?? DEFAULT_UTC_OFFSET_MIN) : '';
   const fallbackText = scheduledLabel
     ? `⚽ Приглашение в «${params.name}»\n📅 ${scheduledLabel}`
     : `⚽ Приглашение в «${params.name}»`;
@@ -75,9 +77,10 @@ export function shareLiveUrlInTelegram(params: {
   name: string;
   publicPath: string;
   scheduledAt?: string | number | null;
+  tzOffsetMin?: number;
 }): void {
   const liveUrl = buildPublicLiveUrl(params.publicPath);
-  const scheduledLabel = params.scheduledAt ? formatDateTimeRu(params.scheduledAt) : '';
+  const scheduledLabel = params.scheduledAt ? formatDateTimeRu(params.scheduledAt, params.tzOffsetMin ?? DEFAULT_UTC_OFFSET_MIN) : '';
   const fallbackText = scheduledLabel
     ? `📺 Live-трансляция турнира «${params.name}»\n📅 ${scheduledLabel}`
     : `📺 Live-трансляция турнира «${params.name}»`;

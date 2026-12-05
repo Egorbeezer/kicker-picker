@@ -648,10 +648,13 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     }
     await backend.callEndpoint('startRound', { tournamentId: tid }, adminUser);
 
-    // Сдвигаем дату старта/создания на вчера 23:59 (всегда вчерашний день и <24ч до автозавершения)
-    const now = new Date();
+    // Сдвигаем дату старта/создания на вчера 23:59 по Москве (UTC+3, дефолтный пояс турнира; <24ч до автозавершения)
+    const mskOffsetMs = 180 * 60 * 1000;
+    const mskNow = new Date(Date.now() + mskOffsetMs);
     const yesterdayLateSec = Math.floor(
-      new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59, 0).getTime() / 1000
+      (Date.UTC(mskNow.getUTCFullYear(), mskNow.getUTCMonth(), mskNow.getUTCDate() - 1, 23, 59, 0) -
+        mskOffsetMs) /
+        1000
     );
     backend
       .getSqlite()

@@ -2147,4 +2147,50 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
     const sent = sendMessageSpy.mock.calls.map(([arg]) => arg?.text || '').join('\n');
     expect(sent).toContain('09.12.2026, 20:00');
   });
+
+  it('учитывает часовой пояс города площадки (Владивосток UTC+10) в снэпшоте, боте и архиве', async () => {
+    const adminCtx = { initData: { user: { id: 1, first_name: 'Орг' } } };
+    const venueRes = sqlite
+      .prepare(
+        "INSERT INTO venues (city, name, address, creator_tg_id) VALUES ('Владивосток', 'Клуб Океан', 'ул. Набережная, 1', 1)"
+      )
+      .run();
+    const venueId = Number(venueRes.lastInsertRowid);
+    fetchMock.mockResolvedValue({ ok: true, status: 200, text: async () => '' });
+    fetchMock.mockClear();
+    // 10 дек 2026, 10:00 UTC = 10 дек 2026, 20:00 по Владивостоку (UTC+10)
+    const created = await createTournament(
+      {
+        name: 'Владивосток Open',
+        venueId,
+        scheduledAt: '2026-12-10T10:00:00.000Z',
+        tables: 2,
+        dypMode: 'monster',
+        liveEnabled: true,
+      },
+      adminCtx
+    );
+    expect(created.tournament.tzOffsetMin).toBe(600);
+
+    sendMessageSpy.mockClear();
+    await messageHandler(
+      {
+        chat: { id: 6, type: 'private' },
+        from: { id: 6, first_name: 'Гость' },
+        text: `/start ${created.tournament.id}`,
+      },
+      {}
+    );
+    const sent = sendMessageSpy.mock.calls.map(([arg]) => arg?.text || '').join('\n');
+    expect(sent).toContain('10.12.2026, 20:00');
+
+    const archiveCall = fetchMock.mock.calls
+      .filter(([url]) => url === 'https://textdb.dev/api/data/kp_tournaments_archive_v1')
+      .at(-1);
+    expect(archiveCall).toBeTruthy();
+    const archivePayload = JSON.parse(archiveCall[1].body);
+    const item = archivePayload.tournaments.find((t) => t.id === created.tournament.id);
+    expect(item?.tzOffsetMin).toBe(600);
+    expect(item?.date).toBe('2026-12-10');
+  });
 });

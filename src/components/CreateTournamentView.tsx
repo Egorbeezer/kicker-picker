@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { BookmarkPlus, ChevronLeft, ChevronRight, Loader2, Radio } from 'lucide-react';
 import type { CreateTournamentForm, PlayoffFormat, Venue } from '../types';
+import { getCityUtcOffsetMin } from '../data/cityTimezones';
 import {
   combineLocalDateAndTime,
   extractTournamentNamePrefix,
@@ -118,10 +119,14 @@ export const CreateTournamentView: React.FC<Props> = ({
   onCancel,
   busy,
 }) => {
-  const todayYmd = useMemo(() => formatDateYmd(new Date()), []);
+  const venueOffsetMin = useMemo(
+    () => getCityUtcOffsetMin(selectedVenue?.city ?? initialSettings?.venueCity),
+    [selectedVenue?.city, initialSettings?.venueCity]
+  );
+  const todayYmd = useMemo(() => formatDateYmd(new Date(), venueOffsetMin), [venueOffsetMin]);
 
   const buildInitialState = (): TournamentSettingsState => {
-    const nowParts = splitLocalDateAndTime(new Date());
+    const nowParts = splitLocalDateAndTime(new Date(), venueOffsetMin);
     const resolvedName =
       initialSettings?.name ??
       (initialSettings?.namePrefix?.trim() ? initialSettings.namePrefix.trim() : defaultName);
@@ -239,7 +244,8 @@ export const CreateTournamentView: React.FC<Props> = ({
         venueId: selectedVenue?.id ?? null,
         scheduledAt: combineLocalDateAndTime(
           settings.scheduledDate || todayYmd,
-          settings.scheduledTime || '19:00'
+          settings.scheduledTime || '19:00',
+          venueOffsetMin
         ),
         tables: settings.tablesCount,
         autoRounds: isElimination ? false : settings.autoRounds,
