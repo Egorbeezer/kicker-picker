@@ -11,7 +11,7 @@ import {
   parseScheduledAt,
   syncTournamentAdminIndex,
 } from '../lib/helpers.js';
-import { syncPublicLiveIfEnabled } from '../lib/publicLive.js';
+import { syncFinishedTournamentsArchive, syncPublicLiveIfEnabled } from '../lib/publicLive.js';
 
 export default async function (input, ctx) {
   const tgUser = ctx.initData?.user;
@@ -252,6 +252,9 @@ export default async function (input, ctx) {
   }
 
   await syncPublicLiveIfEnabled(tournamentId);
+  if (tournament.status === 'FINISHED' && tournament.publicPath) {
+    await syncFinishedTournamentsArchive();
+  }
 
   return await getTournamentSnapshot(tournamentId, tgUser.id);
 }

@@ -2099,5 +2099,28 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
     expect(liveCall).toBeTruthy();
     const livePayload = JSON.parse(liveCall[1].body);
     expect(Math.abs(livePayload.tournament.scheduledAt - shiftedDate.getTime())).toBeLessThan(2000);
+
+    // Для завершённого турнира смена даты через updateTournament обновляет и публичный архив
+    await updateTournament({ tournamentId: tFuture.tournament.id, autoRounds: false }, adminCtx);
+    await addGuestPlayer({ tournamentId: tFuture.tournament.id, names: ['Гость 1', 'Гость 2'] }, adminCtx);
+    const r1 = await startRound({ tournamentId: tFuture.tournament.id }, adminCtx);
+    for (const m of r1.currentRoundMatches) {
+      await submitScore({ matchId: m.id, score1: 7, score2: 3, forceAdmin: true }, adminCtx);
+    }
+    await finishTournament({ tournamentId: tFuture.tournament.id }, adminCtx);
+    fetchMock.mockClear();
+
+    const retroDate = new Date('2026-12-02T17:00:00.000Z');
+    await updateTournament(
+      { tournamentId: tFuture.tournament.id, scheduledAt: retroDate.toISOString() },
+      adminCtx
+    );
+    const archiveCall = fetchMock.mock.calls.find(
+      ([url]) => url === 'https://textdb.dev/api/data/kp_tournaments_archive_v1'
+    );
+    expect(archiveCall).toBeTruthy();
+    const archivePayload = JSON.parse(archiveCall[1].body);
+    const archivedItem = archivePayload.tournaments.find((t) => t.id === tFuture.tournament.id);
+    expect(archivedItem?.date).toBe('2026-12-02');
   });
 });
