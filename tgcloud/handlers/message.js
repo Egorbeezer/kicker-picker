@@ -55,11 +55,13 @@ export default async function (message) {
               ? new Date(tournament.scheduledAt < 1e12 ? tournament.scheduledAt * 1000 : tournament.scheduledAt)
               : new Date(tournament.scheduledAt);
         if (Number.isNaN(d.getTime())) return '';
-        const dd = String(d.getDate()).padStart(2, '0');
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const yyyy = d.getFullYear();
-        const hh = String(d.getHours()).padStart(2, '0');
-        const min = String(d.getMinutes()).padStart(2, '0');
+        // Сервер работает в UTC — показываем московское время (UTC+3), как в Mini App.
+        const msk = new Date(d.getTime() + 3 * 60 * 60 * 1000);
+        const dd = String(msk.getUTCDate()).padStart(2, '0');
+        const mm = String(msk.getUTCMonth() + 1).padStart(2, '0');
+        const yyyy = msk.getUTCFullYear();
+        const hh = String(msk.getUTCHours()).padStart(2, '0');
+        const min = String(msk.getUTCMinutes()).padStart(2, '0');
         return `\n📅 ${dd}.${mm}.${yyyy}, ${hh}:${min}`;
       })();
       if (tournament.status === 'QUALIFICATION') {

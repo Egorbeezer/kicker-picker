@@ -519,6 +519,7 @@ const submitScore = (await import('../tgcloud/endpoints/submitScore.js')).defaul
 const confirmScore = (await import('../tgcloud/endpoints/confirmScore.js')).default;
 const togglePlayerActive = (await import('../tgcloud/endpoints/togglePlayerActive.js')).default;
 const finishTournament = (await import('../tgcloud/endpoints/finishTournament.js')).default;
+const messageHandler = (await import('../tgcloud/handlers/message.js')).default;
 const callbackQueryHandler = (await import('../tgcloud/handlers/callback_query.js')).default;
 const managePlayer = (await import('../tgcloud/endpoints/managePlayer.js')).default;
 const getState = (await import('../tgcloud/endpoints/getState.js')).default;
@@ -2125,5 +2126,25 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
     expect(archivedItem?.date).toBe('2026-12-02');
     expect(archivedItem?.status).toBe('FINISHED');
     expect(typeof archivedItem?.scheduledAt).toBe('number');
+  });
+
+  it('показывает в приглашении бота московское время (UTC+3), совпадающее с Mini App', async () => {
+    const adminCtx = { initData: { user: { id: 1, first_name: 'Орг' } } };
+    // 9 дек 2026, 20:00 по Москве = 17:00 UTC
+    const created = await createTournament(
+      { name: 'Дружба MSK', scheduledAt: '2026-12-09T17:00:00.000Z', tables: 2, dypMode: 'monster' },
+      adminCtx
+    );
+    sendMessageSpy.mockClear();
+    await messageHandler(
+      {
+        chat: { id: 5, type: 'private' },
+        from: { id: 5, first_name: 'Гость' },
+        text: `/start ${created.tournament.id}`,
+      },
+      {}
+    );
+    const sent = sendMessageSpy.mock.calls.map(([arg]) => arg?.text || '').join('\n');
+    expect(sent).toContain('09.12.2026, 20:00');
   });
 });

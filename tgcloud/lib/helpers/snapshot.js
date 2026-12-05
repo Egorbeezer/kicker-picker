@@ -224,9 +224,10 @@ function formatDateRuShort(epochOrDate) {
         ? new Date(epochOrDate < 1e12 ? epochOrDate * 1000 : epochOrDate)
         : new Date();
   if (Number.isNaN(d.getTime())) return '—';
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const yyyy = d.getFullYear();
+  const msk = new Date(d.getTime() + 3 * 60 * 60 * 1000);
+  const dd = String(msk.getUTCDate()).padStart(2, '0');
+  const mm = String(msk.getUTCMonth() + 1).padStart(2, '0');
+  const yyyy = msk.getUTCFullYear();
   return `${dd}.${mm}.${yyyy}`;
 }
 
