@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { ArrowLeft, Crown, Loader2, Radio, Save, Share2, Trash2 } from 'lucide-react';
 import type { TournamentSnapshot } from '../types';
+import { combineLocalDateAndTime, splitLocalDateAndTime } from '../utils/date';
 import { shareLiveUrlInTelegram } from '../utils/share';
 import { TOURNAMENT_MODE_CATALOG } from './InfoTooltip';
 import { Modal } from './Modal';
@@ -31,9 +32,14 @@ export const AdminSettingsView: React.FC<Props> = ({
   busy,
 }) => {
   const { tournament, players } = snapshot;
+  const initialSchedule = splitLocalDateAndTime(
+    tournament.scheduledAt || tournament.startedAt || tournament.createdAt
+  );
 
   const [settings, setSettings] = useState<TournamentSettingsState>({
     name: tournament.name,
+    scheduledDate: initialSchedule.date,
+    scheduledTime: initialSchedule.time,
     tablesCount: tournament.tablesCount,
     disabledTables: Array.isArray(tournament.disabledTables) ? tournament.disabledTables : [],
     autoRounds: tournament.autoRounds,
@@ -97,6 +103,10 @@ export const AdminSettingsView: React.FC<Props> = ({
       await onSave({
         tournamentId: tournament.id,
         name: settings.name.trim(),
+        scheduledAt:
+          settings.scheduledDate
+            ? combineLocalDateAndTime(settings.scheduledDate, settings.scheduledTime || '19:00')
+            : undefined,
         tablesCount: settings.tablesCount,
         disabledTables: cleanDisabled.length >= settings.tablesCount ? [] : cleanDisabled,
         autoRounds: isElimination ? false : settings.autoRounds,

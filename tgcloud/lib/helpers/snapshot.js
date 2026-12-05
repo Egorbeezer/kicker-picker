@@ -37,6 +37,7 @@ export function computeSnapshotVersion(tournament, players = [], allMatches = []
     tournament.playoffMaxScore || 0,
     tournament.playoffWinByTwo ? 1 : 0,
     tournament.publicPath || '',
+    tournament.scheduledAt ? String(tournament.scheduledAt) : '',
     tournament.creatorTgId || 0,
     JSON.stringify(tournament.coAdminTgIds || null),
     JSON.stringify(tournament.tableConfig || null),
@@ -411,7 +412,7 @@ export function buildGlobalPlayerProfile({
       timeline.push({
         tournamentId: t.id,
         tournamentName: t.name,
-        dateLabel: formatDateRuShort(t.finishedAt || t.startedAt || t.createdAt),
+        dateLabel: formatDateRuShort(t.scheduledAt || t.finishedAt || t.startedAt || t.createdAt),
         avgPoints: myQualRow ? myQualRow.ppm : Number(((tourneyWins * 2) / tourneyGames).toFixed(2)),
         wins: tourneyWins,
         games: tourneyGames,

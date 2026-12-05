@@ -8,29 +8,15 @@ import {
   formatPlayerDisplayName,
   getTournamentSnapshot,
   parseBoundedInt,
+  parseScheduledAt,
   syncTournamentAdminIndex,
   notifyBotOwnerAlert,
 } from '../lib/helpers.js';
 import { publishPublicLivePage } from '../lib/publicLive.js';
 import { DEFAULT_ROLLING_TABLE_COLUMNS, normalizeTableConfig } from '../lib/dyp.js';
 
-const WEEKDAYS_RU = [
-  'Воскресенье',
-  'Понедельник',
-  'Вторник',
-  'Среда',
-  'Четверг',
-  'Пятница',
-  'Суббота',
-];
-
 function formatDefaultTournamentName() {
-  const now = new Date();
-  const dd = String(now.getDate()).padStart(2, '0');
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const yyyy = now.getFullYear();
-  const weekday = WEEKDAYS_RU[now.getDay()];
-  return `${dd}.${mm}.${yyyy}, ${weekday} — DYP`;
+  return 'Турнир DYP';
 }
 
 export default async function (input, ctx) {
@@ -113,6 +99,8 @@ export default async function (input, ctx) {
     venueId = venue.id;
   }
 
+  const scheduledAt = parseScheduledAt(input?.scheduledAt, new Date());
+
   const hydratedCreator = await upsertUser(tgUser);
 
   const [created] = await db
@@ -121,6 +109,7 @@ export default async function (input, ctx) {
       name,
       creatorTgId: tgUser.id,
       venueId,
+      scheduledAt,
       status: 'REGISTRATION',
       currentRound: 0,
       tablesCount,

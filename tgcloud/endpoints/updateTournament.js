@@ -8,6 +8,7 @@ import {
   getTournamentSnapshot,
   isTournamentAdmin,
   parseBoundedInt,
+  parseScheduledAt,
   syncTournamentAdminIndex,
 } from '../lib/helpers.js';
 import { syncPublicLiveIfEnabled } from '../lib/publicLive.js';
@@ -185,10 +186,16 @@ export default async function (input, ctx) {
     });
   }
 
+  const scheduledAt =
+    input?.scheduledAt !== undefined
+      ? parseScheduledAt(input.scheduledAt, tournament.scheduledAt ?? null)
+      : tournament.scheduledAt;
+
   await db
     .update(tournaments)
     .set({
       name,
+      scheduledAt,
       tablesCount,
       disabledTables,
       autoRounds,

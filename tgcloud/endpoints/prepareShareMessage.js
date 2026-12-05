@@ -10,6 +10,7 @@ export default async function (input, ctx) {
   const kind = input?.kind;
   const cleanName = String(input?.name || '').trim().slice(0, 120);
   const url = String(input?.url || '').trim();
+  const scheduledLabel = String(input?.scheduledLabel || '').trim().slice(0, 60);
 
   const validKind = kind === 'live' || kind === 'invite';
   const validUrl =
@@ -25,10 +26,11 @@ export default async function (input, ctx) {
       ? `📺 Live-трансляция турнира «${cleanName}»`
       : `⚽ Приглашение в «${cleanName}»`;
 
+  const dateLine = scheduledLabel ? `\n📅 ${escapeHtml(scheduledLabel)}` : '';
   const messageText =
     kind === 'live'
-      ? `📺 <b>Live-трансляция турнира «${escapeHtml(cleanName)}»</b>`
-      : `⚽ <b>Приглашение в «${escapeHtml(cleanName)}»</b>`;
+      ? `📺 <b>Live-трансляция турнира «${escapeHtml(cleanName)}»</b>${dateLine}`
+      : `⚽ <b>Приглашение в «${escapeHtml(cleanName)}»</b>${dateLine}`;
 
   const buttonText =
     kind === 'live' ? '📺 Открыть Live-таблицу' : '⚽ Присоединиться к турниру';

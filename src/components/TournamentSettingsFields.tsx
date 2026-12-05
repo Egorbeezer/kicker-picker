@@ -6,6 +6,8 @@ import { ModeInfoTooltip, TOURNAMENT_MODE_CATALOG } from './InfoTooltip';
 
 export interface TournamentSettingsState {
   name: string;
+  scheduledDate?: string;
+  scheduledTime?: string;
   tablesCount: number;
   disabledTables: number[];
   autoRounds: boolean;
@@ -206,17 +208,19 @@ export interface TournamentCardProps {
   value: TournamentSettingsState;
   onChange: (patch: Partial<TournamentSettingsState>) => void;
   namePlaceholder?: string;
+  minDate?: string;
   disabled?: boolean;
   canEditFormat?: boolean;
   canEditPlayoff?: boolean;
   showDisabledTables?: boolean;
 }
 
-/** Карточка названия и формата турнира (режим, 1×1/2×2, круги, жизни). */
+/** Карточка названия, даты и формата турнира (режим, 1×1/2×2, круги, жизни). */
 export const TournamentFormatCard: React.FC<TournamentCardProps> = ({
   value,
   onChange,
   namePlaceholder = 'Название турнира',
+  minDate,
   disabled = false,
   canEditFormat = true,
 }) => {
@@ -261,6 +265,46 @@ export const TournamentFormatCard: React.FC<TournamentCardProps> = ({
           className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-2xl px-3.5 py-2.5 text-sm text-[var(--text)] caret-[var(--accent-text)] focus:outline-none focus:border-[#2ea6ff] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
         />
       </div>
+
+      {value.scheduledDate !== undefined && (
+        <div className="grid grid-cols-2 gap-2.5">
+          <div>
+            <label
+              htmlFor="tournament-date-input"
+              className="block text-xs font-medium text-[var(--muted)] mb-1.5"
+            >
+              Дата проведения
+            </label>
+            <input
+              id="tournament-date-input"
+              data-testid="tournament-date-input"
+              type="date"
+              min={minDate}
+              disabled={disabled}
+              value={value.scheduledDate}
+              onChange={(e) => onChange({ scheduledDate: e.target.value })}
+              className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-2xl px-3 py-2.5 text-sm text-[var(--text)] focus:outline-none focus:border-[#2ea6ff] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="tournament-time-input"
+              className="block text-xs font-medium text-[var(--muted)] mb-1.5"
+            >
+              Время
+            </label>
+            <input
+              id="tournament-time-input"
+              data-testid="tournament-time-input"
+              type="time"
+              disabled={disabled}
+              value={value.scheduledTime || ''}
+              onChange={(e) => onChange({ scheduledTime: e.target.value })}
+              className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-2xl px-3 py-2.5 text-sm text-[var(--text)] focus:outline-none focus:border-[#2ea6ff] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
+            />
+          </div>
+        </div>
+      )}
 
       {/* Режим турнира карточками с радиоиндикатором */}
       <div className="space-y-2">

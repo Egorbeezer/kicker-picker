@@ -53,6 +53,7 @@ function initSqliteSchema(conn) {
       public_token TEXT,
       public_path TEXT,
       venue_id INTEGER,
+      scheduled_at INTEGER,
       started_at INTEGER,
       finished_at INTEGER,
       created_at INTEGER DEFAULT (unixepoch())
@@ -2045,5 +2046,58 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
       playersCount: 4,
       liveUrl: `https://live.djbeezer.su/?live=${encodeURIComponent(livePath)}`,
     });
+  });
+
+  it('stores and updates scheduledAt, exposes it in Live/archive, keeps future invites active, and prefers today tournament in getState', async () => {
+    const adminCtx = { initData: { user: { id: 1, first_name: 'Орг' } } };
+    const playerCtx = { initData: { user: { id: 2, first_name: 'Игрок' } } };
+
+    const todayIso = new Date().toISOString();
+    const futureDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    futureDate.setSeconds(0, 0);
+    const futureIso = futureDate.toISOString();
+
+    const tToday = await createTournament(
+      { name: 'Сегодняшний DYP', scheduledAt: todayIso, tables: 2, dypMode: 'monster' },
+      adminCtx
+    );
+    const tFuture = await createTournament(
+      { name: 'Будущий DYP', scheduledAt: futureIso, tables: 2, dypMode: 'monster' },
+      adminCtx
+    );
+
+    expect(tFuture.tournament.scheduledAt).toBeTruthy();
+
+    // getState без tournamentId предпочитает сегодняшний активный турнир, а не более новый запланированный на будущее
+    const state = await getState({}, adminCtx);
+    expect(state.activeTournament?.tournament.id).toBe(tToday.tournament.id);
+
+    // Пригласительная ссылка будущего турнира работает и после того, как создан >24ч назад
+    const twoDaysAgoSec = Math.floor((Date.now() - 48 * 60 * 60 * 1000) / 1000);
+    sqlite
+      .prepare('UPDATE tournaments SET created_at = ? WHERE id = ?')
+      .run(twoDaysAgoSec, tFuture.tournament.id);
+
+    const joinedFuture = await joinTournament({ tournamentId: tFuture.tournament.id }, playerCtx);
+    expect(joinedFuture.tournament.status).toBe('REGISTRATION');
+    expect(joinedFuture.players.some((p) => Number(p.tgId) === 2)).toBe(true);
+
+    // Обновление даты через updateTournament + проверка в Live-пейлоаде
+    const shiftedDate = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+    shiftedDate.setSeconds(0, 0);
+    fetchMock.mockResolvedValue({ ok: true, status: 200, text: async () => '' });
+    await publishPublicLivePage(tFuture.tournament.id, { createIfMissing: true });
+    fetchMock.mockClear();
+
+    const updated = await updateTournament(
+      { tournamentId: tFuture.tournament.id, scheduledAt: shiftedDate.toISOString() },
+      adminCtx
+    );
+    expect(Math.abs(new Date(updated.tournament.scheduledAt).getTime() - shiftedDate.getTime())).toBeLessThan(2000);
+
+    const liveCall = fetchMock.mock.calls.find(([url]) => String(url).includes('textdb.dev/api/data/kp_'));
+    expect(liveCall).toBeTruthy();
+    const livePayload = JSON.parse(liveCall[1].body);
+    expect(Math.abs(livePayload.tournament.scheduledAt - shiftedDate.getTime())).toBeLessThan(2000);
   });
 });

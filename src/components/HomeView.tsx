@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { PlayerGlobalProfile, PlayerPosition, PlayerRank, TournamentHistoryItem } from '../types';
 import { getPositionLabel, getRankLabel } from '../utils/playerMeta';
+import { isFutureScheduledTournament } from '../utils/date';
 import { haptic } from '../utils/telegram';
 import { PlayerAvatar } from './PlayerAvatar';
 import { TournamentHistoryCard } from './TournamentHistoryCard';
@@ -134,7 +135,16 @@ export const HomeView: React.FC<Props> = ({
   const [pastOpen, setPastOpen] = useState(false);
   const [profileExpanded, setProfileExpanded] = useState(false);
 
-  const activeTournaments = tournaments.filter((t) => t.status !== 'FINISHED');
+  const activeTournaments = tournaments.filter(
+    (t) => t.status !== 'FINISHED' && !isFutureScheduledTournament(t)
+  );
+  const scheduledTournaments = tournaments
+    .filter((t) => isFutureScheduledTournament(t))
+    .sort((a, b) => {
+      const aMs = a.scheduledAt ? new Date(a.scheduledAt).getTime() : 0;
+      const bMs = b.scheduledAt ? new Date(b.scheduledAt).getTime() : 0;
+      return aMs - bMs || a.id - b.id;
+    });
   const finishedTournaments = tournaments.filter((t) => t.status === 'FINISHED');
 
   const renderCard = (t: TournamentHistoryItem) => {
@@ -374,7 +384,7 @@ export const HomeView: React.FC<Props> = ({
       </button>
 
       {/* Текущие турниры */}
-      <section className="space-y-2.5">
+      <section data-testid="active-tournaments-section" className="space-y-2.5">
         <div className="text-sm font-bold text-[var(--text)]">
           Текущие турниры ({activeTournaments.length})
         </div>
@@ -386,6 +396,16 @@ export const HomeView: React.FC<Props> = ({
           <div className="space-y-2.5">{activeTournaments.map(renderCard)}</div>
         )}
       </section>
+
+      {/* Запланированные турниры */}
+      {scheduledTournaments.length > 0 && (
+        <section data-testid="scheduled-tournaments-section" className="space-y-2.5">
+          <div className="text-sm font-bold text-[var(--text)]">
+            Запланированные турниры ({scheduledTournaments.length})
+          </div>
+          <div className="space-y-2.5">{scheduledTournaments.map(renderCard)}</div>
+        </section>
+      )}
 
       {/* Прошедшие турниры (лента транзакций Wise) */}
       {finishedTournaments.length > 0 && (

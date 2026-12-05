@@ -1,4 +1,5 @@
 import { buildPublicLiveUrl, callEndpoint, isTelegramEnv } from '../api/client';
+import { formatDateTimeRu } from './date';
 
 export const BOT_USERNAME = 'kickerpickerbot';
 
@@ -23,14 +24,15 @@ function sharePreparedOrFallback(params: {
   name: string;
   url: string;
   fallbackText: string;
+  scheduledLabel?: string;
 }): void {
-  const { kind, name, url, fallbackText } = params;
+  const { kind, name, url, fallbackText, scheduledLabel } = params;
   const tgWebApp = window.Telegram?.WebApp;
 
   if (isTelegramEnv() && typeof tgWebApp?.shareMessage === 'function') {
     void callEndpoint<{ id?: string | null }>(
       'prepareShareMessage',
-      { kind, name, url },
+      scheduledLabel ? { kind, name, url, scheduledLabel } : { kind, name, url },
       { timeoutMs: 5000 }
     )
       .then((res) => {
@@ -49,26 +51,42 @@ function sharePreparedOrFallback(params: {
   openTelegramShareUrl(url, fallbackText);
 }
 
-export function shareTournamentInTelegram(params: { id: number; name: string }): void {
+export function shareTournamentInTelegram(params: {
+  id: number;
+  name: string;
+  scheduledAt?: string | number | null;
+}): void {
   const inviteLink = getTournamentInviteLink(params.id);
-  const fallbackText = `⚽ Приглашение в «${params.name}»`;
+  const scheduledLabel = params.scheduledAt ? formatDateTimeRu(params.scheduledAt) : '';
+  const fallbackText = scheduledLabel
+    ? `⚽ Приглашение в «${params.name}»\n📅 ${scheduledLabel}`
+    : `⚽ Приглашение в «${params.name}»`;
   sharePreparedOrFallback({
     kind: 'invite',
     name: params.name,
     url: inviteLink,
     fallbackText,
+    ...(scheduledLabel ? { scheduledLabel } : {}),
   });
 }
 
 /** Открывает системное окно отправки Live-ссылки в Telegram без показа сырой ссылки в UI. */
-export function shareLiveUrlInTelegram(params: { name: string; publicPath: string }): void {
+export function shareLiveUrlInTelegram(params: {
+  name: string;
+  publicPath: string;
+  scheduledAt?: string | number | null;
+}): void {
   const liveUrl = buildPublicLiveUrl(params.publicPath);
-  const fallbackText = `📺 Live-трансляция турнира «${params.name}»`;
+  const scheduledLabel = params.scheduledAt ? formatDateTimeRu(params.scheduledAt) : '';
+  const fallbackText = scheduledLabel
+    ? `📺 Live-трансляция турнира «${params.name}»\n📅 ${scheduledLabel}`
+    : `📺 Live-трансляция турнира «${params.name}»`;
   sharePreparedOrFallback({
     kind: 'live',
     name: params.name,
     url: liveUrl,
     fallbackText,
+    ...(scheduledLabel ? { scheduledLabel } : {}),
   });
 }
 

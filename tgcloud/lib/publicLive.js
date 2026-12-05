@@ -104,8 +104,10 @@ export function buildPublicLivePayload(snapshot) {
       playoffFormat: t.playoffFormat,
       tableConfig: t.tableConfig || null,
       publicPath: t.publicPath || null,
+      scheduledAt: toEpochMs(t.scheduledAt),
       startedAt: toEpochMs(t.startedAt),
       finishedAt: toEpochMs(t.finishedAt),
+      createdAt: toEpochMs(t.createdAt),
     },
     timings: snapshot.timings || null,
     leaderboard: (snapshot.leaderboard || []).map((row) => ({
@@ -283,6 +285,7 @@ export async function buildFinishedArchivePayload() {
       dypMode: tournaments.dypMode,
       publicPath: tournaments.publicPath,
       venueId: tournaments.venueId,
+      scheduledAt: tournaments.scheduledAt,
       finishedAt: tournaments.finishedAt,
       createdAt: tournaments.createdAt,
     })
@@ -332,7 +335,7 @@ export async function buildFinishedArchivePayload() {
       return {
         id: t.id,
         title: t.name,
-        date: toIsoDate(t.finishedAt || t.createdAt),
+        date: toIsoDate(t.scheduledAt || t.finishedAt || t.createdAt),
         finishedAt: finishedMs,
         city: venue?.city || 'Без города',
         venue: venue?.name || 'Без площадки',

@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertTriangle, Calendar, ChevronRight, Loader2, Radio, Trophy, Users } from 'lucide-react';
 import type { TournamentHistoryItem } from '../types';
-import { formatDateRu, getUnfinishedPastTournamentInfo } from '../utils/date';
+import { formatDateRu, formatDateTimeRu, getUnfinishedPastTournamentInfo } from '../utils/date';
 import { haptic } from '../utils/telegram';
 
 const STATUS_META: Record<string, { label: string; badgeCls: string }> = {
@@ -35,6 +35,9 @@ const MODE_LABELS: Record<string, string> = {
 };
 
 function formatTournamentDate(item: TournamentHistoryItem): string {
+  if (item.scheduledAt) {
+    return formatDateTimeRu(item.scheduledAt);
+  }
   const raw = item.finishedAt || item.startedAt || item.createdAt;
   if (!raw) return '';
   return formatDateRu(raw);

@@ -245,7 +245,26 @@ export default async function (input, ctx) {
   }
 
   if (!targetTournamentId && myTournaments.length > 0) {
-    const firstActive = myTournaments.find((t) => t.status !== 'FINISHED');
+    const endOfTodayMs = (() => {
+      const d = new Date();
+      d.setHours(23, 59, 59, 999);
+      return d.getTime();
+    })();
+    const isFutureScheduled = (t) => {
+      if (!t?.scheduledAt || t.status !== 'REGISTRATION') return false;
+      const ms =
+        t.scheduledAt instanceof Date
+          ? t.scheduledAt.getTime()
+          : typeof t.scheduledAt === 'number'
+            ? t.scheduledAt < 1e12
+              ? t.scheduledAt * 1000
+              : t.scheduledAt
+            : new Date(t.scheduledAt).getTime();
+      return Number.isFinite(ms) && ms > endOfTodayMs;
+    };
+    const firstActive =
+      myTournaments.find((t) => t.status !== 'FINISHED' && !isFutureScheduled(t)) ||
+      myTournaments.find((t) => t.status !== 'FINISHED');
     if (firstActive) {
       targetTournamentId = firstActive.id;
     }

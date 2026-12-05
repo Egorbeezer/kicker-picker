@@ -50,6 +50,7 @@ export const tournaments = table('tournaments', {
   publicToken: text('public_token'),
   publicPath: text('public_path'),
   venueId: integer('venue_id'),
+  scheduledAt: integer('scheduled_at', { mode: 'timestamp' }),
   startedAt: integer('started_at', { mode: 'timestamp' }),
   finishedAt: integer('finished_at', { mode: 'timestamp' }),
   createdAt: integer('created_at', { mode: 'timestamp' }).default(sql`(unixepoch())`),

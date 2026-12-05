@@ -46,22 +46,38 @@ export default async function (message) {
 
     if (tournament) {
       const shortTitle = tournament.name.length > 36 ? `${tournament.name.slice(0, 35)}…` : tournament.name;
+      const scheduledLine = (() => {
+        if (!tournament.scheduledAt) return '';
+        const d =
+          tournament.scheduledAt instanceof Date
+            ? tournament.scheduledAt
+            : typeof tournament.scheduledAt === 'number'
+              ? new Date(tournament.scheduledAt < 1e12 ? tournament.scheduledAt * 1000 : tournament.scheduledAt)
+              : new Date(tournament.scheduledAt);
+        if (Number.isNaN(d.getTime())) return '';
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const min = String(d.getMinutes()).padStart(2, '0');
+        return `\n📅 ${dd}.${mm}.${yyyy}, ${hh}:${min}`;
+      })();
       if (tournament.status === 'QUALIFICATION') {
         greeting =
-          `⚽ Приглашение в <b>«${escapeHtml(tournament.name)}»</b>\n\n` +
+          `⚽ Приглашение в <b>«${escapeHtml(tournament.name)}»</b>${scheduledLine}\n\n` +
           `Турнир уже идёт (квалификация, раунд ${tournament.currentRound || 1}). ` +
           `Нажмите кнопку ниже, чтобы вступить со следующего раунда.`;
         buttonText = `⚽ Вступить в «${shortTitle}»`;
       } else if (tournament.status === 'PLAYOFF' || tournament.status === 'FINISHED') {
         greeting =
-          `⚽ Турнир <b>«${escapeHtml(tournament.name)}»</b>\n\n` +
+          `⚽ Турнир <b>«${escapeHtml(tournament.name)}»</b>${scheduledLine}\n\n` +
           `Регистрация закрыта, но вы можете открыть таблицу и следить за результатами.`;
         buttonText = `📊 Открыть «${shortTitle}»`;
       } else {
         greeting =
-          `⚽ Приглашение в <b>«${escapeHtml(tournament.name)}»</b>\n\n` +
+          `⚽ Приглашение в <b>«${escapeHtml(tournament.name)}»</b>${scheduledLine}\n\n` +
           `Нажмите кнопку ниже, чтобы присоединиться в «Кикер Пикер».`;
-        buttonText = `⚽ Войти в «${shortTitle}»`;
+        buttonText = `⚽ Вступить в «${shortTitle}»`;
       }
     } else {
       greeting =

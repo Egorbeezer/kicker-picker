@@ -87,7 +87,29 @@ export function sanitizeTournament(t) {
     usePosition: Boolean(t.usePosition),
     publicPath: t.publicPath || null,
     venueId: t.venueId ?? null,
+    scheduledAt: t.scheduledAt ?? null,
   };
+}
+
+/**
+ * @param {unknown} value
+ * @param {Date | null} [fallback=null]
+ * @returns {Date | null}
+ */
+export function parseScheduledAt(value, fallback = null) {
+  if (value === undefined || value === null || value === '') return fallback;
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? fallback : value;
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    const ms = value < 1e12 ? value * 1000 : value;
+    const d = new Date(ms);
+    return Number.isNaN(d.getTime()) ? fallback : d;
+  }
+  const s = String(value).trim();
+  if (!s) return fallback;
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? fallback : d;
 }
 
 export function isPlayoffDecidingSet(tournament, match) {

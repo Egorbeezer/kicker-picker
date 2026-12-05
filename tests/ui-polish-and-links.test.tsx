@@ -1433,12 +1433,12 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
       })
     );
 
-    // При применении пресета с namePrefix подставляется текущая дата
+    // При применении пресета с namePrefix название остаётся без даты, а дата выносится в отдельное поле
     await act(async () => {
       r.render(
         <CreateTournamentView
           key="applied-preset"
-          defaultName={`Турнир ${todayStr}`}
+          defaultName="Турнир"
           initialSettings={{ namePrefix: 'Клубный DYP', tablesCount: 3 }}
           initialStepIndex={3}
           busy={false}
@@ -1448,7 +1448,11 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
       );
     });
 
-    expect(c.textContent).toContain(`Клубный DYP ${todayStr}`);
+    expect(c.textContent).toContain('Клубный DYP');
+    expect(c.textContent).not.toContain(`Клубный DYP ${todayStr}`);
+    const launchDateInput = c.querySelector('[data-testid="launch-date-input"]') as HTMLInputElement | null;
+    expect(launchDateInput).not.toBeNull();
+    expect(launchDateInput?.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
     await act(async () => {
       r.unmount();

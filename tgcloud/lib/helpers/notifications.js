@@ -323,6 +323,8 @@ export async function autoFinishExpiredTournaments(
   const finishedIds = [];
   for (const t of tournamentList || []) {
     if (!t || (t.status !== 'QUALIFICATION' && t.status !== 'PLAYOFF')) continue;
+    const scheduledMs = toEpochMs(t.scheduledAt);
+    if (scheduledMs && scheduledMs > nowMs) continue;
     let lastActivityMs = toEpochMs(t.startedAt) || toEpochMs(t.createdAt) || 0;
     const tMatches = matchesByTournament?.get?.(t.id) || [];
     for (const m of tMatches) {

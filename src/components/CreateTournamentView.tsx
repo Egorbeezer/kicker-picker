@@ -1,7 +1,12 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { BookmarkPlus, ChevronLeft, ChevronRight, Loader2, Radio } from 'lucide-react';
 import type { CreateTournamentForm, PlayoffFormat, Venue } from '../types';
-import { buildTournamentNameWithDate, extractTournamentNamePrefix } from '../utils/date';
+import {
+  combineLocalDateAndTime,
+  extractTournamentNamePrefix,
+  formatDateYmd,
+  splitLocalDateAndTime,
+} from '../utils/date';
 import { haptic } from '../utils/telegram';
 import { TOURNAMENT_MODE_CATALOG } from './InfoTooltip';
 import { Modal } from './Modal';
@@ -113,12 +118,13 @@ export const CreateTournamentView: React.FC<Props> = ({
   onCancel,
   busy,
 }) => {
+  const todayYmd = useMemo(() => formatDateYmd(new Date()), []);
+
   const buildInitialState = (): TournamentSettingsState => {
+    const nowParts = splitLocalDateAndTime(new Date());
     const resolvedName =
       initialSettings?.name ??
-      (initialSettings?.namePrefix?.trim()
-        ? buildTournamentNameWithDate(initialSettings.namePrefix)
-        : defaultName);
+      (initialSettings?.namePrefix?.trim() ? initialSettings.namePrefix.trim() : defaultName);
     return {
       tablesCount: initialSettings?.tablesCount ?? selectedVenue?.tablesCount ?? 2,
       disabledTables: [],
@@ -144,6 +150,8 @@ export const CreateTournamentView: React.FC<Props> = ({
       scoreReminderMin: 3,
       ...initialSettings,
       name: resolvedName,
+      scheduledDate: initialSettings?.scheduledDate || nowParts.date,
+      scheduledTime: initialSettings?.scheduledTime || nowParts.time,
     };
   };
 
@@ -229,6 +237,10 @@ export const CreateTournamentView: React.FC<Props> = ({
       await onSubmit({
         name: settings.name.trim() || defaultName,
         venueId: selectedVenue?.id ?? null,
+        scheduledAt: combineLocalDateAndTime(
+          settings.scheduledDate || todayYmd,
+          settings.scheduledTime || '19:00'
+        ),
         tables: settings.tablesCount,
         autoRounds: isElimination ? false : settings.autoRounds,
         rollingTables:
@@ -369,6 +381,7 @@ export const CreateTournamentView: React.FC<Props> = ({
             value={settings}
             onChange={handlePatch}
             namePlaceholder={defaultName}
+            minDate={todayYmd}
             disabled={isLocked}
           />
         )}
@@ -397,6 +410,46 @@ export const CreateTournamentView: React.FC<Props> = ({
 
         {currentStep.id === 'launch' && (
           <>
+            <div className="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-4 space-y-3">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label
+                    htmlFor="launch-date-input"
+                    className="block text-xs font-medium text-[var(--muted)] mb-1.5"
+                  >
+                    Дата проведения
+                  </label>
+                  <input
+                    id="launch-date-input"
+                    data-testid="launch-date-input"
+                    type="date"
+                    min={todayYmd}
+                    disabled={isLocked}
+                    value={settings.scheduledDate || todayYmd}
+                    onChange={(e) => handlePatch({ scheduledDate: e.target.value })}
+                    className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-2xl px-3 py-2.5 text-sm text-[var(--text)] focus:outline-none focus:border-[#2ea6ff] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="launch-time-input"
+                    className="block text-xs font-medium text-[var(--muted)] mb-1.5"
+                  >
+                    Время
+                  </label>
+                  <input
+                    id="launch-time-input"
+                    data-testid="launch-time-input"
+                    type="time"
+                    disabled={isLocked}
+                    value={settings.scheduledTime || ''}
+                    onChange={(e) => handlePatch({ scheduledTime: e.target.value })}
+                    className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-2xl px-3 py-2.5 text-sm text-[var(--text)] focus:outline-none focus:border-[#2ea6ff] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
+                  />
+                </div>
+              </div>
+            </div>
+
             <div className="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-4 space-y-2.5">
               <div className="text-xs font-semibold text-[var(--muted)]">Итоговые параметры</div>
               <div className="divide-y divide-[var(--border)]">

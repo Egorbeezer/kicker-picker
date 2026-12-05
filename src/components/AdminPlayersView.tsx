@@ -112,7 +112,11 @@ export const AdminPlayersView: React.FC<Props> = ({
 
   const handleInviteInTelegram = () => {
     haptic('light');
-    shareTournamentInTelegram({ id: tournament.id, name: tournament.name });
+    shareTournamentInTelegram({
+      id: tournament.id,
+      name: tournament.name,
+      scheduledAt: tournament.scheduledAt,
+    });
   };
 
   const existingNamesSet = new Set(players.map((p) => p.name.trim().toLowerCase()));

@@ -32,6 +32,7 @@ export function useAppController() {
     id: number;
     name: string;
     publicPath?: string | null;
+    scheduledAt?: string | number | null;
   } | null>(null);
   const [profileSetupOpen, setProfileSetupOpen] = useState(false);
 
@@ -148,10 +149,12 @@ export function useAppController() {
           startHandledRef.current = true;
           try {
             let targetTournamentId = startTarget.tournamentId;
+            let joinedViaInvite = false;
             if (!startTarget.matchId) {
               const joined = await apiClient.joinTournament(startTarget.tournamentId);
               if (reqId !== requestSeqRef.current) return true;
               targetTournamentId = joined.tournament.id;
+              joinedViaInvite = true;
             }
             selectedTournamentIdRef.current = targetTournamentId;
             setSelectedTournamentId(targetTournamentId);
@@ -174,6 +177,9 @@ export function useAppController() {
             consecutivePollErrorsRef.current = 0;
             pollToastShownRef.current = false;
             setLoading(false);
+            if (joinedViaInvite) {
+              notify('Вы успешно записаны в турнир');
+            }
             return true;
           } catch (joinErr) {
             showError(joinErr);
@@ -490,6 +496,7 @@ export function useAppController() {
           id: snap.tournament.id,
           name: snap.tournament.name,
           publicPath: snap.tournament.publicPath,
+          scheduledAt: snap.tournament.scheduledAt,
         });
         if (form.liveEnabled && !snap.tournament.publicPath) {
           notify('Турнир создан, но Live-трансляцию не удалось включить. Попробуйте в настройках', {

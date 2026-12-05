@@ -45,7 +45,13 @@ export const AdminDashboardHeader: React.FC<Props> = ({
         </button>
         <button
           type="button"
-          onClick={() => shareTournamentInTelegram({ id: tournament.id, name: tournament.name })}
+          onClick={() =>
+            shareTournamentInTelegram({
+              id: tournament.id,
+              name: tournament.name,
+              scheduledAt: tournament.scheduledAt,
+            })
+          }
           className="bg-[#2ea6ff]/15 text-[#2ea6ff] border border-[#2ea6ff]/30 p-1.5 rounded-lg active:scale-95"
           title="Поделиться ссылкой"
           aria-label="Поделиться ссылкой"

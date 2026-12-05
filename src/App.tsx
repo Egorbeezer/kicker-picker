@@ -18,7 +18,6 @@ import {
 } from './utils/share';
 import { openTelegramChat, SUPPORT_BUTTON } from './support';
 import { haptic, notify } from './utils/telegram';
-import { formatDateRu } from './utils/date';
 import { useAppController } from './hooks/useAppController';
 import { ActionStatusBanner } from './components/ActionStatusBanner';
 import { PlayerMatchView } from './components/PlayerMatchView';
@@ -196,7 +195,7 @@ export default function App() {
   }
 
   if (isCreating) {
-    const defaultTournamentName = `Турнир ${formatDateRu(new Date())}`;
+    const defaultTournamentName = 'Турнир';
     const isPresetsScreen = createStep === 'presets';
     const isLocationScreen = createStep === 'location';
 
@@ -854,6 +853,7 @@ export default function App() {
                     shareLiveUrlInTelegram({
                       name: createdInvite.name,
                       publicPath: createdInvite.publicPath!,
+                      scheduledAt: createdInvite.scheduledAt,
                     })
                   }
                   className="w-full py-3 px-4 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-500 font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"

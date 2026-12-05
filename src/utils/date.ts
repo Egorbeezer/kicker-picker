@@ -28,6 +28,62 @@ export function formatDateRu(val?: string | number | Date | null): string {
   return `${dd}.${mm}.${yyyy}`;
 }
 
+export function formatDateYmd(val?: string | number | Date | null): string {
+  const d = toValidDate(val);
+  if (!d) return '';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+export function formatDateTimeRu(val?: string | number | Date | null): string {
+  const d = toValidDate(val);
+  if (!d) return '';
+  return `${formatDateRu(d)}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+export function splitLocalDateAndTime(val?: string | number | Date | null): {
+  date: string;
+  time: string;
+} {
+  const d = toValidDate(val) ?? new Date();
+  return {
+    date: formatDateYmd(d),
+    time: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
+  };
+}
+
+export function combineLocalDateAndTime(dateYmd: string, timeHm: string): string | null {
+  const mDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateYmd || '').trim());
+  if (!mDate) return null;
+  const mTime = /^(\d{1,2}):(\d{2})$/.exec(String(timeHm || '').trim());
+  const hh = mTime ? Math.max(0, Math.min(23, Number(mTime[1]))) : 0;
+  const mm = mTime ? Math.max(0, Math.min(59, Number(mTime[2]))) : 0;
+  const d = new Date(Number(mDate[1]), Number(mDate[2]) - 1, Number(mDate[3]), hh, mm, 0, 0);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+export function isFutureScheduledTournament(
+  tournament:
+    | {
+        status?: string | null;
+        scheduledAt?: string | number | Date | null;
+      }
+    | null
+    | undefined,
+  now: Date = new Date()
+): boolean {
+  if (!tournament || tournament.status === 'FINISHED' || !tournament.scheduledAt) {
+    return false;
+  }
+  const d = toValidDate(tournament.scheduledAt);
+  if (!d) return false;
+  const startOfItemDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  return startOfItemDay > startOfToday;
+}
+
 export interface UnfinishedPastTournamentInfo {
   isPastUnfinished: boolean;
   isYesterday: boolean;
@@ -35,12 +91,13 @@ export interface UnfinishedPastTournamentInfo {
 }
 
 /**
- * Проверяет, что турнир не завершён и был создан/запущен вчера или раньше (по локальной дате).
+ * Проверяет, что турнир не завершён и был запланирован/запущен вчера или раньше (по локальной дате).
  */
 export function getUnfinishedPastTournamentInfo(
   tournament:
     | {
         status?: string | null;
+        scheduledAt?: string | number | Date | null;
         startedAt?: string | number | Date | null;
         createdAt?: string | number | Date | null;
       }
@@ -51,7 +108,7 @@ export function getUnfinishedPastTournamentInfo(
   if (!tournament || tournament.status === 'FINISHED') {
     return { isPastUnfinished: false, isYesterday: false, dateLabel: '' };
   }
-  const d = toValidDate(tournament.startedAt || tournament.createdAt);
+  const d = toValidDate(tournament.startedAt || tournament.scheduledAt || tournament.createdAt);
   if (!d) {
     return { isPastUnfinished: false, isYesterday: false, dateLabel: '' };
   }

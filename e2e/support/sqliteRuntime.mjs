@@ -49,6 +49,7 @@ function initSqliteSchema(conn) {
       public_token TEXT,
       public_path TEXT,
       venue_id INTEGER,
+      scheduled_at INTEGER,
       started_at INTEGER,
       finished_at INTEGER,
       created_at INTEGER DEFAULT (unixepoch())

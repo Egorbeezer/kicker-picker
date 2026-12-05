@@ -77,6 +77,7 @@ export interface Tournament {
   tableConfig?: TableColumnConfig[] | null;
   publicPath?: string | null;
   venueId?: number | null;
+  scheduledAt?: string | number | null;
   startedAt?: string | number | null;
   finishedAt?: string | number | null;
   createdAt?: string | number | null;
@@ -359,6 +360,7 @@ export interface AppStateResponse {
 export interface CreateTournamentForm {
   name: string;
   venueId?: number | null;
+  scheduledAt?: string | null;
   tables: number;
   autoRounds: boolean;
   rollingTables?: boolean;

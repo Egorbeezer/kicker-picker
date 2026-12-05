@@ -11,6 +11,7 @@ import {
   LayoutPanelLeft,
   ArrowLeft,
   UserPlus,
+  Calendar,
 } from 'lucide-react';
 import type { LeaderboardRow, PublicLiveData, TableColumnConfig, TableColumnKey } from '../types';
 import { fetchPublicLive } from '../api/client';
@@ -21,7 +22,7 @@ import { PlayoffBracketView } from './PlayoffBracketView';
 import { PlayerAvatar } from './PlayerAvatar';
 import { SupportHeaderButton } from './SupportHeaderButton';
 import { openTelegramChat, SUPPORT_BUTTON } from '../support';
-import { formatDurationHm, formatTimeHm, formatTimeHms } from '../utils/date';
+import { formatDateRu, formatDateTimeRu, formatDurationHm, formatTimeHm, formatTimeHms } from '../utils/date';
 import { getPlayoffQualifiedIds } from '../utils/playoffZone';
 import { getDypModeLabel } from './InfoTooltip';
 import { BOT_USERNAME } from '../utils/share';
@@ -468,13 +469,32 @@ export const PublicLiveView: React.FC<Props> = ({ publicPath, theme, onToggleThe
               </span>
             </div>
             <h1 className="text-lg font-semibold truncate mt-0.5">{tournament.name}</h1>
-            <div className="text-xs text-gray-400">
-              {tournament.status === 'REGISTRATION' && 'Регистрация'}
-              {tournament.status === 'QUALIFICATION' && `Квалификация • Раунд ${tournament.currentRound}`}
-              {tournament.status === 'PLAYOFF' && `Плей-офф • Раунд ${tournament.currentRound}`}
-              {tournament.status === 'FINISHED' && 'Турнир завершен'}
-              {' • '}
-              {getDypModeLabel(tournament.dypMode)}
+            <div className="text-xs text-gray-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              {(() => {
+                const liveDateLabel = tournament.scheduledAt
+                  ? formatDateTimeRu(tournament.scheduledAt)
+                  : formatDateRu(tournament.startedAt || tournament.createdAt);
+                return liveDateLabel ? (
+                  <>
+                    <span
+                      data-testid="live-tournament-date"
+                      className="inline-flex items-center gap-1 text-gray-300 font-medium"
+                    >
+                      <Calendar size={12} className="text-[#2ea6ff] shrink-0" />
+                      {liveDateLabel}
+                    </span>
+                    <span>•</span>
+                  </>
+                ) : null;
+              })()}
+              <span>
+                {tournament.status === 'REGISTRATION' && 'Регистрация'}
+                {tournament.status === 'QUALIFICATION' && `Квалификация • Раунд ${tournament.currentRound}`}
+                {tournament.status === 'PLAYOFF' && `Плей-офф • Раунд ${tournament.currentRound}`}
+                {tournament.status === 'FINISHED' && 'Турнир завершен'}
+              </span>
+              <span>•</span>
+              <span>{getDypModeLabel(tournament.dypMode)}</span>
             </div>
           </div>
 
