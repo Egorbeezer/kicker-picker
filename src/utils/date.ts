@@ -11,6 +11,12 @@ function toValidDate(val?: string | number | Date | null): Date | null {
   }
   const s = String(val).trim();
   if (!s) return null;
+  if (/^\d+$/.test(s)) {
+    const n = Number(s);
+    if (!Number.isFinite(n)) return null;
+    const d = new Date(n < 1e12 ? n * 1000 : n);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
   const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
   if (ymd) {
     return new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]));

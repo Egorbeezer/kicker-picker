@@ -2093,7 +2093,8 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
       { tournamentId: tFuture.tournament.id, scheduledAt: shiftedDate.toISOString() },
       adminCtx
     );
-    expect(Math.abs(new Date(updated.tournament.scheduledAt).getTime() - shiftedDate.getTime())).toBeLessThan(2000);
+    expect(typeof updated.tournament.scheduledAt).toBe('number');
+    expect(Math.abs(updated.tournament.scheduledAt - shiftedDate.getTime())).toBeLessThan(2000);
 
     const liveCall = fetchMock.mock.calls.find(([url]) => String(url).includes('textdb.dev/api/data/kp_'));
     expect(liveCall).toBeTruthy();

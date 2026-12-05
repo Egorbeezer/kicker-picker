@@ -303,4 +303,56 @@ describe('Scheduled tournaments, Live date, and invite join toast', () => {
 
     act(() => root.unmount());
   });
+
+  it('WiseAdminSettingsView restores saved numeric scheduledAt date and time when reopened', async () => {
+    const dom = installTestDom();
+    cleanupDom = dom.cleanup;
+
+    const { WiseAdminSettingsView } = await import('../src/components/wise/WiseAdminSettingsView');
+    const savedIso = combineLocalDateAndTime('2026-12-02', '20:00')!;
+    const savedMs = new Date(savedIso).getTime();
+
+    const snap: TournamentSnapshot = {
+      tournament: makeHistoryItem({
+        id: 35,
+        name: 'Дружба DYP',
+        status: 'QUALIFICATION',
+        scheduledAt: savedMs,
+        createdAt: Date.now(),
+      }),
+      isAdmin: true,
+      isCreator: true,
+      myPlayerId: 1,
+      players: [],
+      leaderboard: [],
+      currentRoundMatches: [],
+      playoffMatches: [],
+      myCurrentMatch: null,
+      myHistory: [],
+    };
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <WiseAdminSettingsView
+          snapshot={snap}
+          onBack={() => {}}
+          onSave={async () => {}}
+          onTransferAdmin={async () => {}}
+          onDelete={async () => {}}
+          busy={false}
+        />
+      );
+    });
+
+    const dateInput = container.querySelector('[data-testid="tournament-date-input"]') as HTMLInputElement;
+    const timeInput = container.querySelector('[data-testid="tournament-time-input"]') as HTMLInputElement;
+    expect(dateInput?.value).toBe('2026-12-02');
+    expect(timeInput?.value).toBe('20:00');
+
+    act(() => root.unmount());
+  });
 });

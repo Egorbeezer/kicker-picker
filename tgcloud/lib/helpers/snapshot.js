@@ -2,7 +2,7 @@ import { db } from 'sdk';
 import { eq, desc, inArray } from 'sdk/db';
 import { users, tournaments, tournamentPlayers, matches } from '../../schema.js';
 import { computeLeaderboard, computeTournamentTimings } from '../dyp.js';
-import { getActiveTablesList, isTournamentAdmin, sanitizeTournament } from './access.js';
+import { getActiveTablesList, isTournamentAdmin, sanitizeTournament, toTimestampMs } from './access.js';
 
 /**
  * Вычисляет компактный детерминированный дайджест состояния турнира
@@ -37,7 +37,7 @@ export function computeSnapshotVersion(tournament, players = [], allMatches = []
     tournament.playoffMaxScore || 0,
     tournament.playoffWinByTwo ? 1 : 0,
     tournament.publicPath || '',
-    tournament.scheduledAt ? String(tournament.scheduledAt) : '',
+    toTimestampMs(tournament.scheduledAt) ?? '',
     tournament.creatorTgId || 0,
     JSON.stringify(tournament.coAdminTgIds || null),
     JSON.stringify(tournament.tableConfig || null),

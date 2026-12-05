@@ -59,6 +59,31 @@ export function isTournamentAdmin(tournament, tgId) {
   return false;
 }
 
+/**
+ * Преобразует Date / unix-секунды / unix-миллисекунды / ISO-строку в epoch ms (число) или null.
+ * Числовые timestamp гарантированно корректно сериализуются мостом tgcloud (в отличие от сырых Date).
+ * @param {unknown} val
+ * @returns {number | null}
+ */
+export function toTimestampMs(val) {
+  if (val === null || val === undefined || val === '') return null;
+  if (val instanceof Date) {
+    const ms = val.getTime();
+    return Number.isNaN(ms) ? null : ms;
+  }
+  if (typeof val === 'number' && Number.isFinite(val)) {
+    return val < 1e12 ? val * 1000 : val;
+  }
+  const s = String(val).trim();
+  if (!s) return null;
+  if (/^\d+$/.test(s)) {
+    const n = Number(s);
+    return Number.isFinite(n) ? (n < 1e12 ? n * 1000 : n) : null;
+  }
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? null : d.getTime();
+}
+
 export function sanitizeTournament(t) {
   if (!t) return null;
   const { publicToken: _omit, ...rest } = t;
@@ -87,7 +112,10 @@ export function sanitizeTournament(t) {
     usePosition: Boolean(t.usePosition),
     publicPath: t.publicPath || null,
     venueId: t.venueId ?? null,
-    scheduledAt: t.scheduledAt ?? null,
+    scheduledAt: toTimestampMs(t.scheduledAt),
+    startedAt: toTimestampMs(t.startedAt),
+    finishedAt: toTimestampMs(t.finishedAt),
+    createdAt: toTimestampMs(t.createdAt),
   };
 }
 
@@ -97,19 +125,8 @@ export function sanitizeTournament(t) {
  * @returns {Date | null}
  */
 export function parseScheduledAt(value, fallback = null) {
-  if (value === undefined || value === null || value === '') return fallback;
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? fallback : value;
-  }
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    const ms = value < 1e12 ? value * 1000 : value;
-    const d = new Date(ms);
-    return Number.isNaN(d.getTime()) ? fallback : d;
-  }
-  const s = String(value).trim();
-  if (!s) return fallback;
-  const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? fallback : d;
+  const ms = toTimestampMs(value);
+  return ms !== null ? new Date(ms) : fallback;
 }
 
 export function isPlayoffDecidingSet(tournament, match) {
