@@ -25,7 +25,7 @@ import { openTelegramChat, SUPPORT_BUTTON } from '../support';
 import { formatDateRu, formatDateTimeRu, formatDurationHm, formatTimeHm, formatTimeHms } from '../utils/date';
 import { getPlayoffQualifiedIds } from '../utils/playoffZone';
 import { getDypModeLabel } from './InfoTooltip';
-import { BOT_USERNAME } from '../utils/share';
+import { getTournamentInviteLink } from '../utils/share';
 
 interface Props {
   publicPath: string;
@@ -500,14 +500,19 @@ export const PublicLiveView: React.FC<Props> = ({ publicPath, theme, onToggleThe
 
           <div className="flex items-center gap-1.5 shrink-0">
             {(tournament.status === 'REGISTRATION' || tournament.status === 'QUALIFICATION') && (
-              <a
-                href={`https://t.me/${BOT_USERNAME}?startapp=${tournament.id}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#2ea6ff] text-white text-xs font-bold active:scale-95"
-              >
-                <UserPlus size={14} /> Вступить
-              </a>
+              <div className="flex flex-col items-center gap-0.5">
+                <a
+                  href={getTournamentInviteLink(tournament.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#2ea6ff] text-white text-xs font-bold active:scale-95"
+                >
+                  <UserPlus size={14} /> Присоединиться
+                </a>
+                <span className="hidden sm:block max-w-[200px] truncate text-[10px] text-gray-500">
+                  {getTournamentInviteLink(tournament.id).replace('https://', '')}
+                </span>
+              </div>
             )}
             <SupportHeaderButton />
             <button
