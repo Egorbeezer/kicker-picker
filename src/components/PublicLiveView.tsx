@@ -585,7 +585,7 @@ export const PublicLiveView: React.FC<Props> = ({ publicPath, theme, onToggleThe
                   tab === 'round' ? 'bg-[#2ea6ff] text-white' : 'text-gray-400'
                 }`}
               >
-                Раунд
+                Квалификация
               </button>
               <button
                 type="button"
