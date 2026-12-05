@@ -47,9 +47,7 @@ export default async function (input, ctx) {
       .where(eq(tournaments.id, tournamentId));
   }
 
-  if (tournament.status === 'FINISHED') {
-    await syncFinishedTournamentsArchive();
-  }
+  await syncFinishedTournamentsArchive();
 
   return await getTournamentSnapshot(tournamentId, tgUser.id);
 }

@@ -252,7 +252,7 @@ export default async function (input, ctx) {
   }
 
   await syncPublicLiveIfEnabled(tournamentId);
-  if (tournament.status === 'FINISHED' && tournament.publicPath) {
+  if (tournament.publicPath) {
     await syncFinishedTournamentsArchive();
   }
 

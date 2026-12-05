@@ -28,7 +28,7 @@ export default async function (input, ctx) {
   await db.delete(tournamentAdmins).where(eq(tournamentAdmins.tournamentId, tournamentId));
   await db.delete(tournaments).where(eq(tournaments.id, tournamentId));
 
-  if (tournament.status === 'FINISHED' && tournament.publicPath) {
+  if (tournament.publicPath) {
     await syncFinishedTournamentsArchive();
   }
 

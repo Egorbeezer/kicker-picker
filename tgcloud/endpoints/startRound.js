@@ -12,7 +12,7 @@ import {
   getTournamentSnapshot,
   isTournamentAdmin,
 } from '../lib/helpers.js';
-import { syncPublicLiveIfEnabled } from '../lib/publicLive.js';
+import { syncFinishedTournamentsArchive, syncPublicLiveIfEnabled } from '../lib/publicLive.js';
 
 export default async function (input, ctx) {
   const tgUser = ctx.initData?.user;
@@ -166,6 +166,7 @@ export default async function (input, ctx) {
 
   await createNextQualificationRound(tournament, { preserveOrder });
   await syncPublicLiveIfEnabled(tournamentId);
+  await syncFinishedTournamentsArchive();
 
   return await getTournamentSnapshot(tournamentId, tgUser.id);
 }

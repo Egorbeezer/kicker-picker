@@ -6,7 +6,7 @@ import { getTournamentSnapshot } from './helpers.js';
 const LIVE_STORE_BASE = 'https://textdb.dev/api/data';
 export const ARCHIVE_STORE_PATH = 'kp_tournaments_archive_v1';
 const ARCHIVE_SEED_SERVICE = 'archive_sync';
-const ARCHIVE_SEED_KEY = 'v1';
+const ARCHIVE_SEED_KEY = 'v2';
 const LIVE_FETCH_TIMEOUT_MS = 6000;
 
 async function fetchWithTimeout(url, init, timeoutMs = LIVE_FETCH_TIMEOUT_MS) {
@@ -285,12 +285,14 @@ export async function buildFinishedArchivePayload() {
       dypMode: tournaments.dypMode,
       publicPath: tournaments.publicPath,
       venueId: tournaments.venueId,
+      status: tournaments.status,
       scheduledAt: tournaments.scheduledAt,
+      startedAt: tournaments.startedAt,
       finishedAt: tournaments.finishedAt,
       createdAt: tournaments.createdAt,
     })
     .from(tournaments)
-    .where(and(eq(tournaments.status, 'FINISHED'), isNotNull(tournaments.publicPath)))
+    .where(isNotNull(tournaments.publicPath))
     .orderBy(desc(tournaments.finishedAt), desc(tournaments.id))
     .all();
 
@@ -331,11 +333,13 @@ export async function buildFinishedArchivePayload() {
     updatedAt: Date.now(),
     tournaments: publishedRows.map((t) => {
       const venue = t.venueId ? venueById.get(Number(t.venueId)) : null;
-      const finishedMs = toEpochMs(t.finishedAt || t.createdAt);
+      const finishedMs = toEpochMs(t.finishedAt || t.scheduledAt || t.startedAt || t.createdAt);
       return {
         id: t.id,
         title: t.name,
-        date: toIsoDate(t.scheduledAt || t.finishedAt || t.createdAt),
+        status: t.status || 'FINISHED',
+        scheduledAt: toEpochMs(t.scheduledAt),
+        date: toIsoDate(t.scheduledAt || t.startedAt || t.finishedAt || t.createdAt),
         finishedAt: finishedMs,
         city: venue?.city || 'Без города',
         venue: venue?.name || 'Без площадки',
@@ -371,7 +375,7 @@ export async function ensureArchiveSeeded() {
     const finishedPublished = await db
       .select({ id: tournaments.id, publicPath: tournaments.publicPath })
       .from(tournaments)
-      .where(and(eq(tournaments.status, 'FINISHED'), isNotNull(tournaments.publicPath)))
+      .where(isNotNull(tournaments.publicPath))
       .all();
 
     const hasPublished = finishedPublished.some(

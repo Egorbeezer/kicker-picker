@@ -12,7 +12,7 @@ import {
   syncTournamentAdminIndex,
   notifyBotOwnerAlert,
 } from '../lib/helpers.js';
-import { publishPublicLivePage } from '../lib/publicLive.js';
+import { publishPublicLivePage, syncFinishedTournamentsArchive } from '../lib/publicLive.js';
 import { DEFAULT_ROLLING_TABLE_COLUMNS, normalizeTableConfig } from '../lib/dyp.js';
 
 function formatDefaultTournamentName() {
@@ -160,6 +160,7 @@ export default async function (input, ctx) {
   if (input?.liveEnabled) {
     try {
       await publishPublicLivePage(created.id, { createIfMissing: true });
+      await syncFinishedTournamentsArchive();
     } catch (err) {
       console.warn('createTournament live publish failed:', err?.message || err);
       await notifyBotOwnerAlert({

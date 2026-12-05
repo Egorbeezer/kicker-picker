@@ -2123,5 +2123,7 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
     const archivePayload = JSON.parse(archiveCall[1].body);
     const archivedItem = archivePayload.tournaments.find((t) => t.id === tFuture.tournament.id);
     expect(archivedItem?.date).toBe('2026-12-02');
+    expect(archivedItem?.status).toBe('FINISHED');
+    expect(typeof archivedItem?.scheduledAt).toBe('number');
   });
 });
