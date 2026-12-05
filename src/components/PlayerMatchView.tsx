@@ -269,11 +269,11 @@ export const PlayerMatchView: React.FC<Props> = ({
     const isGroupTop3 = Boolean(myRow && myRow.rank <= 3);
     const groupCongratsText =
       myRow?.rank === 1
-        ? '🥇 Поздравляем! 1 место в группе — крутой результат!'
+        ? '🥇 Поздравляем! 1 место в квалификации — крутой результат!'
         : myRow?.rank === 2
-          ? '🥈 Поздравляем! 2 место в группе — отличная игра!'
+          ? '🥈 Поздравляем! 2 место в квалификации — отличная игра!'
           : myRow?.rank === 3
-            ? '🥉 Поздравляем! 3 место в группе — достойный результат!'
+            ? '🥉 Поздравляем! 3 место в квалификации — достойный результат!'
             : null;
 
     const podiumRows = [
@@ -402,7 +402,7 @@ export const PlayerMatchView: React.FC<Props> = ({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[var(--muted)]">
-                  Ваш результат на групповом этапе
+                  Ваш результат в квалификации
                 </span>
                 {isGroupTop3 && (
                   <span className="px-2 py-0.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-[10px] font-bold shrink-0">

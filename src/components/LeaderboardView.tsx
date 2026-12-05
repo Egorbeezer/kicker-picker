@@ -339,7 +339,7 @@ export const LeaderboardView: React.FC<Props> = ({
                   : 'text-[var(--muted)]'
               }`}
             >
-              Групповая
+              Квалификация
             </button>
           </div>
         )}

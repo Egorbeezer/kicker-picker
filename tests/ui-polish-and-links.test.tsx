@@ -1088,11 +1088,11 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
     expect(c.textContent).not.toContain('Призёры турнира');
     expect(c.textContent).not.toContain('Вы заняли 2 место в плей-офф');
 
-    // Топ-3 в групповом этапе тоже подсвечивается и поздравляет
+    // Топ-3 в квалификации тоже подсвечивается и поздравляет
     expect(groupCard!.className).toContain('bg-[var(--accent-soft)]');
-    expect(groupCard!.textContent).toContain('Ваш результат на групповом этапе');
+    expect(groupCard!.textContent).toContain('Ваш результат в квалификации');
     expect(groupCard!.textContent).toContain('Топ-1');
-    expect(groupCard!.textContent).toContain('Поздравляем! 1 место в группе');
+    expect(groupCard!.textContent).toContain('Поздравляем! 1 место в квалификации');
     expect(groupCard!.textContent).toContain('#1');
 
     // Когда игрок не попал в плей-офф и занял 5 место в группе — без зелёного выделения

@@ -280,7 +280,7 @@ describe('Playoff share & PNG export', () => {
 
     // Switch to Group tab and confirm screenshot button opens standings preview and shares via client file share
     const groupBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Групповая')
+      b.textContent?.includes('Квалификация')
     );
     expect(groupBtn).toBeDefined();
     await act(async () => {
