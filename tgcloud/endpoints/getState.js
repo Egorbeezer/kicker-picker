@@ -12,7 +12,7 @@ import {
   autoFinishExpiredTournaments,
   isTournamentAdmin,
 } from '../lib/helpers.js';
-import { syncPublicLiveIfEnabled } from '../lib/publicLive.js';
+import { ensureArchiveSeeded, syncFinishedTournamentsArchive, syncPublicLiveIfEnabled } from '../lib/publicLive.js';
 import { ensureDefaultVenues } from '../lib/seedVenues.js';
 
 const SQLITE_IN_CHUNK = 300;
@@ -105,6 +105,9 @@ export default async function (input, ctx) {
           );
           if (expired.length > 0) {
             await syncPublicLiveIfEnabled(targetTournamentId).catch(() => {});
+            if (tObj.publicPath) {
+              await syncFinishedTournamentsArchive();
+            }
           } else {
             await checkAndSendLongMatchReminders({
               tournament: tObj,
@@ -270,6 +273,10 @@ export default async function (input, ctx) {
 
   await ensureDefaultVenues().catch((err) => {
     console.warn('ensureDefaultVenues error:', err?.message || err);
+  });
+
+  await ensureArchiveSeeded().catch((err) => {
+    console.warn('ensureArchiveSeeded error:', err?.message || err);
   });
 
   const activeVenueId = activeTournament?.tournament?.venueId

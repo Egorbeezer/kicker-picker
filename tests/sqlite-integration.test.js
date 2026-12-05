@@ -1997,4 +1997,53 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
     expect(subMatch.team1Players.some((p) => p.id === benchPlayer.id)).toBe(true);
     expect(afterSub.players.find((p) => p.id === benchPlayer.id).isActive).toBe(true);
   });
+
+  it('syncs finished tournaments with kp_* publicPath to kp_tournaments_archive_v1 with city and venue', async () => {
+    const adminCtx = { initData: { user: { id: 1, first_name: 'Орг' } } };
+    const venueRes = sqlite
+      .prepare(
+        "INSERT INTO venues (city, name, address, creator_tg_id) VALUES ('Санкт-Петербург', 'Гастробар «Дружба»', 'м. Сенная', 1)"
+      )
+      .run();
+    const venueId = Number(venueRes.lastInsertRowid);
+
+    const created = await createTournament(
+      { name: 'Дружба DYP #12', tables: 2, dypMode: 'monster', targetScore: 5, autoRounds: false, venueId },
+      adminCtx
+    );
+    const tid = created.tournament.id;
+    await addGuestPlayer({ tournamentId: tid, names: ['Лена', 'Дима', 'Саша'] }, adminCtx);
+
+    fetchMock.mockResolvedValue({ ok: true, status: 200, text: async () => '' });
+    const livePath = await publishPublicLivePage(tid, { createIfMissing: true });
+    expect(livePath).toMatch(/^kp_/);
+
+    const r1 = await startRound({ tournamentId: tid }, adminCtx);
+    for (const m of r1.currentRoundMatches) {
+      await submitScore(
+        { matchId: m.id, score1: 5, score2: 3, forceAdmin: true },
+        adminCtx
+      );
+    }
+
+    fetchMock.mockClear();
+    await finishTournament({ tournamentId: tid }, adminCtx);
+
+    const archiveCall = fetchMock.mock.calls.find(
+      ([url]) => url === 'https://textdb.dev/api/data/kp_tournaments_archive_v1'
+    );
+    expect(archiveCall).toBeTruthy();
+    const archivePayload = JSON.parse(archiveCall[1].body);
+    expect(archivePayload.tournaments).toHaveLength(1);
+    expect(archivePayload.tournaments[0]).toMatchObject({
+      id: tid,
+      title: 'Дружба DYP #12',
+      city: 'Санкт-Петербург',
+      venue: 'Гастробар «Дружба»',
+      address: 'м. Сенная',
+      format: 'Monster DYP',
+      playersCount: 4,
+      liveUrl: `https://live.djbeezer.su/?live=${encodeURIComponent(livePath)}`,
+    });
+  });
 });

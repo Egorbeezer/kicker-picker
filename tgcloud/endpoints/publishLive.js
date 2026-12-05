@@ -2,7 +2,7 @@ import { db, EndpointError } from 'sdk';
 import { eq } from 'sdk/db';
 import { tournaments } from '../schema.js';
 import { getTournamentSnapshot, isTournamentAdmin, notifyBotOwnerAlert } from '../lib/helpers.js';
-import { deletePublicLivePage, publishPublicLivePage } from '../lib/publicLive.js';
+import { deletePublicLivePage, publishPublicLivePage, syncFinishedTournamentsArchive } from '../lib/publicLive.js';
 
 export default async function (input, ctx) {
   const tgUser = ctx.initData?.user;
@@ -45,6 +45,10 @@ export default async function (input, ctx) {
       .update(tournaments)
       .set({ publicToken: null, publicPath: null })
       .where(eq(tournaments.id, tournamentId));
+  }
+
+  if (tournament.status === 'FINISHED') {
+    await syncFinishedTournamentsArchive();
   }
 
   return await getTournamentSnapshot(tournamentId, tgUser.id);

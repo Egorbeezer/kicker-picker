@@ -2,7 +2,7 @@ import { db, EndpointError } from 'sdk';
 import { eq, and, inArray } from 'sdk/db';
 import { tournaments, matches } from '../schema.js';
 import { getTournamentSnapshot, isTournamentAdmin } from '../lib/helpers.js';
-import { syncPublicLiveIfEnabled } from '../lib/publicLive.js';
+import { syncFinishedTournamentsArchive, syncPublicLiveIfEnabled } from '../lib/publicLive.js';
 
 export default async function (input, ctx) {
   const tgUser = ctx.initData?.user;
@@ -43,6 +43,9 @@ export default async function (input, ctx) {
       .returning();
 
     await syncPublicLiveIfEnabled(tournamentId);
+    if (tournament.publicPath) {
+      await syncFinishedTournamentsArchive();
+    }
     return await getTournamentSnapshot(tournamentId, tgUser.id);
   }
 
@@ -112,5 +115,8 @@ export default async function (input, ctx) {
     .returning();
 
   await syncPublicLiveIfEnabled(tournamentId);
+  if (tournament.publicPath) {
+    await syncFinishedTournamentsArchive();
+  }
   return await getTournamentSnapshot(tournamentId, tgUser.id);
 }

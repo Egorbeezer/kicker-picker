@@ -1,9 +1,12 @@
 import { db, fetch } from 'sdk';
-import { eq } from 'sdk/db';
-import { tournaments } from '../schema.js';
+import { and, desc, eq, inArray, isNotNull } from 'sdk/db';
+import { apiUsage, tournamentPlayers, tournaments, venues } from '../schema.js';
 import { getTournamentSnapshot } from './helpers.js';
 
 const LIVE_STORE_BASE = 'https://textdb.dev/api/data';
+export const ARCHIVE_STORE_PATH = 'kp_tournaments_archive_v1';
+const ARCHIVE_SEED_SERVICE = 'archive_sync';
+const ARCHIVE_SEED_KEY = 'v1';
 const LIVE_FETCH_TIMEOUT_MS = 6000;
 
 async function fetchWithTimeout(url, init, timeoutMs = LIVE_FETCH_TIMEOUT_MS) {
@@ -252,5 +255,137 @@ export async function syncPublicLiveIfEnabled(tournamentId) {
     await publishPublicLivePage(tournamentId, { createIfMissing: false });
   } catch (err) {
     console.warn('syncPublicLiveIfEnabled failed:', err?.message || err);
+  }
+}
+
+const DYP_MODE_LABELS = {
+  monster: 'Monster DYP',
+  whist: 'Whist',
+  classic: 'Classic DYP',
+  swiss: 'Швейцарка (Swiss)',
+  round_robin: 'Круговой (Round Robin)',
+  random_dyp: 'Random DYP',
+  last_one_standing: 'Last One Standing',
+  elimination: 'Сразу Плей-офф',
+};
+
+function toIsoDate(val) {
+  const ms = toEpochMs(val);
+  if (!ms) return '';
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+export async function buildFinishedArchivePayload() {
+  const rows = await db
+    .select({
+      id: tournaments.id,
+      name: tournaments.name,
+      dypMode: tournaments.dypMode,
+      publicPath: tournaments.publicPath,
+      venueId: tournaments.venueId,
+      finishedAt: tournaments.finishedAt,
+      createdAt: tournaments.createdAt,
+    })
+    .from(tournaments)
+    .where(and(eq(tournaments.status, 'FINISHED'), isNotNull(tournaments.publicPath)))
+    .orderBy(desc(tournaments.finishedAt), desc(tournaments.id))
+    .all();
+
+  const publishedRows = rows.filter((r) => typeof r.publicPath === 'string' && r.publicPath.startsWith('kp_'));
+  if (publishedRows.length === 0) {
+    return { v: 1, updatedAt: Date.now(), tournaments: [] };
+  }
+
+  const venueIds = Array.from(
+    new Set(publishedRows.map((r) => Number(r.venueId)).filter((id) => Number.isFinite(id) && id > 0))
+  );
+  const tournamentIds = publishedRows.map((r) => r.id);
+
+  const [venueRows, playerRows] = await Promise.all([
+    venueIds.length > 0
+      ? db
+          .select({ id: venues.id, city: venues.city, name: venues.name, address: venues.address })
+          .from(venues)
+          .where(inArray(venues.id, venueIds))
+          .all()
+      : [],
+    db
+      .select({ tournamentId: tournamentPlayers.tournamentId })
+      .from(tournamentPlayers)
+      .where(inArray(tournamentPlayers.tournamentId, tournamentIds))
+      .all(),
+  ]);
+
+  const venueById = new Map(venueRows.map((v) => [Number(v.id), v]));
+  const playersCountByTid = new Map();
+  for (const p of playerRows) {
+    const tid = Number(p.tournamentId);
+    playersCountByTid.set(tid, (playersCountByTid.get(tid) || 0) + 1);
+  }
+
+  return {
+    v: 1,
+    updatedAt: Date.now(),
+    tournaments: publishedRows.map((t) => {
+      const venue = t.venueId ? venueById.get(Number(t.venueId)) : null;
+      const finishedMs = toEpochMs(t.finishedAt || t.createdAt);
+      return {
+        id: t.id,
+        title: t.name,
+        date: toIsoDate(t.finishedAt || t.createdAt),
+        finishedAt: finishedMs,
+        city: venue?.city || 'Без города',
+        venue: venue?.name || 'Без площадки',
+        address: venue?.address || null,
+        format: DYP_MODE_LABELS[t.dypMode] || 'Monster DYP',
+        playersCount: playersCountByTid.get(t.id) || 0,
+        liveUrl: `https://live.djbeezer.su/?live=${encodeURIComponent(t.publicPath)}`,
+      };
+    }),
+  };
+}
+
+export async function syncFinishedTournamentsArchive() {
+  try {
+    const payload = await buildFinishedArchivePayload();
+    await writeTextdbPage(ARCHIVE_STORE_PATH, JSON.stringify(payload));
+    return payload;
+  } catch (err) {
+    console.warn('syncFinishedTournamentsArchive failed:', err?.message || err);
+    return null;
+  }
+}
+
+export async function ensureArchiveSeeded() {
+  try {
+    const existing = await db
+      .select({ id: apiUsage.id })
+      .from(apiUsage)
+      .where(and(eq(apiUsage.service, ARCHIVE_SEED_SERVICE), eq(apiUsage.dayKey, ARCHIVE_SEED_KEY)))
+      .get();
+    if (existing) return;
+
+    const finishedPublished = await db
+      .select({ id: tournaments.id, publicPath: tournaments.publicPath })
+      .from(tournaments)
+      .where(and(eq(tournaments.status, 'FINISHED'), isNotNull(tournaments.publicPath)))
+      .all();
+
+    const hasPublished = finishedPublished.some(
+      (r) => typeof r.publicPath === 'string' && r.publicPath.startsWith('kp_')
+    );
+    if (!hasPublished) {
+      return;
+    }
+
+    const synced = await syncFinishedTournamentsArchive();
+    if (!synced) return;
+
+    await db
+      .insert(apiUsage)
+      .values({ service: ARCHIVE_SEED_SERVICE, dayKey: ARCHIVE_SEED_KEY, count: 1 })
+      .onConflictDoNothing();
+  } catch (err) {
+    console.warn('ensureArchiveSeeded failed:', err?.message || err);
   }
 }

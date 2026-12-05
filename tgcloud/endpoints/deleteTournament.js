@@ -1,7 +1,7 @@
 import { db, EndpointError } from 'sdk';
 import { eq } from 'sdk/db';
 import { tournaments, tournamentPlayers, tournamentAdmins, matches } from '../schema.js';
-import { deletePublicLivePage } from '../lib/publicLive.js';
+import { deletePublicLivePage, syncFinishedTournamentsArchive } from '../lib/publicLive.js';
 
 export default async function (input, ctx) {
   const tgUser = ctx.initData?.user;
@@ -27,6 +27,10 @@ export default async function (input, ctx) {
   await db.delete(tournamentPlayers).where(eq(tournamentPlayers.tournamentId, tournamentId));
   await db.delete(tournamentAdmins).where(eq(tournamentAdmins.tournamentId, tournamentId));
   await db.delete(tournaments).where(eq(tournaments.id, tournamentId));
+
+  if (tournament.status === 'FINISHED' && tournament.publicPath) {
+    await syncFinishedTournamentsArchive();
+  }
 
   return { ok: true, deletedId: tournamentId };
 }
