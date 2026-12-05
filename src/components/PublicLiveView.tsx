@@ -21,7 +21,7 @@ import { PlayoffBracketView } from './PlayoffBracketView';
 import { PlayerAvatar } from './PlayerAvatar';
 import { SupportHeaderButton } from './SupportHeaderButton';
 import { openTelegramChat, SUPPORT_BUTTON } from '../support';
-import { formatTimeHm, formatTimeHms } from '../utils/date';
+import { formatDurationHm, formatTimeHm, formatTimeHms } from '../utils/date';
 import { getPlayoffQualifiedIds } from '../utils/playoffZone';
 import { getDypModeLabel } from './InfoTooltip';
 import { BOT_USERNAME } from '../utils/share';
@@ -223,29 +223,34 @@ export const PublicLiveView: React.FC<Props> = ({ publicPath, theme, onToggleThe
 
   const finishedMatches = (() => {
     if (Array.isArray(data.finishedMatches)) {
-      return data.finishedMatches.filter((m) => m && m.status === 'FINISHED');
+      return data.finishedMatches.filter((m) => m && m.status === 'FINISHED' && m.stage !== 'PLAYOFF');
     }
     const seen = new Set<number>();
     const list = [];
-    for (const m of [...playoffMatches, ...currentRoundMatches]) {
-      if (!m || m.status !== 'FINISHED' || seen.has(m.id)) continue;
+    for (const m of currentRoundMatches) {
+      if (!m || m.status !== 'FINISHED' || m.stage === 'PLAYOFF' || seen.has(m.id)) continue;
       seen.add(m.id);
       list.push(m);
     }
     return list;
   })();
 
+  const isPlayoffOrFinished =
+    tournament.status === 'PLAYOFF' || tournament.status === 'FINISHED';
+
   const finishedSection = (
-    <div className="space-y-2.5 pt-2" data-testid="live-finished-matches">
+    <div className={isPlayoffOrFinished ? 'space-y-2.5' : 'space-y-2.5 pt-2'} data-testid="live-finished-matches">
       <div className="flex items-center justify-between px-1">
-        <h3 className="text-xs font-semibold text-gray-400">Прошедшие матчи</h3>
+        <h3 className="text-xs font-semibold text-gray-400">
+          {isPlayoffOrFinished ? 'Матчи квалификации' : 'Прошедшие матчи'}
+        </h3>
         <span className="text-xs font-semibold text-gray-400 tabular-nums">
           {finishedMatches.length}
         </span>
       </div>
       {finishedMatches.length === 0 ? (
         <div className="bg-[#2c2c2e] border border-[#3a3a3c] rounded-2xl p-4 text-center text-xs text-gray-400">
-          Завершённых матчей пока нет
+          {isPlayoffOrFinished ? 'Матчей квалификации не было' : 'Завершённых матчей пока нет'}
         </div>
       ) : (
         <div className="space-y-2">
@@ -300,38 +305,38 @@ export const PublicLiveView: React.FC<Props> = ({ publicPath, theme, onToggleThe
 
   const roundSection = (
     <div className="space-y-4">
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-gray-400">
-            {tournament.status === 'PLAYOFF' || tournament.status === 'FINISHED'
-              ? `Плей-офф • Раунд ${tournament.currentRound}`
-              : tournament.currentRound > 0
+      {!isPlayoffOrFinished && (
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-semibold text-gray-400">
+              {tournament.currentRound > 0
                 ? `Квалификация • Раунд ${tournament.currentRound}`
                 : 'Матчи ещё не начались'}
-          </h3>
-          {currentRoundMatches.length > 0 && (
-            <span className="text-xs font-semibold text-[#2ea6ff]">
-              {
-                currentRoundMatches.filter(
-                  (m) => m.status === 'FINISHED' || m.status === 'CANCELLED'
-                ).length
-              }{' '}
-              / {currentRoundMatches.length}
-            </span>
-          )}
-        </div>
+            </h3>
+            {currentRoundMatches.length > 0 && (
+              <span className="text-xs font-semibold text-[#2ea6ff]">
+                {
+                  currentRoundMatches.filter(
+                    (m) => m.status === 'FINISHED' || m.status === 'CANCELLED'
+                  ).length
+                }{' '}
+                / {currentRoundMatches.length}
+              </span>
+            )}
+          </div>
 
-        <div className="space-y-2.5">
-          {currentRoundMatches.map((m) => (
-            <MatchCard key={m.id} match={m} myPlayerId={null} />
-          ))}
-          {currentRoundMatches.length === 0 && (
-            <div className="bg-[#2c2c2e] border border-[#3a3a3c] rounded-2xl p-6 text-center text-sm text-gray-400">
-              Ожидаем старта первого раунда
-            </div>
-          )}
+          <div className="space-y-2.5">
+            {currentRoundMatches.map((m) => (
+              <MatchCard key={m.id} match={m} myPlayerId={null} />
+            ))}
+            {currentRoundMatches.length === 0 && (
+              <div className="bg-[#2c2c2e] border border-[#3a3a3c] rounded-2xl p-6 text-center text-sm text-gray-400">
+                Ожидаем старта первого раунда
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {finishedSection}
     </div>
@@ -529,7 +534,8 @@ export const PublicLiveView: React.FC<Props> = ({ publicPath, theme, onToggleThe
           <div className="max-w-6xl mx-auto px-4 pb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-400">
             <span className="flex items-center gap-1">
               <Clock size={13} className="text-[#2ea6ff]" />
-              Идёт: <strong className="text-white">{timings.elapsedMinutes} мин</strong>
+              {tournament.status === 'FINISHED' ? 'Длительность:' : 'Идёт:'}{' '}
+              <strong className="text-white">{formatDurationHm(timings.elapsedMinutes)}</strong>
             </span>
             <span>
               Матчей: <strong className="text-white">{timings.playedCount}/{timings.totalCount}</strong> ({timings.progressPercent}%)

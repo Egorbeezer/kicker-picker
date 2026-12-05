@@ -3,7 +3,7 @@ import { SlidersHorizontal, Clock, Share2, Radio, ExternalLink, LogOut } from 'l
 import type { LeaderboardRow, TableColumnConfig, TableColumnKey, TournamentSnapshot } from '../types';
 import { buildPublicLiveUrl } from '../api/client';
 import { haptic, notify } from '../utils/telegram';
-import { formatTimeHm } from '../utils/date';
+import { formatDurationHm, formatTimeHm } from '../utils/date';
 import { renderLeaderboardToPng } from '../utils/exportTableImage';
 import { getPlayoffQualifiedIds } from '../utils/playoffZone';
 import { renderPlayoffToPng } from '../utils/exportPlayoffImage';
@@ -479,7 +479,7 @@ export const LeaderboardView: React.FC<Props> = ({
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-[11px] text-[var(--muted)] pt-0.5">
                   <div>
-                    Прошло: <strong className="text-[var(--text)]">{snapshot.timings.elapsedMinutes} мин</strong>
+                    Прошло: <strong className="text-[var(--text)]">{formatDurationHm(snapshot.timings.elapsedMinutes)}</strong>
                   </div>
                   <div>
                     Матчей: <strong className="text-[var(--text)]">{snapshot.timings.playedCount}/{snapshot.timings.totalCount}</strong>

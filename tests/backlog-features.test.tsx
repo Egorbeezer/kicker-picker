@@ -1291,6 +1291,132 @@ describe('P1 + P2 + Home Profile backlog UI features', () => {
     }
   });
 
+  it('PublicLiveView formats duration in hours/minutes and hides playoff block on Round tab when FINISHED', async () => {
+    const dom = installTestDom();
+    cleanupDom = dom.cleanup;
+    const origFetch = globalThis.fetch;
+    try {
+      const livePayload = {
+        v: 1,
+        updatedAt: Date.now(),
+        tournament: {
+          id: 57,
+          name: 'Кубок Дружбы',
+          status: 'FINISHED',
+          currentRound: 2,
+          tablesCount: 2,
+          dypMode: 'monster',
+          targetScore: 5,
+          playoffSize: 4,
+          playoffFormat: 'best_of_3',
+          playoffTargetScore: 5,
+          publicPath: 'kp_57_done',
+        },
+        timings: {
+          playedCount: 29,
+          openCount: 0,
+          totalCount: 29,
+          progressPercent: 100,
+          avgMatchSeconds: 300,
+          avgMatchMinutes: 5,
+          elapsedMinutes: 135,
+          remainingMinutes: 0,
+          estimatedEndAt: Date.now(),
+          activeTablesCount: 2,
+        },
+        leaderboard: [],
+        currentRoundMatches: [
+          {
+            id: 999,
+            stage: 'PLAYOFF',
+            roundNumber: 2,
+            bracketSlot: 'FINAL',
+            tableNumber: 1,
+            status: 'FINISHED',
+            score1: 7,
+            score2: 4,
+            setsWon1: 2,
+            setsWon2: 0,
+            setsHistory: null,
+            team1Label: 'Финалист 1',
+            team2Label: 'Финалист 2',
+            team1Players: [],
+            team2Players: [],
+          },
+        ],
+        playoffMatches: [],
+        finishedMatches: [
+          {
+            id: 999,
+            stage: 'PLAYOFF',
+            roundNumber: 2,
+            bracketSlot: 'FINAL',
+            tableNumber: 1,
+            status: 'FINISHED',
+            score1: 7,
+            score2: 4,
+            setsWon1: 2,
+            setsWon2: 0,
+            setsHistory: null,
+            team1Label: 'Финалист 1',
+            team2Label: 'Финалист 2',
+            team1Players: [],
+            team2Players: [],
+          },
+          {
+            id: 901,
+            stage: 'QUALIFICATION',
+            roundNumber: 1,
+            bracketSlot: null,
+            tableNumber: 2,
+            status: 'FINISHED',
+            score1: 5,
+            score2: 2,
+            setsWon1: 0,
+            setsWon2: 0,
+            setsHistory: null,
+            team1Label: 'Егор & Макс',
+            team2Label: 'Оля & Дима',
+            team1Players: [],
+            team2Players: [],
+          },
+        ],
+      };
+      globalThis.fetch = vi.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify(livePayload),
+      }) as unknown as typeof fetch;
+
+      const { PublicLiveView } = await import('../src/components/PublicLiveView');
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      const root = createRoot(container);
+
+      await act(async () => {
+        root.render(<PublicLiveView publicPath="kp_57_done" theme="dark" onToggleTheme={() => {}} />);
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      await vi.waitFor(() => {
+        expect(container.querySelector('[data-testid="live-finished-matches"]')).not.toBeNull();
+      });
+
+      expect(container.textContent).toContain('Длительность: 2 ч 15 мин');
+      expect(container.textContent).not.toContain('Плей-офф • Раунд 2');
+      const section = container.querySelector('[data-testid="live-finished-matches"]')!;
+      expect(section.textContent).toContain('Матчи квалификации');
+      expect(section.textContent).toContain('Егор & Макс');
+      expect(section.textContent).not.toContain('Финалист 1');
+
+      await act(async () => {
+        root.unmount();
+      });
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+
   it('App shows retry screen instead of empty HomeView when initial getState fails', async () => {
     const dom = installTestDom();
     cleanupDom = dom.cleanup;
