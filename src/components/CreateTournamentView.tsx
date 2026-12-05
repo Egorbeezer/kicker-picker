@@ -410,12 +410,12 @@ export const CreateTournamentView: React.FC<Props> = ({
 
         {currentStep.id === 'launch' && (
           <>
-            <div className="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-4 space-y-3">
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
+            <div className="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-4">
+              <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-2">
+                <div className="min-w-0">
                   <label
                     htmlFor="launch-date-input"
-                    className="block text-xs font-medium text-[var(--muted)] mb-1.5"
+                    className="block text-xs font-medium text-[var(--muted)] mb-1"
                   >
                     Дата проведения
                   </label>
@@ -427,13 +427,13 @@ export const CreateTournamentView: React.FC<Props> = ({
                     disabled={isLocked}
                     value={settings.scheduledDate || todayYmd}
                     onChange={(e) => handlePatch({ scheduledDate: e.target.value })}
-                    className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-2xl px-3 py-2.5 text-sm text-[var(--text)] focus:outline-none focus:border-[#2ea6ff] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
+                    className="block w-full min-w-0 max-w-full box-border appearance-none bg-[var(--bg)] border border-[var(--border)] rounded-2xl px-2.5 py-2 text-[13px] leading-tight text-[var(--text)] focus:outline-none focus:border-[#2ea6ff] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label
                     htmlFor="launch-time-input"
-                    className="block text-xs font-medium text-[var(--muted)] mb-1.5"
+                    className="block text-xs font-medium text-[var(--muted)] mb-1"
                   >
                     Время
                   </label>
@@ -444,7 +444,7 @@ export const CreateTournamentView: React.FC<Props> = ({
                     disabled={isLocked}
                     value={settings.scheduledTime || ''}
                     onChange={(e) => handlePatch({ scheduledTime: e.target.value })}
-                    className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-2xl px-3 py-2.5 text-sm text-[var(--text)] focus:outline-none focus:border-[#2ea6ff] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
+                    className="block w-full min-w-0 max-w-full box-border appearance-none bg-[var(--bg)] border border-[var(--border)] rounded-2xl px-2.5 py-2 text-[13px] leading-tight text-[var(--text)] focus:outline-none focus:border-[#2ea6ff] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
                   />
                 </div>
               </div>
