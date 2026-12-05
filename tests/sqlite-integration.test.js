@@ -1920,6 +1920,7 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
     const adminCtx = { initData: { user: { id: 9701, first_name: 'Орг', username: 'org_boss' } } };
     const p2Ctx = { initData: { user: { id: 9702, first_name: 'Иван', username: 'ivan_kicker' } } };
     const p3Ctx = { initData: { user: { id: 9703, first_name: 'Пётр', username: 'petr_kicker' } } };
+    const p4Ctx = { initData: { user: { id: 9704, first_name: 'Анна', username: 'anna_kicker' } } };
 
     const created = await createTournament(
       { name: 'Выписка тест', dypMode: 'monster', targetScore: 5, autoRounds: true },
@@ -1929,7 +1930,8 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
 
     await joinTournament({ tournamentId: tid, name: 'Иван' }, p2Ctx);
     await joinTournament({ tournamentId: tid, name: 'Пётр' }, p3Ctx);
-    await addGuestPlayer({ tournamentId: tid, names: ['Гость 1', 'Гость 2', 'Гость 3'] }, adminCtx);
+    await joinTournament({ tournamentId: tid, name: 'Анна' }, p4Ctx);
+    await addGuestPlayer({ tournamentId: tid, names: ['Гость 1', 'Гость 2'] }, adminCtx);
 
     const beforeStart = await getState({ tournamentId: tid }, adminCtx);
     const ivanBefore = beforeStart.activeTournament.players.find((p) => p.tgId === 9702);
