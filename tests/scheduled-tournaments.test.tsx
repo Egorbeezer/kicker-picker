@@ -227,7 +227,7 @@ describe('Scheduled tournaments, Live date, and invite join toast', () => {
     act(() => root.unmount());
   });
 
-  it('shows toast "Вы успешно записаны в турнир" when player opens Mini App via invite link', async () => {
+  it('shows participants table and success toast "Вы в игре!" when player opens Mini App via invite link', async () => {
     const dom = installTestDom();
     cleanupDom = dom.cleanup;
 
@@ -248,7 +248,30 @@ describe('Scheduled tournaments, Live date, and invite join toast', () => {
           byesCount: 0,
         },
       ],
-      leaderboard: [],
+      leaderboard: [
+        {
+          playerId: 10,
+          name: 'Новый Игрок',
+          initials: 'НИ',
+          isActive: true,
+          isGuest: false,
+          games: 0,
+          wins: 0,
+          losses: 0,
+          points: 0,
+          ppm: 0,
+          fairPpm: 0,
+          isBelowGameThreshold: false,
+          goalsFor: 0,
+          goalsAgainst: 0,
+          diff: 0,
+          winRate: 0,
+          buchholz: 0,
+          avgBuchholz: 0,
+          sonnebornBerger: 0,
+          byesCount: 0,
+        },
+      ],
       currentRoundMatches: [],
       playoffMatches: [],
       myCurrentMatch: null,
@@ -303,7 +326,10 @@ describe('Scheduled tournaments, Live date, and invite join toast', () => {
       { tournamentId: 88 },
       expect.any(Function)
     );
-    expect(container.textContent).toContain('Вы успешно записаны в турнир');
+    const successToast = container.querySelector('[data-toast="success"]');
+    expect(successToast?.textContent).toContain('Вы в игре!');
+    expect(container.querySelector('[data-testid="share-table-screenshot-btn"]')).not.toBeNull();
+    expect(container.textContent).toContain('Новый Игрок');
 
     act(() => root.unmount());
   });

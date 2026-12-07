@@ -173,13 +173,21 @@ export function useAppController() {
                 setMode('PLAYER');
                 setPlayerTab('match');
               }
+            } else if (joinedViaInvite) {
+              if (res.activeTournament?.isAdmin) {
+                setMode('ADMIN');
+                setAdminTab('table');
+              } else {
+                setMode('PLAYER');
+                setPlayerTab('table');
+              }
             }
             setInitialLoadError(null);
             consecutivePollErrorsRef.current = 0;
             pollToastShownRef.current = false;
             setLoading(false);
             if (joinedViaInvite) {
-              notify('Вы успешно записаны в турнир');
+              notify('Вы в игре!', { variant: 'success' });
             }
             return true;
           } catch (joinErr) {
