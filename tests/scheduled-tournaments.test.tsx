@@ -105,7 +105,19 @@ describe('Scheduled tournaments, Live date, and invite join toast', () => {
     const timeInput = container.querySelector('[data-testid="launch-time-input"]') as HTMLInputElement;
     expect(dateInput).not.toBeNull();
     expect(timeInput).not.toBeNull();
-    expect(dateInput.value).toBe(formatDateYmd(new Date()));
+    expect(dateInput.value).toBe('');
+    expect(timeInput.value).toBe('');
+
+    const submitBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Создать турнир')
+    ) as HTMLButtonElement;
+    await act(async () => {
+      submitBtn.click();
+    });
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-testid="launch-date-error"]')?.textContent).toContain(
+      'Укажите дату проведения турнира'
+    );
 
     const futureDate = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
     const futureYmd = formatDateYmd(futureDate);
@@ -126,9 +138,8 @@ describe('Scheduled tournaments, Live date, and invite join toast', () => {
       timeInput.dispatchEvent(new window.Event('change', { bubbles: true }));
     });
 
-    const submitBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Создать турнир')
-    ) as HTMLButtonElement;
+    expect(container.querySelector('[data-testid="launch-date-error"]')).toBeNull();
+
     await act(async () => {
       submitBtn.click();
     });

@@ -278,6 +278,16 @@ describe('P1 + P2 + Home Profile backlog UI features', () => {
     });
     expect(liveSwitch.getAttribute('aria-checked')).toBe('true');
 
+    const dateInput = container.querySelector('[data-testid="launch-date-input"]') as HTMLInputElement;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(dateInput), 'value')?.set;
+      setter?.call(dateInput, '2026-12-20');
+      const tracker = (dateInput as unknown as { _valueTracker?: { setValue: (v: string) => void } })._valueTracker;
+      tracker?.setValue('');
+      dateInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+      dateInput.dispatchEvent(new window.Event('change', { bubbles: true }));
+    });
+
     const submitBtn = Array.from(container.querySelectorAll('button[type="submit"]'))[0] as HTMLButtonElement;
     await act(async () => {
       submitBtn.click();

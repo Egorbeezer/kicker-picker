@@ -763,6 +763,16 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
     });
     expect(cCreate.textContent).toContain('Шаг 4 из 4');
 
+    const dateInput = cCreate.querySelector('[data-testid="launch-date-input"]') as HTMLInputElement;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(dateInput), 'value')?.set;
+      setter?.call(dateInput, '2026-12-20');
+      const tracker = (dateInput as unknown as { _valueTracker?: { setValue: (v: string) => void } })._valueTracker;
+      tracker?.setValue('');
+      dateInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+      dateInput.dispatchEvent(new window.Event('change', { bubbles: true }));
+    });
+
     const form = cCreate.querySelector('form')!;
     await act(async () => {
       form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
@@ -1205,6 +1215,22 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
     await act(async () => {
       submitBtn.click();
     });
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(c.querySelector('[data-testid="launch-date-error"]')).not.toBeNull();
+
+    const dateInput = c.querySelector('[data-testid="launch-date-input"]') as HTMLInputElement;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(dateInput), 'value')?.set;
+      setter?.call(dateInput, '2026-12-20');
+      const tracker = (dateInput as unknown as { _valueTracker?: { setValue: (v: string) => void } })._valueTracker;
+      tracker?.setValue('');
+      dateInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+      dateInput.dispatchEvent(new window.Event('change', { bubbles: true }));
+    });
+
+    await act(async () => {
+      submitBtn.click();
+    });
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
         dypMode: 'monster',
@@ -1452,7 +1478,7 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
     expect(c.textContent).not.toContain(`Клубный DYP ${todayStr}`);
     const launchDateInput = c.querySelector('[data-testid="launch-date-input"]') as HTMLInputElement | null;
     expect(launchDateInput).not.toBeNull();
-    expect(launchDateInput?.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(launchDateInput?.value).toBe('');
 
     await act(async () => {
       r.unmount();

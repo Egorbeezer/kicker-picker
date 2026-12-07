@@ -6,7 +6,6 @@ import {
   combineLocalDateAndTime,
   extractTournamentNamePrefix,
   formatDateYmd,
-  splitLocalDateAndTime,
 } from '../utils/date';
 import { haptic } from '../utils/telegram';
 import { TOURNAMENT_MODE_CATALOG } from './InfoTooltip';
@@ -126,7 +125,6 @@ export const CreateTournamentView: React.FC<Props> = ({
   const todayYmd = useMemo(() => formatDateYmd(new Date(), venueOffsetMin), [venueOffsetMin]);
 
   const buildInitialState = (): TournamentSettingsState => {
-    const nowParts = splitLocalDateAndTime(new Date(), venueOffsetMin);
     const resolvedName =
       initialSettings?.name ??
       (initialSettings?.namePrefix?.trim() ? initialSettings.namePrefix.trim() : defaultName);
@@ -155,12 +153,13 @@ export const CreateTournamentView: React.FC<Props> = ({
       scoreReminderMin: 3,
       ...initialSettings,
       name: resolvedName,
-      scheduledDate: initialSettings?.scheduledDate || nowParts.date,
-      scheduledTime: initialSettings?.scheduledTime || nowParts.time,
+      scheduledDate: initialSettings?.scheduledDate || '',
+      scheduledTime: initialSettings?.scheduledTime || '',
     };
   };
 
   const [settings, setSettings] = useState<TournamentSettingsState>(buildInitialState);
+  const [dateError, setDateError] = useState<string | null>(null);
   const [baselineSettings, setBaselineSettings] = useState<PresetSettingsPayload>(() => {
     const base = extractPresetSettings(buildInitialState());
     if (initialSettings?.venueId) {
@@ -179,6 +178,7 @@ export const CreateTournamentView: React.FC<Props> = ({
   const [savingPreset, setSavingPreset] = useState(false);
   const submitLockRef = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const launchDateInputRef = useRef<HTMLInputElement>(null);
 
   const hasSettingsChanged = useMemo(() => {
     const currentPrefix = extractTournamentNamePrefix(settings.name);
@@ -226,6 +226,9 @@ export const CreateTournamentView: React.FC<Props> = ({
   };
 
   const handlePatch = (patch: Partial<TournamentSettingsState>) => {
+    if (patch.scheduledDate) {
+      setDateError(null);
+    }
     setSettings((prev) => ({ ...prev, ...patch }));
   };
 
@@ -233,6 +236,13 @@ export const CreateTournamentView: React.FC<Props> = ({
     e.preventDefault();
     if (!isLastStep) {
       goToStep(safeStepIndex + 1);
+      return;
+    }
+    if (!settings.scheduledDate) {
+      haptic('error');
+      setDateError('Укажите дату проведения турнира');
+      launchDateInputRef.current?.focus();
+      launchDateInputRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
       return;
     }
     if (isLocked || submitLockRef.current) return;
@@ -243,7 +253,7 @@ export const CreateTournamentView: React.FC<Props> = ({
         name: settings.name.trim() || defaultName,
         venueId: selectedVenue?.id ?? null,
         scheduledAt: combineLocalDateAndTime(
-          settings.scheduledDate || todayYmd,
+          settings.scheduledDate,
           settings.scheduledTime || '19:00',
           venueOffsetMin
         ),
@@ -426,14 +436,21 @@ export const CreateTournamentView: React.FC<Props> = ({
                     Дата проведения
                   </label>
                   <input
+                    ref={launchDateInputRef}
                     id="launch-date-input"
                     data-testid="launch-date-input"
                     type="date"
                     min={todayYmd}
                     disabled={isLocked}
-                    value={settings.scheduledDate || todayYmd}
+                    aria-invalid={Boolean(dateError)}
+                    aria-describedby={dateError ? 'launch-date-error' : undefined}
+                    value={settings.scheduledDate || ''}
                     onChange={(e) => handlePatch({ scheduledDate: e.target.value })}
-                    className="block w-full min-w-0 max-w-full box-border appearance-none bg-[var(--bg)] border border-[var(--border)] rounded-2xl px-2.5 py-2 text-[13px] leading-tight text-[var(--text)] focus:outline-none focus:border-[#2ea6ff] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
+                    className={`block w-full min-w-0 max-w-full box-border appearance-none bg-[var(--bg)] border rounded-2xl px-2.5 py-2 text-[13px] leading-tight text-[var(--text)] focus:outline-none disabled:opacity-60 ${
+                      dateError
+                        ? 'border-rose-500 ring-2 ring-rose-500/20 focus:border-rose-500 focus:ring-rose-500/20'
+                        : 'border-[var(--border)] focus:border-[#2ea6ff] focus:ring-2 focus:ring-[var(--accent-soft)]'
+                    }`}
                   />
                 </div>
                 <div className="min-w-0">
@@ -454,6 +471,16 @@ export const CreateTournamentView: React.FC<Props> = ({
                   />
                 </div>
               </div>
+              {dateError && (
+                <p
+                  id="launch-date-error"
+                  data-testid="launch-date-error"
+                  role="alert"
+                  className="mt-2 text-xs font-medium text-rose-500"
+                >
+                  {dateError}
+                </p>
+              )}
             </div>
 
             <div className="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-4 space-y-2.5">

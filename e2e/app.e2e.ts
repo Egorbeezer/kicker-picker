@@ -157,6 +157,13 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     await page.getByRole('button', { name: 'Далее', exact: true }).click();
 
     await expect(page.getByText('Шаг 4 из 4')).toBeVisible();
+    await expect(page.getByTestId('launch-date-input')).toHaveValue('');
+    await page.getByRole('button', { name: 'Создать турнир', exact: true }).click();
+    await expect(page.getByTestId('launch-date-error')).toContainText(
+      'Укажите дату проведения турнира'
+    );
+    const minDate = (await page.getByTestId('launch-date-input').getAttribute('min'))!;
+    await page.getByTestId('launch-date-input').fill(minDate);
     await page.getByRole('button', { name: 'Создать турнир', exact: true }).click();
 
     // Модалка «Турнир создан!» с кнопкой «Пригласить»
@@ -396,6 +403,13 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     await expect(page.getByText('2 стола, до 7 голов, авто-раунды, потоковый запуск')).toBeVisible();
     await expect(page.getByText('Топ-8, Best of 3, до 5 (баланс в посл. сете до 10)')).toBeVisible();
 
+    await expect(page.getByTestId('launch-date-input')).toHaveValue('');
+    await page.getByRole('button', { name: 'Создать турнир', exact: true }).click();
+    await expect(page.getByTestId('launch-date-error')).toContainText(
+      'Укажите дату проведения турнира'
+    );
+    const minDate = (await page.getByTestId('launch-date-input').getAttribute('min'))!;
+    await page.getByTestId('launch-date-input').fill(minDate);
     await page.getByRole('button', { name: 'Создать турнир', exact: true }).click();
     const createdDialog = page.getByRole('dialog');
     await expect(createdDialog.getByText('Турнир создан!')).toBeVisible();
@@ -601,6 +615,9 @@ test.describe('Kicker Picker — Headless Browser E2E (Chromium)', () => {
     await expect(page.getByText('Шаг 4 из 4')).toBeVisible();
     await expect(page.getByText('Бар Ровесник (Москва)')).toBeVisible();
 
+    await expect(page.getByTestId('launch-date-input')).toHaveValue('');
+    const minDate = (await page.getByTestId('launch-date-input').getAttribute('min'))!;
+    await page.getByTestId('launch-date-input').fill(minDate);
     await page.getByRole('button', { name: 'Создать турнир', exact: true }).click();
     await expect(page.getByRole('dialog').getByText('Турнир создан!')).toBeVisible();
 
