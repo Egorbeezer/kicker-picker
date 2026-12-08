@@ -71,7 +71,7 @@ export function getLivePathFromUrl(): string | null {
   return trimmed ? trimmed : null;
 }
 
-export const PUBLIC_LIVE_ORIGIN = 'https://live.djbeezer.su';
+export const PUBLIC_LIVE_ORIGIN = 'https://live.xn--e1aahbhbc2bie.xn--p1ai';
 
 export function buildPublicLiveUrl(publicPath: string): string {
   return `${PUBLIC_LIVE_ORIGIN}/?live=${encodeURIComponent(publicPath)}`;

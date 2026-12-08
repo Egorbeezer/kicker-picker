@@ -222,7 +222,7 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
     const liveTextParam = liveShareUrl.searchParams.get('text') || '';
     expect(liveTextParam.startsWith('📺 Live-трансляция турнира «')).toBe(true);
     expect(liveTextParam.indexOf('📺 Live-трансляция')).toBeLessThan(
-      liveTextParam.indexOf('https://live.djbeezer.su/')
+      liveTextParam.indexOf('https://live.xn--e1aahbhbc2bie.xn--p1ai/')
     );
 
     await act(async () => {
@@ -268,7 +268,7 @@ describe('UI polish, light-theme contrast, LIVE button & single-instance Telegra
       {
         kind: 'live',
         name: 'Вечерний DYP',
-        url: 'https://live.djbeezer.su/?live=kp_1_xyz',
+        url: 'https://live.xn--e1aahbhbc2bie.xn--p1ai/?live=kp_1_xyz',
       },
       expect.any(Function)
     );

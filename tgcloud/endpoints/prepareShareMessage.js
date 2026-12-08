@@ -14,7 +14,7 @@ export default async function (input, ctx) {
 
   const validKind = kind === 'live' || kind === 'invite';
   const validUrl =
-    (kind === 'live' && url.startsWith('https://live.djbeezer.su/')) ||
+    (kind === 'live' && url.startsWith('https://live.xn--e1aahbhbc2bie.xn--p1ai/')) ||
     (kind === 'invite' && url.startsWith(`https://t.me/${BOT_USERNAME}`));
 
   if (!validKind || !cleanName || !validUrl) {

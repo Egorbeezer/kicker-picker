@@ -350,7 +350,7 @@ export async function buildFinishedArchivePayload() {
         address: venue?.address || null,
         format: DYP_MODE_LABELS[t.dypMode] || 'Monster DYP',
         playersCount: playersCountByTid.get(t.id) || 0,
-        liveUrl: `https://live.djbeezer.su/?live=${encodeURIComponent(t.publicPath)}`,
+        liveUrl: `https://live.xn--e1aahbhbc2bie.xn--p1ai/?live=${encodeURIComponent(t.publicPath)}`,
       };
     }),
   };

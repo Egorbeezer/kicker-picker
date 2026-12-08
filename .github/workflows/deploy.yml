@@ -44,7 +44,7 @@ jobs:
         run: |
           rm -rf _pages
           cp -r dist _pages
-          printf 'live.djbeezer.su\n' > _pages/CNAME
+          printf 'live.xn--e1aahbhbc2bie.xn--p1ai\n' > _pages/CNAME
           cp _pages/index.html _pages/404.html
 
       - name: Upload GitHub Pages artifact

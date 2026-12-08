@@ -2047,7 +2047,7 @@ describe('SQLite integration: CAS concurrency, indexing, telemetry, and live fal
       address: 'м. Сенная',
       format: 'Monster DYP',
       playersCount: 4,
-      liveUrl: `https://live.djbeezer.su/?live=${encodeURIComponent(livePath)}`,
+      liveUrl: `https://live.xn--e1aahbhbc2bie.xn--p1ai/?live=${encodeURIComponent(livePath)}`,
     });
   });
 
