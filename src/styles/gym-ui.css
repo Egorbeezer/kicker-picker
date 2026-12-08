@@ -132,9 +132,12 @@ button[role="switch"].bg-emerald-500 {
 }
 
 /* Адаптация экранов под светлую тему (с сохранением контрастного текста на акцентных кнопках) */
-:root[data-theme="light"] .brand-kicker,
 .brand-kicker {
   color: var(--accent);
+}
+
+:root[data-theme="light"] .brand-kicker {
+  color: #8fdc5e;
 }
 
 :root[data-theme="light"] .brand-picker,
