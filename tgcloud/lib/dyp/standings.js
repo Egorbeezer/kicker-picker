@@ -194,8 +194,40 @@ export function computeTournamentTimings({ tournament, matches = [], activeTable
       ? Math.min(...nonCancelled.map((m) => toEpochMs(m.startedAt ?? m.createdAt) || nowMs))
       : null);
 
-  const endAnchor =
-    tournament?.status === 'FINISHED' ? toEpochMs(tournament?.finishedAt) || nowMs : nowMs;
+  const finalMatch = nonCancelled.find((m) => m.stage === 'PLAYOFF' && m.bracketSlot === 'FINAL');
+  const thirdPlaceMatch = nonCancelled.find((m) => m.stage === 'PLAYOFF' && m.bracketSlot === 'THIRD_PLACE');
+  const hasDecidingPlayoffMatches = Boolean(finalMatch || thirdPlaceMatch);
+  const decidingPlayoffDone =
+    hasDecidingPlayoffMatches &&
+    (!finalMatch || finalMatch.status === 'FINISHED') &&
+    (!thirdPlaceMatch || thirdPlaceMatch.status === 'FINISHED');
+
+  /** @type {number[]} */
+  const decidingFinishedTimes = [];
+  for (const m of [finalMatch, thirdPlaceMatch]) {
+    if (m && m.status === 'FINISHED') {
+      const ms = toEpochMs(m.finishedAt);
+      if (ms !== null) decidingFinishedTimes.push(ms);
+    }
+  }
+
+  /** @type {number[]} */
+  const allFinishedTimes = [];
+  for (const m of finished) {
+    const ms = toEpochMs(m.finishedAt);
+    if (ms !== null) allFinishedTimes.push(ms);
+  }
+
+  let endAnchor = nowMs;
+  if (decidingPlayoffDone && decidingFinishedTimes.length > 0) {
+    endAnchor = Math.max(...decidingFinishedTimes);
+  } else if (tournament?.status === 'FINISHED') {
+    endAnchor =
+      allFinishedTimes.length > 0
+        ? Math.max(...allFinishedTimes)
+        : toEpochMs(tournament?.finishedAt) || nowMs;
+  }
+
   const elapsedMinutes = startAnchor ? Math.max(0, Math.round((endAnchor - startAnchor) / 60000)) : 0;
 
   const tables = Math.max(1, activeTablesCount || tournament?.tablesCount || 1);
@@ -206,7 +238,7 @@ export function computeTournamentTimings({ tournament, matches = [], activeTable
   let estimatedEndAt = null;
   if (tournament?.status === 'FINISHED') {
     remainingMinutes = 0;
-    estimatedEndAt = toEpochMs(tournament?.finishedAt) || nowMs;
+    estimatedEndAt = endAnchor;
   } else if (avgMatchSeconds !== null && remainingMatchesEstimate > 0) {
     const waves = Math.ceil(remainingMatchesEstimate / tables);
     remainingMinutes = Math.max(1, Math.round((waves * avgMatchSeconds) / 60));

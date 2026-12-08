@@ -425,6 +425,55 @@ describe('DYP formats, buckets, activeTables & extended stats', () => {
     expect(timings.estimatedEndAt).toBe(t0 + 900_000);
   });
 
+  it('uses latest deciding playoff match (FINAL or THIRD_PLACE) as honest end anchor regardless of tournament.finishedAt', () => {
+    const t0 = 1_700_000_000_000;
+    // Матч за 3-е место завершился позже финала, а автозавершение сработало через 24 часа
+    const timingsThirdLater = computeTournamentTimings({
+      tournament: { status: 'FINISHED', tablesCount: 2, startedAt: t0, finishedAt: t0 + 86_400_000 },
+      matches: [
+        { id: 1, stage: 'QUALIFICATION', status: 'FINISHED', createdAt: t0, finishedAt: t0 + 3_600_000 },
+        { id: 2, stage: 'PLAYOFF', bracketSlot: 'FINAL', status: 'FINISHED', createdAt: t0 + 3_600_000, finishedAt: t0 + 5_400_000 }, // +90 мин
+        { id: 3, stage: 'PLAYOFF', bracketSlot: 'THIRD_PLACE', status: 'FINISHED', createdAt: t0 + 3_600_000, finishedAt: t0 + 6_300_000 }, // +105 мин
+      ],
+      nowMs: t0 + 90_000_000,
+    });
+    expect(timingsThirdLater.elapsedMinutes).toBe(105);
+    expect(timingsThirdLater.estimatedEndAt).toBe(t0 + 6_300_000);
+
+    // Финал завершился позже матча за 3-е место, причём турнир ещё даже не нажали «Завершить»
+    const timingsFinalLater = computeTournamentTimings({
+      tournament: { status: 'PLAYOFF', tablesCount: 2, startedAt: t0, finishedAt: null },
+      matches: [
+        { id: 1, stage: 'PLAYOFF', bracketSlot: 'THIRD_PLACE', status: 'FINISHED', createdAt: t0 + 3_600_000, finishedAt: t0 + 4_800_000 }, // +80 мин
+        { id: 2, stage: 'PLAYOFF', bracketSlot: 'FINAL', status: 'FINISHED', createdAt: t0 + 3_600_000, finishedAt: t0 + 6_000_000 }, // +100 мин
+      ],
+      nowMs: t0 + 12_000_000, // +200 мин
+    });
+    expect(timingsFinalLater.elapsedMinutes).toBe(100);
+
+    // Пока матч за 3-е место ещё идёт, таймер продолжает тикать до nowMs
+    const timingsThirdStillOpen = computeTournamentTimings({
+      tournament: { status: 'PLAYOFF', tablesCount: 2, startedAt: t0, finishedAt: null },
+      matches: [
+        { id: 1, stage: 'PLAYOFF', bracketSlot: 'FINAL', status: 'FINISHED', createdAt: t0 + 3_600_000, finishedAt: t0 + 5_400_000 },
+        { id: 2, stage: 'PLAYOFF', bracketSlot: 'THIRD_PLACE', status: 'PLAYING', createdAt: t0 + 3_600_000, finishedAt: null },
+      ],
+      nowMs: t0 + 7_200_000, // +120 мин
+    });
+    expect(timingsThirdStillOpen.elapsedMinutes).toBe(120);
+
+    // Турнир без плей-офф завершён вручную/авто — берётся последний завершённый матч
+    const timingsNoPlayoff = computeTournamentTimings({
+      tournament: { status: 'FINISHED', tablesCount: 2, startedAt: t0, finishedAt: t0 + 86_400_000 },
+      matches: [
+        { id: 1, stage: 'QUALIFICATION', status: 'FINISHED', createdAt: t0, finishedAt: t0 + 2_400_000 }, // +40 мин
+        { id: 2, stage: 'QUALIFICATION', status: 'FINISHED', createdAt: t0 + 2_400_000, finishedAt: t0 + 4_500_000 }, // +75 мин
+      ],
+      nowMs: t0 + 90_000_000,
+    });
+    expect(timingsNoPlayoff.elapsedMinutes).toBe(75);
+  });
+
   it('skips absent (isActive: false) players in playoff seeding and promotes #9/#10 into top-8', () => {
     const leaderboard = Array.from({ length: 12 }, (_, idx) => ({
       playerId: idx + 1,

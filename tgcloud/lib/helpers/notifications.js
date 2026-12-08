@@ -333,7 +333,7 @@ export async function autoFinishExpiredTournaments(
     }
     if (!lastActivityMs || nowMs - lastActivityMs < AUTO_FINISH_INACTIVITY_MS) continue;
 
-    const finishedAt = new Date(nowMs);
+    const finishedAt = new Date(lastActivityMs);
     await db
       .update(tournaments)
       .set({
