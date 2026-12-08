@@ -256,6 +256,64 @@ describe('checkAndSendLongMatchReminders', () => {
       web_app: { url: 'https://app9226493501.tgcloud.ai/?startapp=42_match_90' },
     });
   });
+
+  it('tracks 15-min long-match reminder per set in playoff (from last set finishedAt)', async () => {
+    const now = 1_800_000_000_000;
+    const tournament = {
+      id: 42,
+      name: 'Вечерний DYP',
+      status: 'PLAYOFF',
+      creatorTgId: 500,
+      coAdminTgIds: [],
+      longMatchAlertMin: 15,
+      scoreReminderMin: 3,
+    };
+    const players = [
+      { id: 1, tgId: 101, name: 'A' },
+      { id: 2, tgId: 102, name: 'B' },
+    ];
+
+    // Серия началась 25 мин назад, но 1-й сет закончился 5 мин назад -> для 2-го сета рано слать напоминание
+    const set2Early = {
+      id: 91,
+      stage: 'PLAYOFF',
+      status: 'PLAYING',
+      tableNumber: 2,
+      team1Player1Id: 1,
+      team2Player1Id: 2,
+      startedAt: new Date(now - 25 * 60000),
+      setsHistory: [{ score1: 5, score2: 3, finishedAt: now - 5 * 60000 }],
+      reminderStage: 0,
+      lastReminderAt: null,
+    };
+
+    const countEarly = await checkAndSendLongMatchReminders({
+      tournament,
+      players,
+      allMatches: [set2Early],
+      nowMs: now,
+    });
+    expect(countEarly).toBe(0);
+    expect(sendMessageSpy).not.toHaveBeenCalled();
+
+    // 2-й сет идёт уже 16 минут (от finishedAt 1-го сета) -> отправляем напоминание именно с «Сет 2» и 16 мин
+    const set2Long = {
+      ...set2Early,
+      startedAt: new Date(now - 35 * 60000),
+      setsHistory: [{ score1: 5, score2: 3, finishedAt: now - 16 * 60000 }],
+    };
+
+    const countLong = await checkAndSendLongMatchReminders({
+      tournament,
+      players,
+      allMatches: [set2Long],
+      nowMs: now,
+    });
+    expect(countLong).toBe(1);
+    expect(sendMessageSpy).toHaveBeenCalled();
+    expect(sendMessageSpy.mock.calls[0][0].text).toContain('Долгий матч (16 мин)');
+    expect(sendMessageSpy.mock.calls[0][0].text).toContain('Стол 2 • Сет 2');
+  });
 });
 
 describe('formatMatchTeamsColumns, formatMatchTeamsHtml and notifyRoundStart', () => {

@@ -223,7 +223,12 @@ export async function checkAndSendLongMatchReminders({
   let sentCount = 0;
   for (const m of allMatches) {
     if (m.status !== 'PLAYING') continue;
-    const rawStart = m.startedAt ?? m.createdAt;
+    const setsHistory = Array.isArray(m.setsHistory) ? m.setsHistory : [];
+    const lastFinishedSet = setsHistory.length > 0 ? setsHistory[setsHistory.length - 1] : null;
+    const rawStart =
+      lastFinishedSet && lastFinishedSet.finishedAt
+        ? lastFinishedSet.finishedAt
+        : m.startedAt ?? m.createdAt;
     const startMs =
       rawStart instanceof Date
         ? rawStart.getTime()
@@ -261,15 +266,16 @@ export async function checkAndSendLongMatchReminders({
     }
 
     const elapsedMin = Math.round((nowMs - startMs) / 60000);
+    const setLabel = m.stage === 'PLAYOFF' && setsHistory.length > 0 ? ` • Сет ${setsHistory.length + 1}` : '';
     const teamsHtml = formatMatchTeamsHtml(t1, t2);
     const text =
       nextStage === 1
         ? `⏰ <b>Долгий матч (${elapsedMin} мин)</b>\n` +
-          `🏆 ${escapeHtml(tournament.name)} • Стол ${m.tableNumber}\n\n` +
+          `🏆 ${escapeHtml(tournament.name)} • Стол ${m.tableNumber}${setLabel}\n\n` +
           `${teamsHtml}\n\n` +
           `<i>Если игра закончилась — внесите, пожалуйста, счёт.</i>`
         : `📊 <b>Напоминание: внесите счёт</b>\n` +
-          `🏆 ${escapeHtml(tournament.name)} • Стол ${m.tableNumber} (идёт ${elapsedMin} мин)\n\n` +
+          `🏆 ${escapeHtml(tournament.name)} • Стол ${m.tableNumber}${setLabel} (идёт ${elapsedMin} мин)\n\n` +
           teamsHtml;
 
     const claimedRem = await db

@@ -134,7 +134,7 @@ export interface MatchItem {
   score2: number;
   setsWon1: number;
   setsWon2: number;
-  setsHistory: Array<{ score1: number; score2: number }> | null;
+  setsHistory: Array<{ score1: number; score2: number; finishedAt?: number }> | null;
   submittedByTeam?: 1 | 2 | null;
   submittedByTgId?: number | null;
   createdAt?: string | number | null;

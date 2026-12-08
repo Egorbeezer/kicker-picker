@@ -66,7 +66,7 @@ export async function applyMatchFinish({
 
   const neededSets = getSetsNeededToWin(rules.format);
   const prevHistory = Array.isArray(match.setsHistory) ? match.setsHistory : [];
-  const nextHistory = [...prevHistory, { score1, score2 }];
+  const nextHistory = [...prevHistory, { score1, score2, finishedAt: Date.now() }];
   const nextSets1 = (match.setsWon1 || 0) + (validation.winner === 1 ? 1 : 0);
   const nextSets2 = (match.setsWon2 || 0) + (validation.winner === 2 ? 1 : 0);
   const isSeriesOver = nextSets1 >= neededSets || nextSets2 >= neededSets;
@@ -89,6 +89,8 @@ export async function applyMatchFinish({
         submittedByTeam: null,
         submittedByTgId: null,
         confirmMessages: null,
+        reminderStage: 0,
+        lastReminderAt: null,
       })
       .where(statusCond)
       .returning();
