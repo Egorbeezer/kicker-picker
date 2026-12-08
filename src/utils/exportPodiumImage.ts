@@ -2,6 +2,7 @@ import { MatchItem, MatchPlayerInfo, TournamentSnapshot } from '../types';
 import { getDypModeLabel } from '../components/InfoTooltip';
 import { canvasToPngResult, loadCanvasImage } from './canvasImage';
 import { formatDateRu } from './date';
+import { drawBrandLogo } from './drawBrandMark';
 import { currentTheme, Theme } from './theme';
 
 export interface PodiumImageResult {
@@ -426,11 +427,14 @@ export async function renderPodiumToPng(
   ctx.stroke();
 
   // Brand footer
-  ctx.fillStyle = palette.textPrimary;
-  ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('⚽ кикер пикер', PADDING_X, footerY + FOOTER_H / 2);
+  drawBrandLogo(ctx, {
+    x: PADDING_X,
+    y: footerY + FOOTER_H / 2,
+    fontSize: 22,
+    kickerColor: '#9FE870',
+    pickerColor: palette.textPrimary,
+    align: 'left',
+  });
 
   const playedMatches = snapshot.timings?.playedCount;
   const rightFooter =

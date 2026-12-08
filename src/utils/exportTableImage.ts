@@ -3,6 +3,7 @@ import { canvasToPngResult, loadCanvasImage } from './canvasImage';
 import { formatDateRu } from './date';
 import { currentTheme } from './theme';
 import { getPlayoffQualifiedIds } from './playoffZone';
+import { drawBrandLogo } from './drawBrandMark';
 
 const COLUMN_META: Record<TableColumnKey, { label: string; width: number }> = {
   wins: { label: 'Поб', width: 58 },
@@ -341,17 +342,14 @@ export async function renderLeaderboardToPng(params: {
 
   // Footer Brand
   const footerY = height - 20;
-  ctx.font = '800 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  const kickerW = ctx.measureText('кикер').width;
-  const sepW = ctx.measureText(' ').width;
-  const pickerW = ctx.measureText('пикер').width;
-  const totalBrandW = kickerW + sepW + pickerW;
-  let bx = width / 2 - totalBrandW / 2;
-  ctx.fillStyle = palette.accent;
-  ctx.fillText('кикер', bx, footerY);
-  bx += kickerW + sepW;
-  ctx.fillStyle = palette.lime;
-  ctx.fillText('пикер', bx, footerY);
+  drawBrandLogo(ctx, {
+    x: width / 2,
+    y: footerY,
+    fontSize: 13,
+    kickerColor: '#9FE870',
+    pickerColor: palette.text,
+    align: 'center',
+  });
 
   return canvasToPngResult(canvas);
 }

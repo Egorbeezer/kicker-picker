@@ -1,6 +1,7 @@
 import { MatchItem, TournamentSnapshot } from '../types';
 import { canvasToPngResult } from './canvasImage';
 import { formatDateRu } from './date';
+import { drawBrandLogo } from './drawBrandMark';
 import { currentTheme, Theme } from './theme';
 
 export interface PlayoffImageResult {
@@ -441,19 +442,14 @@ export async function renderPlayoffToPng(
 
   // Brand footer
   const footerY = logicalH - 22;
-  ctx.font = '800 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  const kickerW = ctx.measureText('кикер').width;
-  const sepW = ctx.measureText(' ').width;
-  const pickerW = ctx.measureText('пикер').width;
-  const totalBrandW = kickerW + sepW + pickerW;
-  let bx = logicalW / 2 - totalBrandW / 2;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = palette.accent;
-  ctx.fillText('кикер', bx, footerY);
-  bx += kickerW + sepW;
-  ctx.fillStyle = palette.lime;
-  ctx.fillText('пикер', bx, footerY);
+  drawBrandLogo(ctx, {
+    x: logicalW / 2,
+    y: footerY,
+    fontSize: 14,
+    kickerColor: '#9FE870',
+    pickerColor: palette.text,
+    align: 'center',
+  });
 
   return canvasToPngResult(canvas);
 }
