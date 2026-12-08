@@ -222,6 +222,9 @@ export const PublicLiveView: React.FC<Props> = ({ publicPath, theme, onToggleThe
     tournament.status === 'PLAYOFF' ||
     tournament.status === 'FINISHED' ||
     playoffMatches.length > 0;
+  const canJoinTournament =
+    (tournament.status === 'REGISTRATION' || tournament.status === 'QUALIFICATION') &&
+    !hasPlayoff;
 
   const finishedMatches = (() => {
     if (Array.isArray(data.finishedMatches)) {
@@ -449,8 +452,14 @@ export const PublicLiveView: React.FC<Props> = ({ publicPath, theme, onToggleThe
     <div className="min-h-[100dvh] bg-[var(--bg)] text-[var(--text)] flex flex-col">
       {/* Top Bar */}
       <header className="sticky top-0 z-20 bg-[var(--bg)]/95 backdrop-blur-md border-b border-[var(--border)]">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <div className="min-w-0">
+        <div
+          className={`max-w-6xl mx-auto px-4 py-3 ${
+            canJoinTournament
+              ? 'flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-3'
+              : 'flex items-center justify-between gap-3'
+          }`}
+        >
+          <div className={`min-w-0 ${canJoinTournament ? 'flex-1 order-1 md:flex-none' : ''}`}>
             <div className="flex items-center gap-2">
               {onClose && (
                 <button
@@ -502,7 +511,25 @@ export const PublicLiveView: React.FC<Props> = ({ publicPath, theme, onToggleThe
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          {canJoinTournament && (
+            <div className="order-3 w-full md:order-2 md:w-auto md:justify-self-center">
+              <a
+                href={getTournamentInviteLink(tournament.id)}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="live-join-btn"
+                className="flex md:inline-flex w-full md:w-auto items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2ea6ff] text-white text-sm font-bold active:scale-95 whitespace-nowrap"
+              >
+                <UserPlus size={15} /> Присоединиться
+              </a>
+            </div>
+          )}
+
+          <div
+            className={`flex items-center gap-1.5 shrink-0 ${
+              canJoinTournament ? 'order-2 md:order-3 md:justify-self-end' : ''
+            }`}
+          >
             <SupportHeaderButton />
             <button
               type="button"
@@ -542,19 +569,6 @@ export const PublicLiveView: React.FC<Props> = ({ publicPath, theme, onToggleThe
             </button>
           </div>
         </div>
-
-        {(tournament.status === 'REGISTRATION' || tournament.status === 'QUALIFICATION') && (
-          <div className="max-w-6xl mx-auto px-4 pb-3">
-            <a
-              href={getTournamentInviteLink(tournament.id)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex sm:inline-flex w-full sm:w-auto items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2ea6ff] text-white text-sm font-bold active:scale-95"
-            >
-              <UserPlus size={15} /> Присоединиться
-            </a>
-          </div>
-        )}
 
         {/* Timings strip */}
         {timings && (timings.totalCount > 0 || timings.elapsedMinutes > 0) && (

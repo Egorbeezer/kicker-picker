@@ -234,6 +234,48 @@ describe('Scheduled tournaments, Live date, and invite join toast', () => {
 
     const dateEl = container.querySelector('[data-testid="live-tournament-date"]');
     expect(dateEl?.textContent).toContain('20.12.2026, 19:30');
+    const joinBtn = container.querySelector('[data-testid="live-join-btn"]');
+    expect(joinBtn).not.toBeNull();
+    expect(joinBtn?.closest('header')).not.toBeNull();
+
+    act(() => root.unmount());
+  });
+
+  it('PublicLiveView hides join button when tournament is in PLAYOFF', async () => {
+    const dom = installTestDom();
+    cleanupDom = dom.cleanup;
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      text: async () =>
+        JSON.stringify({
+          v: 1,
+          updatedAt: Date.now(),
+          tournament: makeHistoryItem({
+            id: 56,
+            name: 'Плей-офф DYP',
+            status: 'PLAYOFF',
+            publicPath: 'kp_56_playoff',
+          }),
+          leaderboard: [],
+          currentRoundMatches: [],
+          playoffMatches: [],
+          finishedMatches: [],
+        }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <PublicLiveView publicPath="kp_56_playoff" theme="dark" onToggleTheme={() => {}} />
+      );
+    });
+
+    expect(container.querySelector('[data-testid="live-join-btn"]')).toBeNull();
 
     act(() => root.unmount());
   });
