@@ -255,13 +255,20 @@ textarea {
 /* Логотип кикер пикер шрифтом Montserrat */
 .brand {
   display: inline-flex;
-  align-items: baseline;
-  gap: 0.24em;
+  align-items: center;
+  gap: 0.2em;
   font-family: "Montserrat", -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1;
   user-select: none;
+}
+
+.brand-mark {
+  height: 1.35em;
+  width: auto;
+  display: block;
+  flex-shrink: 0;
 }
 
 .brand-kicker {
